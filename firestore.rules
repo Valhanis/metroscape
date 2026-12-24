@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Who may read and change what. Roles live in members/{email}, which only an
+// admin can write. The first admin is added by hand in the Firebase console.
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') != '';
+    }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function mePath() { return /databases/$(db)/documents/members/$(myEmail()); }
+    function me() { return get(mePath()).data; }
+    function hasRole(roles) {
+      return signedIn() && exists(mePath()) && me().get('role', '') in roles;
+    }
+    function isAdmin() { return hasRole(['admin']); }
+    function isStaff() { return hasRole(['admin', 'assistant']); }
+    function isMember() { return hasRole(['admin', 'assistant', 'player']); }
+
+    function text(d, key, most) {
+      return d.get(key, '') is string && d.get(key, '').size() <= most;
+    }
+
+    match /members/{email} {
+      allow get: if (signedIn() && myEmail() == email) || isStaff();
+      allow list: if isStaff();
+      // An admin can't change or remove their own entry, so nobody gets locked out by accident.
+      allow create, update: if isAdmin() && email != myEmail() && email == email.lower()
+        && request.resource.data.keys().hasOnly(['role', 'name'])
+        && request.resource.data.role in ['admin', 'assistant', 'player']
+        && text(request.resource.data, 'name', 60);
+      allow delete: if isAdmin() && email != myEmail();
+    }
+
+    // Drafts are staff only until released.
+    match /articles/{id} {
+      allow read: if isStaff() || (isMember() && resource.data.released == true);
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['paper', 'headline', 'byline', 'date', 'body', 'released', 'changed'])
+        && request.resource.data.released is bool
+        && text(request.resource.data, 'headline', 300)
+        && text(request.resource.data, 'body', 100000);
+      allow delete: if isStaff();
+      // GM notes are a separate record because rules can't hide part of one.
+      match /gm/{note} {
+        allow read, write: if isStaff();
+      }
+    }
+
+    match /board/{id} {
+      function card(d) {
+        return d.kind == 'card'
+          && d.keys().hasOnly(['kind', 'title', 'text', 'color', 'x', 'y', 'by', 'who'])
+          && text(d, 'title', 200) && text(d, 'text', 4000) && text(d, 'color', 20)
+          && d.x is number && d.y is number
+          && d.x >= 0 && d.x <= 10000 && d.y >= 0 && d.y <= 10000;
+      }
+      function string_(d) {
+        return d.kind == 'string'
+          && d.keys().hasOnly(['kind', 'a', 'b', 'by', 'who'])
+          && d.a is string && d.b is string && d.a != d.b
+          && d.a.size() <= 100 && d.b.size() <= 100;
+      }
+      function valid(d) { return card(d) || string_(d); }
+
+      allow read: if isMember();
+      allow create: if isMember() && valid(request.resource.data)
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.who == me().get('name', '');
+      allow update: if isMember() && valid(request.resource.data)
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.by == resource.data.by
+        && request.resource.data.who == resource.data.who;
+      allow delete: if isMember();
+    }
+
+    // The map: only an admin edits it. Players load a separate copy with the secrets left out.
+    match /maps/{city}/player/{doc} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+    match /maps/{city}/full/{doc} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // Anything not listed above stays locked.
+  }
+}

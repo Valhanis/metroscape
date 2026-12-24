@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Metroscape</title>
-<style>
-  html, body { height: 100%; margin: 0; }
-  body { display: grid; place-content: center; text-align: center; background: #12151b; color: #d8d2c2; font-family: Georgia, serif; }
-  h1 { margin: 0 0 .4em; font-weight: normal; letter-spacing: .08em; }
-  p { margin: 0; color: #9a9688; }
-</style>
+<link rel="stylesheet" href="css/hub.css">
 </head>
 <body>
-<main>
+<header>
   <h1>Metroscape</h1>
-  <p>Under construction.</p>
-</main>
+  <nav id="tabs" hidden></nav>
+  <span class="gap"></span>
+  <span id="whoami"></span>
+  <button id="signout" class="line" hidden>Sign Out</button>
+</header>
+<main id="view"><p class="note">Loading.</p></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<noscript>Metroscape needs JavaScript turned on.</noscript>
+<script type="module" src="js/hub.js"></script>
 </body>
 </html>
