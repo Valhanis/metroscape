@@ -18,7 +18,7 @@ const isTrain=l=>l.k==='metro'&&l.tm!=='bus'&&l.tm!=='tram'&&!l.un;
 /* every stop in the city, for one look-up: Map of station id to what stands there. was: the look-up before; a stop with nothing changed near it is taken over from that */
 function stopsIn(look,stations,lines,was){ const out=new Map(); let same=null; if(was&&was.stops){ const A=new Set(was.facts), B=new Set(look.facts), d=[...look.facts.filter(i=>!A.has(i)),...was.facts.filter(i=>!B.has(i))]; if(d.length<200){ const b=d.map(i=>box(i)); same=(x,y)=>!b.some(q=>boxHit(q,[x,y,x,y],290)); } }
   for(const st of stations){ if(st.un) continue; const [x,y]=st.p[0]; if(same&&same(x,y)){ const o=was.stops.get(st.id); if(o) out.set(st.id,o); continue; } const near=lines.filter(l=>serves(l,st)&&boxHit(box(l),[x,y,x,y],REACH)).map(l=>({l,...along(path(l),x,y)})).filter(q=>q.d<=REACH); if(!near.length) continue;
-    const el=near.filter(q=>q.l.st!=='tunnel'), sub=near.filter(q=>q.l.st==='tunnel'), A={st,x,y,room:[],blds:[],decks:[]}; if(el.length) raisedStop(A,look,el,lines); if(sub.length) sunkStop(A,look,el.length>0); if(A.room.length||A.decks.length||A.blds.length) out.set(st.id,A); }
+    const el=near.filter(q=>q.l.st!=='tunnel'), sub=near.filter(q=>q.l.st==='tunnel'), A={st,x,y,room:[],blds:[],decks:[]}; if(el.length) raisedStop(A,look,el,lines); if(A.hub) A.colors=[...near].sort((a,b)=>a.l.id<b.l.id?-1:1).map(q=>q.l.c||'#b99a4a'); if(sub.length) sunkStop(A,look,el.length>0); if(A.room.length||A.decks.length||A.blds.length) out.set(st.id,A); }
   return out; }
 
 /* what is built around here: the commonest kind of building, with the ward it stands in */
@@ -47,7 +47,7 @@ function raisedStop(A,look,near,lines){ const {x,y,st}=A, T=townAround(look,x,y)
     const others=lines.filter(z=>z.st!=='tunnel'&&!S.some(q=>q.l===z)&&boxHit(box(z),[x,y,x,y],140)), open=e=>P.map(q=>{ const off=e>0?hi+EL_IN+EL_DEEP/2:lo-EL_IN-EL_DEEP/2, c=[q[0]+q[2]*off,q[1]+q[3]*off]; return others.some(z=>along(path(z),c[0],c[1]).d<8)||[...S].some(z=>z.l!==o.l&&along(path(z.l),c[0],c[1]).d<5.5); });
     const D={P,l,lo,hi,on:n===0,open:[open(-1),open(1)],raised:o.l.st==='raised'}; A.decks.push(D); const f=EL_IN+EL_DEEP+1; A.room.push([...P.map(q=>[q[0]+q[2]*(hi+f),q[1]+q[3]*(hi+f)]),...P.map(q=>[q[0]+q[2]*(lo-f),q[1]+q[3]*(lo-f)]).reverse()]); });
   /* a landmark of yours that the tracks run through is the station's own building, and stands over them */
-  A.over=look.blds.find(b=>!b.void&&FORMS[b.bf]&&!FORMS[b.bf].flat&&!FORMS[b.bf].boat&&(b.h||20)>=16&&inItem(x,y,b)); if(A.over){ A.over=A.over.id; return; }
+  A.over=look.blds.find(b=>!b.void&&FORMS[b.bf]&&!FORMS[b.bf].flat&&!FORMS[b.bf].boat&&(b.h||20)>=16&&inItem(x,y,b)); if(A.over){ A.hub=!!FORMS[A.over.bf].hub; A.over=A.over.id; return; }
   const D=A.decks[0]; if(!D) return; const mid=D.P[Math.floor(D.P.length/2)], ang=Math.atan2(-mid[2],mid[3]);
   /* the building beside the platforms, on whichever side has the room */
   const H={deco:[24,12,15,elHall],grand:[34,15,19,elHall],depot:[15,9,7.5,elDepot],modern:[13,8,9,elGlass]}[A.kind]; if(H) for(const f of [1,.8]) for(const k of [0,.4,-.4]){ if(A.head) break; for(const e of A.sd%2?[1,-1]:[-1,1]){ const q=D.P[clamp(Math.round(D.P.length*(.5+k*.8)),1,D.P.length-2)], w=H[0]*f, d=H[1]*f, off=e>0?D.hi+EL_IN+EL_DEEP+d/2:D.lo-EL_IN-EL_DEEP-d/2, c=[q[0]+q[2]*off,q[1]+q[3]*off], an=Math.atan2(-q[2],q[3])+(e>0?Math.PI:0), box_=boxAt(c,w,d,an); if(!freeGround(look,box_,[])) continue; A.room.push(boxAt(c,w+1.5,d+1.5,an)); A.head=stopPiece(A,'head',box_,H[2],H[3],A.paint[1],A.kind==='grand'||A.kind==='deco'?'#85724a':A.paint[0]); A.blds.push(A.head); break; } } }
@@ -90,6 +90,7 @@ function drawStop(g,A,o,low){ const {s}=o, k=.5*(o.up??1)*s, a=clamp((s-.38)/.16
       for(const e of [-1,1]){ const i=e>0?D.hi+EL_IN:D.lo-EL_IN, x=e>0?H:L; g.fillStyle=plank; shape(band(D,i,x)); g.fill();
         if(s>1.5&&(A.kind==='old'||A.kind==='depot')){ g.strokeStyle='rgba(12,10,8,.32)'; g.lineWidth=Math.max(.4,.12*s); const n=Math.round(D.l/2); for(let q=1;q<n;q++) line([stopAt(D,q/n,i),stopAt(D,q/n,x)]); }
         g.strokeStyle='#c9a23f'; g.lineWidth=Math.max(.7,.32*s); if(s>.8) line(strip(D,i+e*.35)); g.strokeStyle='#14191a'; g.lineWidth=Math.max(.7,.3*s); line(strip(D,x)); } continue; }
+    if(A.hub) continue; // the building over it has its own roof
     // lamps along the open ends
     if(s>1) for(const e of [-1,1]) for(const u of [.02,.09,.91,.98]){ const c=at(stopAt(D,u,e>0?H-.8:L+.8),1.6), r=Math.max(1,.55*s); g.fillStyle='#e9d9a0'; g.globalAlpha=a*.16; g.beginPath(); g.arc(c[0],c[1],r*3.4,0,7); g.fill(); g.globalAlpha=a; g.beginPath(); g.arc(c[0],c[1],r*.8,0,7); g.fill(); }
     if(A.kind==='grand'&&D.on){ trainShed(g,A,D,L,H,{...o,at,shape,line,strip,band,tone,a,k}); continue; }
