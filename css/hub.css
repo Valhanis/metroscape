@@ -13,7 +13,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 12
 h1{font:600 21px/1 "Josefin Sans",Futura,Georgia,serif;margin:0 14px 0 0}
 #whoami{color:var(--dim);font-size:14px;overflow-wrap:anywhere}
 #view{flex:1;min-height:0;overflow:auto}
-section{height:100%}
+section{height:100%}#mapbox{flex:1;min-height:0}iframe{display:block;width:100%;height:100%;border:0}
 .note{max-width:30em;margin:14vh auto 0;padding:0 20px;text-align:center;color:var(--dim)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .split{display:grid;grid-template-columns:270px 1fr}

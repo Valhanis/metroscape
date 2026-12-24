@@ -1,5 +1,7 @@
 // Which Firebase project the site talks to. This isn't a secret: firestore.rules protects the data.
-export const config = {
+export const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+// A copy running on your own computer uses the practice emulator, never the real data.
+export const config = local ? { apiKey: 'demo', projectId: 'demo-metroscape', authDomain: 'localhost' } : {
   apiKey: 'AIzaSyCqoCs-7XtqtwsEWDfrLUESJ0yKdeDEXUo',
   authDomain: 'metroscape.firebaseapp.com',
   projectId: 'metroscape',

@@ -77,13 +77,25 @@ service cloud.firestore {
       allow delete: if isMember();
     }
 
-    // The map: only an admin edits it. Players load a separate copy with the secrets left out.
-    match /maps/{city}/player/{doc} {
-      allow read: if isMember();
-      allow write: if isAdmin();
-    }
-    match /maps/{city}/full/{doc} {
+    // The city as the GMs see it. Each part is kept as two records:
+    //   g0 to gv  shapes, places and what is hidden: admin only
+    //   t0 to tv  text, people, factions, sessions and events: assistants too
+    match /maps/{city} {
+      function record(d) { return d.keys().hasOnly(['j']) && d.j is string; }
       allow read: if isStaff();
+      allow create, update: if isAdmin() && record(request.resource.data);
+      allow delete: if isAdmin();
+      match /parts/{part} {
+        function mayWrite() { return isAdmin() || (part.matches('^t[0-9a-v]$') && isStaff()); }
+        allow read: if isStaff();
+        allow create, update: if part.matches('^[gt][0-9a-v]$') && record(request.resource.data) && mayWrite();
+        allow delete: if mayWrite();
+      }
+    }
+
+    // The players' map. Anyone can open it, so only the copy made for players ever goes here.
+    match /public/{doc} {
+      allow get: if true;
       allow write: if isAdmin();
     }
 

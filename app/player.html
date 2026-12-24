@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metroscape</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600&family=IM+Fell+English&family=Josefin+Sans:wght@400;600&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="style.css?v=20261224215850">
+</head>
+<body>
+<header>
+  <button id="cities" title="Your cities"><span id="cityname">Metroscape</span><svg viewBox="0 0 12 8"><path d="M1 1.500l5 5 5-5"/></svg></button>
+  <span id="status" role="status"></span>
+  <span class="gap"></span>
+  <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+  <button id="board" aria-pressed="false" title="Lines, stations and trips across the city (M)">Transit</button>
+  <button id="book" aria-pressed="false" title="People, factions and sessions (C)">Campaign</button>
+  <button id="player" aria-pressed="false" title="Hide everything marked GM only (G)">Player View</button>
+  <button id="export">Export</button>
+  <button id="panelbtn" aria-expanded="true">Panel</button>
+</header>
+<main>
+  <nav id="tools" aria-label="Drawing Tools"></nav>
+  <section id="stage"><canvas id="map" tabindex="0" aria-label="City map"></canvas><div class="fog"></div>
+    <div id="filter" hidden></div>
+    <div id="hint" hidden></div>
+    <div id="namer" hidden></div>
+    <div id="zoom"><div id="levels" role="group" aria-label="Zoom level"></div><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button></div>
+    <button id="scale" title="Switch between miles and kilometers"><i></i><span></span></button>
+    <div id="toast" role="status" hidden></div>
+  </section>
+  <aside id="panel" aria-label="Details"></aside>
+</main>
+<div id="sheet" hidden></div>
+<input type="file" id="fileopen" accept=".json,application/json" hidden>
+<input type="file" id="filesketch" accept="image/png,image/jpeg,image/webp" hidden>
+<p id="opening" role="status">Opening the map.</p>
+<script>
+/* fetch them all at once, run them in this order */
+window.startApp=()=>new Promise((ok,no)=>{ const v=new URL(document.getElementById('boot').src).search, l=document.getElementById('files').textContent.trim().split(/\s+/); l.forEach((f,i)=>{ const s=document.createElement('script'); s.async=false; s.setAttribute('src',f+v); s.onerror=()=>no(new Error(f)); if(i===l.length-1) s.onload=ok; document.body.append(s); }); });
+</script>
+<script type="text/plain" id="files">
+js/geo.js
+js/city.js
+js/links.js
+js/roads.js
+js/names.js
+js/numbers.js
+js/transit.js
+js/campaign.js
+js/crew.js
+js/render.js
+js/shapes.js
+js/harbor.js
+js/yards.js
+js/plots.js
+js/sites.js
+js/dress.js
+js/homes.js
+js/stops.js
+js/tracks.js
+js/ends.js
+js/glass.js
+js/places.js
+js/store.js
+js/share.js
+js/sample.js
+js/app.js
+</script>
+<script type="module" id="boot" src="js/public.js?v=20261224215850"></script>
+</body>
+</html>
