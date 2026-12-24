@@ -8,7 +8,8 @@ import { map } from './map.js';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-const cfg = config || (local ? { apiKey: 'demo', projectId: 'demo-metroscape', authDomain: 'localhost' } : null);
+// A copy running on your own computer uses the practice emulator, never the real data.
+const cfg = local ? { apiKey: 'demo', projectId: 'demo-metroscape', authDomain: 'localhost' } : config;
 
 if (!cfg) message('Under construction.');
 else start();
