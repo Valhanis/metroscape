@@ -106,6 +106,7 @@ const FORMS = {
   gantry: {label:'Container crane over the tracks', g:'Railroad', size:[46,18,24], c:'#a87a2f', c2:'#7c5a2c', fine:1, rail:2},
   flood:  {label:'Floodlight mast', g:'Railroad', size:[5,5,32], c:'#6d6f6b', c2:'#54585a', fine:1},
   trucks: {label:'Row of parked trucks', g:'Railroad', size:[62,17,4.2], c:'#8b8674', c2:'#6b3f36', fine:1},
+  union:  {label:'Grand union station', g:'Railroad', size:[108,188,180], c:'#8f8062', c2:'#4b7568', hub:1},
   terminal:{label:'Airport terminal', g:'Airport', size:[340,170,24], c:'#7f8a8e', c2:'#a39a80'},
   concourse:{label:'Gate concourse', g:'Airport', size:[200,34,14], c:'#6f7a7e', c2:'#8b8f8a'},
   atc:    {label:'Control tower', g:'Airport', size:[18,18,68], c:'#a39a80', c2:'#4b5a60'},
@@ -118,6 +119,7 @@ const FORMS = {
 };
 /* flat things (runways, aprons) lie under everything that stands */
 /* boat: it belongs on the water, so it ties up at a pier instead of facing a street */
+/* hub: a station the raised lines run through. Tracks and platforms show through its glass, and it wears the colors of the lines that call there */
 /* these keep their shape even where buildings are drawn as plain footprints */
 const shaped=(it,up)=>{ const F=FORMS[it.bf]; return !!F&&(up>0||!!F.flat||!!F.fine); };
 const layerOf=it=>it&&(FORMS[it.bf]||{}).flat||9;
@@ -152,6 +154,8 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
   const hip=(x,y,a,b,z0,z1,m=1,k=.5)=>S(R(x,y,a,b),z0,z1,m,R(x,y,a*k,b*k));
   const dome=(x,y,a,z0,z1,m=1,b=a)=>{ const p=O(x,y,a,b), f=i=>Math.sin(i*Math.PI/8), g_=i=>Math.cos(i*Math.PI/8); for(let i=0;i<4;i++) S(to(p,g_(i)),lerp(z0,z1,f(i)),lerp(z0,z1,f(i+1)),m,to(p,Math.max(.02,g_(i+1)))); };
   const columns=(y,a,n,z0,z1)=>{ for(let i=0;i<n;i++) S(O(-a/2+a*(i+.5)/n,y,Math.min(2.6,a/n*.5),undefined,6),z0,z1,0); };
+  /* a flat picture on an upright wall. side: 0 front, 1 right, 2 back, 3 left; at: how far that wall stands from the middle; P: [along the wall, height] */
+  const art=(side,at,P,look)=>{ const w3=P.map(([a,z])=>[put([[a,-at],[at,a],[-a,at],[-at,-a]][side]),z*H]), n=[[0,-1],[1,0],[0,1],[-1,0]][side]; /* ny: how far the wall turns to the viewer */ mass.push({art:F.cw<0&&!look.open?w3.reverse():w3,b:w3.map(q=>q[0]),ny:F.u[1]*n[0]+F.v[1]*n[1],...look}); };
   group();
   if(it.make) it.make({S,R,O,group,gable,hip,dome,columns,to,w,d}); else switch(it.bf){
     case 'step': { const c=F.c, p0=it.p.map(q=>[(q[0]-c[0])*F.u[0]+(q[1]-c[1])*F.u[1],(q[0]-c[0])*F.v[0]+(q[1]-c[1])*F.v[1]]); [[1,0,.42],[.8,.42,.66],[.6,.66,.83],[.4,.83,.93],[.22,.93,1]].forEach(([k,a,b],i)=>S(to(p0,k),a,b,i>3?1:0)); break; }
@@ -348,11 +352,15 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }
     case 'apron': { const c=F.c; S(it.p.map(q=>[(q[0]-c[0])*F.u[0]+(q[1]-c[1])*F.u[1],(q[0]-c[0])*F.v[0]+(q[1]-c[1])*F.v[1]]),0,1,0,undefined,{dull:1,plain:1}); break; }
+    case 'union': unionStation({...{S,R,O,dome,art,w,d},group:b=>{ group(); mass.box=b; }}); break;
     default: S(R(0,0,w,d),0,1);
   }
   while(M_.some(m=>!m.length)) M_.splice(M_.findIndex(m=>!m.length),1);
-  for(const m of M_){ let y=0,n=0; for(const q of m[0].b){ y+=q[1]; n++; } m.y=m.low?-1e9:y/n+(m.nudge||0); for(const q of m) if(area(q.b)<0){ q.b=[...q.b].reverse(); q.t=[...q.t].reverse(); if(Array.isArray(q.z1)) q.z1=[...q.z1].reverse(); } }
-  r=M_.sort((a,b)=>a.y-b.y); _form.set(it,r); return r; }
+  for(const m of M_){ let y=0,n=0; for(const q of m[0].b){ y+=q[1]; n++; } m.y=m.low?-1e9:y/n+(m.nudge||0); for(const q of m) if(!q.art&&area(q.b)<0){ q.b=[...q.b].reverse(); q.t=[...q.t].reverse(); if(Array.isArray(q.z1)) q.z1=[...q.z1].reverse(); } }
+  r=M_.some(m=>m.box)?inOrder(M_,F):M_.sort((a,b)=>a.y-b.y); _form.set(it,r); return r; }
+
+/* parts that stand on plain boxes, [x0,y0,x1,y1] in the form's own metres, put in order from the back whichever way the form is turned */
+function inOrder(L,F){ const after=(a,b)=>{ const [p,q]=[a.box,b.box]; for(const i of [1,0]){ const n=(i?F.v:F.u)[1]; if(p[i]>=q[i+2]-.01) return n>0; if(q[i]>=p[i+2]-.01) return n<0; } return false; }, left=[...L], out=[]; while(left.length){ const i=Math.max(0,left.findIndex(a=>!left.some(b=>b!==a&&after(a,b)))); out.push(...left.splice(i,1)); } return out; }
 
 /* Landmarks are drawn taller than the blocks around them, the lowest ones most. */
 const liftOf=h=>(h<=60?h*.55:33+(h-60)*.24)/Math.max(h,1);
@@ -360,18 +368,62 @@ const _rgb={}, rgbOf=c=>_rgb[c]||(_rgb[c]=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(
 /* o: {X, Y, s, up: 0 to 1, c, c2} */
 function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(o.up??1)*s, main=rgbOf(o.c||it.c||F.c||INK.placeRoof), trim=rgbOf(o.c2||it.c2||F.c2||'#54504a'), sd=hashStr(it.id||'x');
   const fill=(c,b)=>`rgb(${c.map((v,i)=>Math.round(clamp([10,12,13][i]+(v-10)*b,0,255))).join()})`;
-  for(const mass of solidsOf(it)) for(const q of mass){ const n=q.b.length, lit=q.m===2, col=q.m===0?main:q.m===1?trim:lit?rgbOf('#e9d9a0'):rgbOf(q.m), z=i=>Array.isArray(q.z1)?q.z1[i]:q.z1, B=q.b.map(p=>[o.X(p[0]),o.Y(p[1])-q.z0*k]), T=q.t.map((p,i)=>[o.X(p[0]),o.Y(p[1])-z(i)*k]);
+  for(const mass of solidsOf(it)) for(const q of mass){ if(q.art){ drawArt(g,q,o,k,fill); continue; } const n=q.b.length, lit=q.m===2, col=q.m===0?main:q.m===1?trim:lit?rgbOf('#e9d9a0'):rgbOf(q.m), z=i=>Array.isArray(q.z1)?q.z1[i]:q.z1, B=q.b.map(p=>[o.X(p[0]),o.Y(p[1])-q.z0*k]), T=q.t.map((p,i)=>[o.X(p[0]),o.Y(p[1])-z(i)*k]);
     const wide=Math.max(...B.map(p=>p[0]))-Math.min(...B.map(p=>p[0])); if(wide<.35) continue; const edge=wide>9&&!lit&&!q.dull;
     const order=q.pit?[...Array(n).keys()].sort((a,b)=>q.b[a][1]-q.b[b][1]):null;
     for(let e=0;e<n;e++){ const i=order?order[e]:e, j=(i+1)%n, P=[B[i],B[j],T[j],T[i]]; let a=0; for(let t=0,u=3;t<4;u=t++) a+=P[u][0]*P[t][1]-P[t][0]*P[u][1]; if(a<=.02) continue; // this side faces away
       const p0=q.b[i],p1=q.b[j],r0=q.t[i],r1_=q.t[j], ex=p1[0]-p0[0],ey=p1[1]-p0[1], mx=(r0[0]+r1_[0]-p0[0]-p1[0])/2,my=(r0[1]+r1_[1]-p0[1]-p1[1])/2,mz=(z(i)+z(j))/2-q.z0; let nx=ey*mz,ny=-ex*mz,nz=ex*my-ey*mx; if(nz<0){ nx=-nx; ny=-ny; nz=-nz; } if(Math.abs(nz)<1e-6){ nx=ey; ny=-ex; } const l=Math.hypot(nx,ny,nz)||1, light=clamp((nx*-.62+ny*-.2+nz*.75)/l,-1,1), b=lit?1:.36+.5*Math.max(0,light)+.1*(light<0?light:0)+(nz/l<.2&&nx<0?.12:0);
-      g.beginPath(); P.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); if(q.sheen) g.globalAlpha=.86; if(q.lattice){ g.fillStyle=fill(col,.9); g.globalAlpha=.75; } else g.fillStyle=fill(col,b); g.fill(); g.globalAlpha=1; if(edge&&n<10){ g.strokeStyle='rgba(8,10,11,.55)'; g.lineWidth=.7; g.stroke(); }
+      g.beginPath(); P.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); if(q.sheen) g.globalAlpha=.86; if(q.glass) g.globalAlpha=q.glass; if(q.lattice){ g.fillStyle=fill(col,.9); g.globalAlpha=.75; } else g.fillStyle=fill(col,b); g.fill(); g.globalAlpha=1; if(edge&&n<10){ g.strokeStyle='rgba(8,10,11,.55)'; g.lineWidth=.7; g.stroke(); }
+      if(q.ribs&&s>.5){ const [m,c,lw]=q.ribs, e=Math.hypot(ex,ey); if(e>=Math.max(...q.b.map((p,t)=>dist(p,q.b[(t+1)%n])))-.1){ g.strokeStyle=c; g.lineWidth=Math.max(.5,lw*s); g.beginPath(); for(let t=0;t<=m;t++){ const f=t/m; g.moveTo(lerp(B[i][0],B[j][0],f),lerp(B[i][1],B[j][1],f)); g.lineTo(lerp(T[i][0],T[j][0],f),lerp(T[i][1],T[j][1],f)); } g.stroke(); } }
       const up=nz/l<.12&&!q.pit&&!lit&&!q.dull&&!q.lattice, wl=Math.hypot(B[j][0]-B[i][0],B[j][1]-B[i][1]), wh=mz*k;
-      if(up&&q.face&&wl>5){ const x=(B[i][0]+B[j][0]+T[i][0]+T[j][0])/4,y=(B[i][1]+B[j][1]+T[i][1]+T[j][1])/4,r=Math.min(wh,wl)*.4,c=(B[j][0]-B[i][0])/wl; g.save(); g.transform(c,(B[j][1]-B[i][1])/wl,0,1,x,y); g.beginPath(); g.arc(0,0,r,0,7); g.fillStyle='#e9d9a0'; g.fill(); g.strokeStyle='#15181a'; g.lineWidth=Math.max(.6,r*.14); g.beginPath(); g.moveTo(0,-r*.7); g.lineTo(0,0); g.lineTo(r*.5,r*.2); g.stroke(); g.restore(); }
+      if(up&&q.face===2&&wl>5) stationClock(g,B[i],B[j],T[i],T[j],Math.min(wh*.46,wl*.46),o.lines); else if(up&&q.face&&wl>5){ const x=(B[i][0]+B[j][0]+T[i][0]+T[j][0])/4,y=(B[i][1]+B[j][1]+T[i][1]+T[j][1])/4,r=Math.min(wh,wl)*.4,c=(B[j][0]-B[i][0])/wl; g.save(); g.transform(c,(B[j][1]-B[i][1])/wl,0,1,x,y); g.beginPath(); g.arc(0,0,r,0,7); g.fillStyle='#e9d9a0'; g.fill(); g.strokeStyle='#15181a'; g.lineWidth=Math.max(.6,r*.14); g.beginPath(); g.moveTo(0,-r*.7); g.lineTo(0,0); g.lineTo(r*.5,r*.2); g.stroke(); g.restore(); }
       else if(up&&!it.dk&&n<10&&q.m!==1&&!q.plain&&wl>12&&wh>6&&mz>6){ const cols=clamp(Math.floor(wl/clamp(3.4*s,4,12)),1,22), rows=clamp(Math.floor(mz/4),1,Math.max(1,Math.floor(wh/3.6))), vx=(B[j][0]-B[i][0])/cols, vy=(B[j][1]-B[i][1])/cols, tx=(T[i][0]-B[i][0])/rows, ty=(T[i][1]-B[i][1])/rows; g.beginPath(); for(let a=0;a<rows;a++) for(let c=0;c<cols;c++) if(hash2(c+i*31,a+Math.round(q.z0),sd)<.26){ const u=c+.28,v=a+.25,x=B[i][0]+vx*u+tx*v,y=B[i][1]+vy*u+ty*v; g.moveTo(x,y); g.lineTo(x+vx*.44,y+vy*.44); g.lineTo(x+vx*.44+tx*.5,y+vy*.44+ty*.5); g.lineTo(x+tx*.5,y+ty*.5); g.closePath(); } g.fillStyle=INK.lit; g.globalAlpha=.8; g.fill(); g.globalAlpha=1; } }
-    if(Math.abs(area(q.t))>.6){ g.beginPath(); T.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); g.fillStyle=q.pit?q.pit:q.lamp?'#e9d9a0':fill(col,lit?1:.95); g.fill(); if(edge&&!q.pit){ g.strokeStyle=n<10?'rgba(8,10,11,.6)':'rgba(8,10,11,.35)'; g.lineWidth=.8; g.stroke(); } if(q.pit&&wide>40){ const f=to_(T,.72); g.beginPath(); f.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); g.strokeStyle='rgba(230,226,214,.5)'; g.lineWidth=1; g.stroke(); } }
+    if(!q.open&&Math.abs(area(q.t))>.6){ g.beginPath(); T.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); g.fillStyle=q.pit?q.pit:q.lamp?'#e9d9a0':fill(col,lit?1:.95); g.fill(); if(edge&&!q.pit){ g.strokeStyle=n<10?'rgba(8,10,11,.6)':'rgba(8,10,11,.35)'; g.lineWidth=.8; g.stroke(); } if(q.pit&&wide>40){ const f=to_(T,.72); g.beginPath(); f.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); g.strokeStyle='rgba(230,226,214,.5)'; g.lineWidth=1; g.stroke(); } }
   } }
+/* line: a stroke that wide in metres; open: leave its ends apart; band: which share of the line colors it takes, [from, to] */
+function drawArt(g,q,o,k,fill){ if(q.ny<.03) return; const s=o.s, P=q.art.map(([p,z])=>[o.X(p[0]),o.Y(p[1])-z*k]); if(q.line&&s*q.line<.18) return; let c=q.c; if(q.nth!==undefined){ const L=o.lines||[]; if(q.nth>=L.length) return; c=L[q.nth]; }
+  g.beginPath(); P.forEach((c,i)=>i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); if(!q.open) g.closePath(); g.save(); g.globalAlpha=q.a??1; if(q.line){ g.strokeStyle=c; g.lineCap='butt'; g.lineWidth=Math.max(.5,q.line*s); g.stroke(); } else { g.fillStyle=c; g.fill(); } g.restore(); }
+/* a great clock whose rim is shared out among the lines that meet below it */
+function stationClock(g,a,b,c,d,r,lines){ const x=(a[0]+b[0]+c[0]+d[0])/4, y=(a[1]+b[1]+c[1]+d[1])/4, l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, L=lines&&lines.length?lines:['#c2a35a'], ring=(r,c,w,from=0,to=7)=>{ g.beginPath(); g.arc(0,0,r,from,to); g.strokeStyle=c; g.lineWidth=w; g.stroke(); };
+  g.save(); g.transform((b[0]-a[0])/l,(b[1]-a[1])/l,0,1,x,y); const G=g.createRadialGradient(0,0,r*.5,0,0,r*1.7); G.addColorStop(0,'rgba(240,215,140,.42)'); G.addColorStop(1,'rgba(240,215,140,0)'); g.fillStyle=G; g.beginPath(); g.arc(0,0,r*1.7,0,7); g.fill();
+  g.beginPath(); g.arc(0,0,r,0,7); g.fillStyle='#14181a'; g.fill(); g.lineCap='butt'; L.forEach((c,i)=>ring(r*.87,c,r*.2,-Math.PI/2+i*2*Math.PI/L.length+(L.length>1?.05:0),-Math.PI/2+(i+1)*2*Math.PI/L.length-(L.length>1?.05:0)));
+  g.beginPath(); g.arc(0,0,r*.72,0,7); g.fillStyle='#f0e2b4'; g.fill(); g.strokeStyle='#2a2620'; g.beginPath(); for(let i=0;i<12;i++){ const t=i*Math.PI/6, e=i%3?.6:.5; g.moveTo(Math.cos(t)*r*e,Math.sin(t)*r*e); g.lineTo(Math.cos(t)*r*.68,Math.sin(t)*r*.68); } g.lineWidth=Math.max(.4,r*.05); if(r>5) g.stroke();
+  g.beginPath(); g.moveTo(-r*.08,r*.12); g.lineTo(r*.34,-r*.5); g.lineWidth=Math.max(.7,r*.075); g.moveTo(r*.1,r*.05); g.lineTo(-r*.36,-r*.2); g.lineCap='round'; g.stroke(); g.beginPath(); g.arc(0,0,r*.08,0,7); g.fillStyle='#2a2620'; g.fill(); g.restore(); }
+
+/* A great junction: a glass shed over the tracks, crossed by a second one, with the clock tower where they meet
+   and a forecourt before it. Laid out on 108 by 188 metres, and stretched to fit. Lines run in at the front and out at the back. */
+function unionStation(T){ const {w,d}=T, a=w/108, b=d/188, FC=14, stone='#a3977a', pave='#4a4a43', dark='#0b0f10', glow='#e3bf73', iron='#1c2426', brass='#b99a4a', bars='rgba(20,28,30,.8)';
+  const Q=(x,y,p,q)=>T.R(x*a,(y+FC)*b,p*a,q*b), O=(x,y,r,n=8)=>T.O(x*a,(y+FC)*b,r*a,r*b,n), S=T.S, both=[-1,1], group=(x0,y0,x1,y1)=>T.group([x0*a,(y0+FC)*b,x1*a,(y1+FC)*b]), trim=(p,z0,z1)=>S(p,z0,z1,stone,undefined,{dull:1});
+  /* a picture on a wall: x along it as seen from outside, at metres from the middle of the building */
+  const art=(side,at,P,look)=>T.art(side,side===0?(at-FC)*b:side===2?(at+FC)*b:at*a,P.map(([x,z])=>[side===0||side===2?x*a:(x+(side===1?FC:-FC))*b,z]),look), block=(x,y,p,q,z0,z1)=>{ S(Q(x,y,p,q),z0,z1); trim(Q(x,y,p+1.6,q+1.6),z1,z1+.013); };
+  /* a barrel vault, in strips, along the tracks or across them */
+  const vault=(x,y,wide,long,z0,z1,m,look,across)=>{ const n=7, f=i=>Math.max(.4,Math.cos(i*Math.PI/2/n)*wide), h=i=>z0+(z1-z0)*Math.sin(i*Math.PI/2/n), q=k=>across?Q(x,y,long,k):Q(x,y,k,long); for(let i=0;i<n;i++) S(q(f(i)),h(i),h(i+1),m,q(f(i+1)),{plain:1,open:i<n-1,...look}); };
+  const arc=(r,z0,z1,n=16,x=0)=>Array.from({length:n+1},(_,i)=>{ const t=i*Math.PI/n; return [x+Math.cos(t)*r,z0+(z1-z0)*Math.sin(t)]; }), door=(x,r,z)=>[[x-r,0],[x+r,0],...arc(r,z*.7,z,8,x)];
+  /* the fan of lit glass that closes a vault */
+  const fan=(side,at,r,z0,z1)=>{ art(side,at,arc(r,z0,z1),{c:glow}); art(side,at,arc(r*.34,z0,lerp(z0,z1,.34)),{c:'#f0dca0'}); for(const f of [.34,.68]) art(side,at,arc(r*f,z0,lerp(z0,z1,f)),{c:iron,line:.55,open:1}); for(let i=1;i<10;i++){ const t=i*Math.PI/10, p=f=>[Math.cos(t)*r*f,lerp(z0,z1,f*Math.sin(t))]; art(side,at,[p(.34),p(1)],{c:iron,line:.45,open:1}); } art(side,at,arc(r,z0,z1),{c:brass,line:1.1}); };
+  const ways=(side,at)=>{ for(const x of [-15,0,15]){ art(side,at,door(x,6.4,.12),{c:brass}); art(side,at+.1,door(x,5.5,.111),{c:dark}); } };
+  for(const e of both){
+    // the glass shed over the platforms
+    group(-27,e>0?19:-78,27,e>0?80:-19); vault(0,e*49,54,60,.125,.33,'#7f9a9c',{glass:.58,ribs:[12,bars,.5]}); S(Q(0,e*49,3.4,60),.326,.342,1); if(e>0){ fan(2,79.2,25,.13,.325); art(2,79.2,[[-27,0],[27,0],[27,.13],[-27,.13]],{c:stone}); ways(2,79.3); }
+    for(const i of both){ // offices either side of it, and a domed pavilion at each corner
+      group(i>0?27:-54,e>0?19:-54,i>0?54:-27,e>0?54:-19); block(i*40.5,e*36.5,26,35,0,.125); S(Q(i*40.5,e*36.5,19,29),.138,.165); S(Q(i*40.5,e*36.5,20,30),.165,.171,1); S(Q(i*40.5,e*36.5,7,23),.171,.193,'#d8b56c',Q(i*40.5,e*36.5,.4,19),{ribs:[6,bars,.4]});
+      group(i>0?27:-54,e>0?54:-80,i>0?54:-27,e>0?80:-54); block(i*41.5,e*67,24,25,0,.165); block(i*41.5,e*67,18,18,.178,.21); T.dome(i*41.5*a,(e*67+FC)*b,17*a,.223,.3,1,17*b); S(O(i*41.5,e*67,3),.297,.325,2); S(O(i*41.5,e*67,3.4),.325,.355,1,O(i*41.5,e*67,.3)); } }
+  // the hall that crosses it, with a great window at either side
+  group(-57,-19,57,19); S(Q(0,0,110,38),0,.15); trim(Q(0,0,111,39),.15,.16); vault(0,0,37,110,.16,.35,1,{ribs:[16,'rgba(12,18,18,.55)',.5]},1); for(const side of [1,3]){ fan(side,55.2,15.5,.165,.33); for(const x of [-10.5,0,10.5]) art(side,55.2,door(x,3.6,.125),{c:glow}); }
+  for(const e of both) for(let i=0;i<4;i++) art(0,19.2,door(e*(23.5+i*8.6),2.7,.115),{c:i%3===1?'#8a7444':glow});
+  // the clock tower, standing on the crossing. A ribbon of light for each line climbs it to the clock
+  S(Q(0,0,40,40),.27,.37); trim(Q(0,0,42,42),.37,.38); for(const i of both) for(const j of [1,-1]) S(Q(i*17,j*17,5,5),.38,.43,stone,Q(i*17,j*17,.4,.4)); S(Q(0,0,33,33),.38,.41); S(Q(0,0,28,28),.41,.6,0,undefined,{plain:1});
+  for(const side of [0,1,2,3]) for(let i=0;i<8;i++){ const x=(i-3.5)*2.9; art(side,14.1,[[x-.8,.41],[x+.8,.41],[x+.8,.6],[x-.8,.6]],{nth:i}); }
+  for(const i of both) for(const j of [1,-1]) S(Q(i*13.4,j*13.4,3.4,3.4),.41,.6,stone,undefined,{plain:1}); trim(Q(0,0,34,34),.6,.612); S(Q(0,0,32,32),.612,.86,0,undefined,{face:2}); trim(Q(0,0,35,35),.86,.875); for(const i of both) for(const j of [1,-1]) S(Q(i*15,j*15,3.6,3.6),.875,.94,1,Q(i*15,j*15,.3,.3));
+  S(Q(0,0,24,24),.875,.93,2,undefined,{plain:1}); for(const side of [0,1,2,3]) for(let i=0;i<6;i++){ const x=(i-2.5)*4.4; art(side,12.1,[[x-1,.875],[x+1,.875],[x+1,.93],[x-1,.93]],{c:'#5e5440'}); } trim(Q(0,0,26,26),.93,.942); S(Q(0,0,24,24),.942,1.05,1,Q(0,0,6,6)); S(Q(0,0,5,5),1.05,1.09,2); S(Q(0,0,6,6),1.09,1.22,1,Q(0,0,.3,.3));
+  // the front: a stone arch, the fan window, and a way in for each pair of tracks
+  group(-35,-86,35,-80); vault(0,-81,60,5,.125,.35,stone); S(Q(0,-81,60,5),0,.125,stone,undefined,{plain:1,open:1}); fan(0,83.6,24.5,.135,.32); ways(0,83.7);
+  for(const e of both){ S(Q(e*31,-81,8,8),0,.27,stone,undefined,{plain:1}); trim(Q(e*31,-81,9.2,9.2),.27,.283); S(O(e*31,-81,5,10),.283,.32,2); S(O(e*31,-81,5.8,10),.32,.355,1,O(e*31,-81,.4,10)); }
+  // the forecourt, left open where the tracks cross it
+  for(const e of both){ group(e>0?24:-54,-108,e>0?54:-24,-86); S(Q(e*39,-97,30,22),0,.002,pave,undefined,{dull:1,plain:1}); S(Q(e*39,-97,26,18),.002,.003,'#575549',undefined,{dull:1,plain:1}); S(O(e*39,-97,11,14),.003,.012,stone,undefined,{dull:1}); S(O(e*39,-97,9,14),.012,.013,'#2f5560',undefined,{dull:1}); S(O(e*39,-97,2.4),.013,.05,stone,O(e*39,-97,1.2)); S(O(e*39,-97,2),.05,.062,2);
+    for(const x of [27.5,50.5]) for(const y of [-90,-104]){ S(O(e*x,y,.5,6),.003,.045,iron,undefined,{dull:1}); S(O(e*x,y,1.6,6),.045,.056,2); } }
+}
 const to_=(p,k)=>{ const c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.length],[0,0]); return p.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k]); };
 /* a small picture of a shape, for the picker */
-function formPicture(key,cv,w,h){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const k=liftOf(t)*1.500; for(const m of solidsOf(it)) for(const q of m) for(const [P,z] of [[q.b,()=>q.z0],[q.t,i=>Array.isArray(q.z1)?q.z1[i]:q.z1]]) P.forEach((p,i)=>{ const y=p[1]-z(i)*k; x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,y);y1=Math.max(y1,y); });
+function formPicture(key,cv,w,h){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const k=liftOf(t)*1.500; for(const m of solidsOf(it)) for(const q of m) if(!q.art) for(const [P,z] of [[q.b,()=>q.z0],[q.t,i=>Array.isArray(q.z1)?q.z1[i]:q.z1]]) P.forEach((p,i)=>{ const y=p[1]-z(i)*k; x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,y);y1=Math.max(y1,y); });
   const s=Math.min((w-8)/(x1-x0),(h-8)/(y1-y0)); drawForm(g,it,{s,up:1.5,X:x=>(x-(x0+x1)/2)*s+w/2,Y:y=>(y-(y0+y1)/2)*s+h/2}); }

@@ -302,7 +302,9 @@ class Renderer {
       const thin=it=>it.tm==='bus'?.5:it.tm==='tram'?.7:1, wide=it=>clamp(s*9,v.board?4.4:3.4,9)*thin(it); by.metro.sort((a,b)=>thin(a)-thin(b)||(a.id<b.id?-1:1));
       for(const it of by.metro){ if(it.st==='tunnel'&&!v.board) continue; if(it.st&&it.st!=='tunnel'&&s>.3) deck(it,clamp(s*9,3.4,26),'#2a2f30'); g.beginPath(); trace(path(it)); g.globalAlpha=.85; g.strokeStyle=INK.halo; g.lineWidth=wide(it)+2.5; g.stroke(); g.strokeStyle=it.c||'#b99a4a'; g.lineWidth=wide(it); g.stroke(); g.globalAlpha=1; }
       g.lineCap='butt'; for(const [p,c,it] of this.shared([...m.items.values()].filter(i=>i.k==='metro'&&!i.un&&!(i.gm&&v.player)))){ g.beginPath(); trace(p); g.setLineDash([12,12]); g.strokeStyle=c; g.lineWidth=wide(it); g.stroke(); g.setLineDash([]); } g.lineCap='round';
-      for(const A of stops){ drawStop(g,A,stopO); if(front(A)) this.form(g,m,v,A.head,stopO.up); const b=A.over&&v.show.buildings&&m.items.get(A.over); if(b&&!(v.lift&&v.lift.has(b.id))) this.form(g,m,v,b,stopO.up); }
+      for(const A of stops){ drawStop(g,A,stopO); if(front(A)) this.form(g,m,v,A.head,stopO.up); }
+      /* a building the tracks run through stands over them, from as far out as it stands up at all */
+      if(stopO.up&&v.show.buildings&&!v.board&&!v.rough) for(const [A,b] of this.oversSeen(m,v,view)) this.form(g,m,v,b,stopO.up,A);
       if(v.trip) for(const [w,c] of [[13,INK.halo],[9,'#fff'],[5,null]]) for(const q of v.trip){ g.beginPath(); trace(q.p); g.setLineDash(q.c?[]:[2,9]); g.strokeStyle=c||q.c; g.lineWidth=q.c?w:w*.5; if(q.c||c) g.stroke(); g.setLineDash([]); }
     }
     // turf
@@ -320,9 +322,10 @@ class Renderer {
   corners(m,v,view){ const C=640, out=[]; let roads=null; for(let i=Math.floor((view[0]-60)/C);i<=Math.floor((view[2]+60)/C);i++) for(let j=Math.floor((view[1]-60)/C);j<=Math.floor((view[3]+60)/C);j++){ const k=i+','+j; let t=this.tiles.get(k); if(!t){ if(v.frozen) continue; roads=roads||[...m.items.values()].filter(q=>isRoad(q.k)); const b=[i*C,j*C,i*C+C,j*C+C]; t={b,l:new Joints(roads,b).all()}; if(!v.export) this.tiles.set(k,t); } for(const q of t.l) out.push(q); } return out; }
   /* the stations in view, from the north down */
   stopsSeen(m,v,view){ if(v.s<=.38||!v.show.transit) return []; const out=[]; for(const A of this.lookup(m).stops.values()){ const it=m.items.get(A.st.id); if(it&&!it.un&&!(it.gm&&v.player)&&A.x>view[0]-80&&A.x<view[2]+80&&A.y>view[1]-80&&A.y<view[3]+95) out.push(A); } return out.sort((a,b)=>a.y-b.y||(a.st.id<b.st.id?-1:1)); }
+  oversSeen(m,v,view){ const out=[]; for(const A of this.lookup(m).stops.values()){ const it=A.over&&m.items.get(A.st.id), b=it&&m.items.get(A.over); if(!b||it.un||it.gm&&v.player||b.un||b.gm&&v.player||v.lift&&v.lift.has(b.id)) continue; const q=box(b); if(q[0]<view[2]+20&&q[2]>view[0]-20&&q[1]<view[3]+95&&q[3]>view[1]-20) out.push([A,b]); } return out.sort((p,q)=>p[0].y-q[0].y||(p[1].id<q[1].id?-1:1)); }
   /* shaped landmarks stand up from ward level on, well before ordinary blocks do */
   rise(v){ return v.show.height?clamp((v.s-.1)/.15,0,1):0; }
-  form(g,m,v,it,up){ const b=box(it); if(Math.max(b[2]-b[0],b[3]-b[1])*v.s<(it.make||(FORMS[it.bf]||{}).fine?4:9)){ g.beginPath(); it.p.forEach((c,i)=>i?g.lineTo(this.X(c[0]),this.Y(c[1])):g.moveTo(this.X(c[0]),this.Y(c[1]))); g.closePath(); g.fillStyle=this.roof(m,it,v); g.fill(); return; } const q=this.F&&filterLook(m,it,v.player); drawForm(g,it,{X:this.X,Y:this.Y,s:v.s,up,c:q&&q.c,c2:q&&q.c}); }
+  form(g,m,v,it,up,A){ const b=box(it); if(Math.max(b[2]-b[0],b[3]-b[1])*v.s<(it.make||(FORMS[it.bf]||{}).fine?4:9)){ g.beginPath(); it.p.forEach((c,i)=>i?g.lineTo(this.X(c[0]),this.Y(c[1])):g.moveTo(this.X(c[0]),this.Y(c[1]))); g.closePath(); g.fillStyle=this.roof(m,it,v); g.fill(); return; } const q=this.F&&filterLook(m,it,v.player); drawForm(g,it,{X:this.X,Y:this.Y,s:v.s,up,c:q&&q.c,c2:q&&q.c,lines:q?null:A&&A.colors}); }
   forms(g,m,v,list,up){ g.lineJoin='round'; for(const it of cranesOver(list.sort((a,b)=>layerOf(a)-layerOf(b)||centroid(a.p)[1]-centroid(b.p)[1]))) this.form(g,m,v,it,up); }
   roof(m,it,v){ const q=this.F&&filterLook(m,it,v.player); return q?q.c:it.c||(FORMS[it.bf]||{}).c||INK.placeRoof; }
 
@@ -402,7 +405,7 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
     const reach=it=>{ const b=box(it); return Math.min(b[2]-b[0],b[3]-b[1])*s; };
 
     // Every pin: plain markers, and the pins that buildings and parks carry themselves. On a building it stands on the roof, with the name at its foot.
-    const up=v.show.buildings?this.rise(v):0, own=it=>pinOf(it)&&!(v.player&&it.gp), pins=[], pinned=new Set(), roof=it=>FORMS[it.bf]?(it.h||20)*liftOf(it.h||20)*up*s*.9:Math.min(it.h||20,260)*this.lift*s;
+    const up=v.show.buildings?this.rise(v):0, own=it=>pinOf(it)&&!(v.player&&it.gp), pins=[], pinned=new Set(), roof=it=>FORMS[it.bf]?(it.h||20)*liftOf(it.h||20)*up*s*(FORMS[it.bf].hub?1.42:.9):Math.min(it.h||20,260)*this.lift*s;
     const tops=up?by.building.filter(i=>FORMS[i.bf]):[];
     if(v.show.pins) for(const it of [...by.pin,...by.building,...by.park]){ if(!own(it)) continue; if(!seen(it)){ if(it.k!=='park') pinned.add(it.id); continue; } const a=arriving(it,s); if(it.k==='park'&&!it.pl&&reach(it)<30){ pinned.add(it.id); continue; }
       const q=it.k==='pin'?it.p[0]:it.k==='park'?spot(it):middle(it), b=it.k==='building'?it:it.k==='pin'&&it.pt!=='town'?tops.find(b=>inItem(q[0],q[1],b)):null, x=X(q[0]), y0=Y(q[1]), foot=b?Y(box(b)[3])-y0+9:0; pinned.add(it.id); pins.push({it,q:pinOf(it),a,x,y:y0-(b?roof(b):0),y0,under:b?Math.max(11,foot>120?11:foot):11}); }
@@ -433,6 +436,8 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
       for(const {it,q,a,x,y0,under} of pins){ if(!it.n||a<.35) continue; const fade=clamp((a-.35)/.65,0,1), hid=it.gm||it.gp;
         if(it.k==='park'){ const px=clamp(reach(it)*.09,13,18)*(it.lsz||1), t=wrap(it.n,14); put(t,x,y0+px*.7+3+(t.split('\n').length-1)*px*.54,{px,f:it.f||'street',w:500,c:hid?'#f0b9b1':'#9db8a4',a:fade,it}); continue; }
         const at=it.lx!=null, t=it.k==='building'?wrap(it.n,24):it.n, extra=(t.split('\n').length-1)*7.6; put(t,at?X(it.lx):x,at?Y(it.ly):y0+(q.pt==='town'?13:under+extra),{px:14*(it.lsz||1),f:it.f||'street',a:fade,it,c:hid?'#f0b9b1':INK.text}); }
+      // no line writes its name across the station it runs through
+      if(up) for(const it of tops) if(FORMS[it.bf].hub&&seen(it)){ const f=frameOf(it.p), r=f.w*.42*s; for(let t=-.5;t<=.5;t+=.2){ const x=X(f.c[0]+f.v[0]*f.d*t), y=Y(f.c[1]+f.v[1]*f.d*t); taken.push([x-r,y-r,x+r,y+r]); } }
       for(const k of ['river','highway','avenue','rail','metro','ferry','pier','street','alley']){ if(k==='river'||k==='pier'?0:isRoad(k)?!v.show.roads:!v.show.transit) continue; for(const it of by[k]) if((it.n||it.rn)&&seen(it)) this.along(g,it,k,v,X,Y,s,free); }
     }
   }
