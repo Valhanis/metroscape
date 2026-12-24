@@ -139,6 +139,7 @@ class Lookup {
     if(W&&sameLines&&W.shore===this.shore&&eq(this.rails,W.rails)&&eq(this.parks,W.parks)) this.nets=W.nets;
     // stations take their ground before anything else is built
     this.facts=[...metro,...stations,...this.terrain,...this.parks,...this.districts,...this.hoods,...this.lines,...this.blds.filter(b=>!b.void)]; this.ends=new Map(); this.stops=stopsIn(this,stations,metro,W); for(const A of this.stops.values()) for(const p of A.room) this.blds.push({id:'~st',k:'building',void:1,p});
+    this.mouths=new Map(); this.dug=[]; for(const it of [...this.tunnels,...this.rails.filter(r=>r.st==='tunnel'),...metro.filter(r=>r.st==='tunnel')]) if(!it.un) this.mouths.set(it.id,mouthsOf(this,it,metro)); for(const [id,l] of this.mouths) for(const m of l) if(m&&m.t1){ const p=mouthRoom(m.it,m); this.dug.push({p,b:boxOf(p)}); this.blds.push({id:'~mo',k:'building',void:1,p}); }
     this.bcell=new Map(); for(const b of this.blds){ const q=box(b); this.each(q,60,k=>this.put(this.bcell,k,b)); }
   }
   put(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
@@ -217,7 +218,7 @@ function suggestStreets(d, look){
 /* Trees along one road: [x, y, radius, shade]. Kept off other roads and off the water. */
 function treesAlong(road, look){ const out=[]; if(road.st||road.rp||road.k==='highway'||road.k==='alley') return out; const p=path(road), hw=(road.w||KINDS[road.k].w)/2, R=rng(hashStr(road.id)+5), yards=look.parks.filter(q=>q.k==='yard'&&boxHit(box(q),box(road),40)), bulbs=canEnd(road)?[0,1].map(e=>endOf(look,road,e)).filter(n=>n&&n.kind==='bulb'):[]; let L=0;
   for(let i=1;i<p.length;i++){ const a=p[i-1],b=p[i],l=dist(a,b); if(l<.1) continue; const nx=-(b[1]-a[1])/l, ny=(b[0]-a[0])/l; for(;L<l;L+=9){ for(const side of [1,-1]){ const x0=lerp(a[0],b[0],L/l), y0=lerp(a[1],b[1],L/l), u=[R(),R(),R(),R()], d=look.anyAt(x0+nx*side*(hw+9),y0+ny*side*(hw+9)); const want=d?d.tr||0:0; if(u[0]*100>=want) continue;
-      const put=(o,r)=>{ const x=x0+nx*side*(hw+o)+(b[0]-a[0])/l*(u[3]-.5)*5, y=y0+ny*side*(hw+o)+(b[1]-a[1])/l*(u[3]-.5)*5; if(!bulbs.some(n=>Math.hypot(x-n.x,y-n.y)<BULB+r*.7)&&look.near(x,y,14,(s,e)=>s[4].st==='tunnel'||s[4].k==='metro'||e>=(s[4].k==='rail'?r+2:.6))&&!look.wet(x,y)&&!yards.some(q=>inItem(x,y,q))) out.push([x,y,r,u[2]>.5?1:0]); };
+      const put=(o,r)=>{ const x=x0+nx*side*(hw+o)+(b[0]-a[0])/l*(u[3]-.5)*5, y=y0+ny*side*(hw+o)+(b[1]-a[1])/l*(u[3]-.5)*5; if(!bulbs.some(n=>Math.hypot(x-n.x,y-n.y)<BULB+r*.7)&&look.near(x,y,14,(s,e)=>s[4].st==='tunnel'||s[4].k==='metro'||e>=(s[4].k==='rail'?r+2:.6))&&!look.wet(x,y)&&!look.dug.some(q=>boxHit(q.b,[x,y,x,y],r)&&inPoly(x,y,q.p))&&!yards.some(q=>inItem(x,y,q))) out.push([x,y,r,u[2]>.5?1:0]); };
       const o=d.fab&&d.fab!=='same'?d:look.districtAt(x0+nx*side*(hw+9),y0+ny*side*(hw+9)), F=FABRICS[o&&o.fab]||FABRICS.mixed; if(F.none){ put(3,1.8+u[2]*1.3); continue; } put(F.set>7?3+u[1]*4:1.7,1.8+u[2]*1.3); if(F.gap[1]>8&&!F.none&&!isHome(F.key)) put(8+u[1]*Math.min(60,F.set+F.d[1]+14),2.6+u[3]*2.6); } } L-=l; } return out; }
 
 /* Buildings along one road, both sides. The rules don't depend on the order

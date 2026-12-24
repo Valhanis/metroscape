@@ -37,6 +37,7 @@ function siteJob(area,look,first){ const C=SITE_C, b=box(area), x0=b[0]-C, y0=b[
   for(const q of look.parks) if(boxHit(box(q),b,10)) shut(path(q));
   const segs=look.around((b[0]+b[2])/2,(b[1]+b[3])/2,Math.max(b[2]-b[0],b[3]-b[1])/2+40), streets=[];
   let turn=0; for(const g of segs){ if(++turn%150===0) yield; const q=g[4]; if(q.st==='tunnel') continue; const road=isRoad(q.k)&&!q.st, h=q.hw; if(road) streets.push(g); line(g[0],g[1],g[2],g[3],h+26,(c,d)=>{ d-=h; if(road&&d<.8) open[c]=0; room[c]=Math.min(room[c],d-(road?5.5:q.k==='rail'?6:4)); }); if(q.k==='rail') rail.push(g); }
+  for(const q of look.dug) if(boxHit(q.b,b,10)) fill(q.p,4,(c,d)=>{ room[c]=Math.min(room[c],d===undefined?-1:d-3); }); // the way down into a tunnel
   const held=look.blds.filter(q=>boxHit(box(q),b,8)&&!(FORMS[q.bf]||{}).boat);
   if(look.terrain.some(t=>boxHit(box(t),b,30))) for(let j=0;j<ny;j++){ if(j%40===39) yield; for(let i=0;i<nx;i++){ const c=j*nx+i; if(open[c]&&look.wet(cx(i),cy(j))){ open[c]=0; line(cx(i),cy(j),cx(i),cy(j),9,(k)=>{ room[k]=Math.min(room[k],0); }); room[c]=-1; } } }
   for(let i=0,k=edge.length-1;i<edge.length;k=i++) line(edge[k][0],edge[k][1],edge[i][0],edge[i][1],6,(c,d)=>{ room[c]=Math.min(room[c],d-4); });
