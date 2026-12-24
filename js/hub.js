@@ -1,10 +1,10 @@
-import * as fb from '../vendor/firebase.js';
-import { config } from './config.js';
-import { $, el, button, problem } from './ui.js';
-import { articles } from './articles.js';
-import { board } from './board.js';
-import { people } from './people.js';
-import { map } from './map.js';
+import * as fb from '../vendor/firebase.js?v=20261224213200';
+import { config } from './config.js?v=20261224213200';
+import { $, el, button, problem } from './ui.js?v=20261224213200';
+import { articles } from './articles.js?v=20261224213200';
+import { board } from './board.js?v=20261224213200';
+import { people } from './people.js?v=20261224213200';
+import { map } from './map.js?v=20261224213200';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const local = ['localhost', '127.0.0.1'].includes(location.hostname);

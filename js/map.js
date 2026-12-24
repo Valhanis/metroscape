@@ -1,4 +1,4 @@
-import { el, button, form, problem } from './ui.js';
+import { el, button, form, problem } from './ui.js?v=20261224213200';
 
 // A stand-in for the real map: two notes that follow the map's rules, to prove the roles before the city moves in.
 export function map(box, me) {
