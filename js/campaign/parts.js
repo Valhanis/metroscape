@@ -1,8 +1,8 @@
 /* Pieces the modules share. */
-import { el, deleter, toast, problem } from '../ui.js?v=20261225150509';
-import { face } from './portrait.js?v=20261225150509';
-import { mark } from '../paper.js?v=20261225150509';
-import { cleanTitle, same, nameOf } from './pages.js?v=20261225150509';
+import { el, deleter, toast, problem } from '../ui.js?v=20261225152230';
+import { face } from './portrait.js?v=20261225152230';
+import { mark } from '../paper.js?v=20261225152230';
+import { cleanTitle, same, nameOf } from './pages.js?v=20261225152230';
 
 /* The big name at the top of a page. Changing it brings every link along. */
 export function titleBox(ctx, id) {

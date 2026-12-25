@@ -239,6 +239,13 @@ function onLine(c,segs,own){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of c
 const SLIM=6.5, TALL=60; // the most a building over TALL metres rises for each metre of its narrower side
 /* whether two footprints lie over each other by more than e metres */
 function clash(a,b,e=.35){ for(const p of [a,b]) for(let i=0;i<p.length;i++){ const j=(i+1)%p.length, x=p[j][1]-p[i][1], y=p[i][0]-p[j][0], l=Math.hypot(x,y); if(l<.01) continue; let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9; for(const q of a){ const t=(q[0]*x+q[1]*y)/l; if(t<a0) a0=t; if(t>a1) a1=t; } for(const q of b){ const t=(q[0]*x+q[1]*y)/l; if(t<b0) b0=t; if(t>b1) b1=t; } if(a1-b0<e||b1-a0<e) return false; } return true; }
+/* A building from the street that was made into a place stands on its own lot still (rl: how it looked, see keepBuilding). The street
+   counts it as built, so that everything around it stays put, and marks the lot as taken (own: its id). */
+const onItsLot=(b,c)=>b.p.length===4&&b.p.every((q,i)=>Math.abs(q[0]-c[i][0])<.03&&Math.abs(q[1]-c[i][1])<.03);
+/* its outline, drawn in a little: it may touch the building next door */
+const _snug=new WeakMap(), snug=b=>{ if(!b.rl) return path(b); let r=_snug.get(b); if(!r){ const p=path(b), m=centroid(p); _snug.set(b,r=p.map(q=>{ const l=dist(q,m)||1, k=Math.max(.5,1-.3/l); return [m[0]+(q[0]-m[0])*k,m[1]+(q[1]-m[1])*k]; })); } return r; };
+/* the same for a shop, church or the like on a lot of its own (rl.as: which piece it was, rl.at: where): is this one of them, still where it was? */
+const keptPiece=(b,tag,whole)=>!!(b.rl&&b.rl.as)&&(whole?b.rl.as===tag:b.rl.as.startsWith(tag))&&hashStr(String(b.p))===b.rl.at;
 function buildingsAlong(road, look){
   const out=[]; if(road.nb||road.st||road.k==='highway'||!isRoad(road.k)) return out;
   const p=path(road), hw=(road.w||KINDS[road.k].w)/2, rank=KINDS[road.k].rank+hashStr(road.id)/4294967296;
@@ -265,7 +272,7 @@ function buildingsAlong(road, look){
         const second=f==='back'; if(second&&(!inner||front&&!stall)) break; if(inner&&!second) continue;
         const D=dep*(second?.8:f); if(D<(stall?2:4)) break;
         const from=second?inner+(stall?1.9:3+r[5]*5):0, q=(a,b)=>[cx0+ux*a+nx*(off+from+b),cy0+uy*a+ny*(off+from+b)], h=w/2*(second?.9:1), c=[q(-h,0),q(h,0),q(h,D),q(-h,D)], tests=[c[0],c[1],c[2],c[3],q(0,D),q(0,D/2),q(0,0)];
-        let ok=true;
+        let ok=true, mine=null;
         const most=Math.max(reserve,F.set+from+D*2+1.5,8)+1.01, x0=Math.min(c[0][0],c[1][0],c[2][0],c[3][0])-most, x1=Math.max(c[0][0],c[1][0],c[2][0],c[3][0])+most, y0=Math.min(c[0][1],c[1][1],c[2][1],c[3][1])-most, y1=Math.max(c[0][1],c[1][1],c[2][1],c[3][1])+most, by=[]; for(let i=0,k=0;i<segs.length;i++,k+=4) if(SB[k]<=x1&&SB[k+2]>=x0&&SB[k+1]<=y1&&SB[k+3]>=y0) by.push(segs[i]); // only these can matter to this lot
         for(let i=0;i<7&&ok;i++){ const x=tests[i][0],y=tests[i][1], back=i===2||i===3||i===4, depth=F.set+from+(back?D:i===5?D/2:0), need=second?Math.max(reserve,depth+1.5):0, share=half<1e9&&back;
           const lim=Math.max(reserve,need,depth+D,8)+1; for(const g of by){ const o=g[4], z=lim+o.hw; if((g[0]<g[2]?g[0]:g[2])-x>z||x-(g[0]>g[2]?g[0]:g[2])>z||(g[1]<g[3]?g[1]:g[3])-y>z||y-(g[1]>g[3]?g[1]:g[3])>z) continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw;
@@ -274,9 +281,9 @@ function buildingsAlong(road, look){
         if(ok){ const m=q(0,D/2), z=Math.hypot(h,D/2); for(const o of kept) if(Math.abs(o.m[0]-m[0])+Math.abs(o.m[1]-m[1])<(z+o.r)*1.42&&clash(c,o.c)){ ok=false; break; } for(let i=out.length-1;i>=0&&ok;i--){ const o=out[i]; if(Math.abs(o.x-m[0])+Math.abs(o.y-m[1])<(z+o.r)*1.42&&clash(c,o.c)) ok=false; } } // on the inside of a bend a street would build over itself
         if(ok&&onLine(c,by,road.id)) ok=false; // a wide building can straddle a street that passes between two test points
         if(ok){ const m=q(0,D/2), a=look.bcell.get(Math.floor(m[0]/look.C)*100003+Math.floor(m[1]/look.C));
-          if(a) for(const b of a) if(inPoly(m[0],m[1],path(b))||c.some(v=>inPoly(v[0],v[1],path(b)))||path(b).some(v=>inPoly(v[0],v[1],c))){ ok=false; break; } }
+          if(a) for(const b of a){ if(b.rl&&onItsLot(b,c)){ mine=b; continue; } const e=snug(b); if(inPoly(m[0],m[1],e)||c.some(v=>inPoly(v[0],v[1],e))||e.some(v=>inPoly(v[0],v[1],c))){ ok=false; break; } } }
         if(ok){ inner=D; out.push({c, r:Math.hypot(h,D/2), x:q(0,D/2)[0], y:q(0,D/2)[1], h:Math.min(ht*(second?.7:1),SLIM*Math.max(TALL/SLIM,Math.min(h*2,D))), t:F.tint?F.tint[Math.floor(r[second?3:5]*F.tint.length)%F.tint.length]:Math.floor(r[second?3:5]*3.99), sd:Math.floor(r[5]*1e6)+(second?1:0)}); const b=out[out.length-1], key=d&&DRESS[d.fab]&&!isHome(d.fab)&&{factory:'loft',shed:'loft',slab:'flats',campus:'flats'}[F.key]||F.key, Q=DRESS[key]; if(Q){ b.f=key; b.m=[t0,t0+w,side,second]; const run=Q.run?hash2(Math.floor((t0+(mark%7)*5)/Q.run),side+mark,76):hash2(b.sd%9973,2,76); b.w=Math.floor(run*9973); if(Q.roofs) b.t=Q.roofs[Math.floor((Q.run?run*.8+r[3]/5:r[3])*31)%Q.roofs.length]; if(Q.run&&!second) b.h=Math.round((lerp(F.h[0],F.h[1],run)+(r[4]-.5)*.5)*(d&&d.ht?d.ht:1)*10)/10; }
-          if(old&&hash2(out.length,road.p.length,79)<old[1]){ b.dk=1; b.t=8+(b.t%4); } }
+          if(old&&hash2(out.length,road.p.length,79)<old[1]){ b.dk=1; b.t=8+(b.t%4); } if(mine) out[out.length-1].own=mine.id; }
       }
       if(inner) miss=0; else { miss=1; t=t0+Math.min(6,F.w[0]); }
       if(t<=t0) t=t0+5;

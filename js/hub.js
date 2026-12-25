@@ -1,11 +1,11 @@
-import * as fb from '../vendor/firebase.js?v=20261225150509';
-import { config, local, extras } from './config.js?v=20261225150509';
-import { $, el, button, toast, problem } from './ui.js?v=20261225150509';
-import { articles } from './articles.js?v=20261225150509';
-import { board } from './board.js?v=20261225150509';
-import { people } from './people.js?v=20261225150509';
-import { makeDesk } from './desk.js?v=20261225150509';
-import { makeWorld } from './world.js?v=20261225150509';
+import * as fb from '../vendor/firebase.js?v=20261225152230';
+import { config, local, extras } from './config.js?v=20261225152230';
+import { $, el, button, toast, problem } from './ui.js?v=20261225152230';
+import { articles } from './articles.js?v=20261225152230';
+import { board } from './board.js?v=20261225152230';
+import { people } from './people.js?v=20261225152230';
+import { makeDesk } from './desk.js?v=20261225152230';
+import { makeWorld } from './world.js?v=20261225152230';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;

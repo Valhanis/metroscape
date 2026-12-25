@@ -90,7 +90,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
   if(road.k==='avenue') shopsAlong(road,look,at,L,o.held,settle,spots);
   for(const z of small){ if(yours(z,45)) continue; const [t,side]=along(z), [bf,w,full,least]=CORNER_SHAPES[z.kind], home=isHome(z.d.fab)&&DRESS[z.d.fab].yard!=='garden', room=roomOf(z.d), near=Math.min(full,Math.max(room,18)), deep=[full,...full>near?[near]:[]].filter(D=>D>=least); z.bf=bf; if(deep.length) settle(z,side,t,home?w+6:w,home?[full+6]:deep,near,room,home,[...cornersNear(z,t,w),0,12,-12,26,-26,42,-42]); }
   function roomOf(d){ const F=FABRICS[d.fab||'mixed']; return d.mx?mixOf(d).room:F.d[1]+F.set; }
-  function yours(z,r){ return look.blds.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<r); }
+  function yours(z,r){ return look.blds.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(b.rl&&b.rl.as)&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<r); }
   /* where along the road a place is, and on which side */
   function along(z){ let best=1e9, t=0, side=1, run=0; for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i], l=dist(a,b); if(l<.01) continue; const f=clamp(((z.x-a[0])*(b[0]-a[0])+(z.y-a[1])*(b[1]-a[1]))/l/l,0,1), e=Math.hypot(z.x-lerp(a[0],b[0],f),z.y-lerp(a[1],b[1],f)); if(e<best){ best=e; t=run+f*l; side=(b[0]-a[0])*(z.y-a[1])-(b[1]-a[1])*(z.x-a[0])>0?1:-1; } run+=l; } return [t,side]; }
   /* how far to slide a lot w metres wide so that it stands on a street corner, nearest corner first */
@@ -104,10 +104,11 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
       const segs=look.around(M[0],M[1],w/2+D+room); let ok=true; const ni=sub?Math.ceil(w/13):4, Ys=D>near?[1,D*.25,D*.5,near+.5,(near+D)/2,D]:[1,D/2,D];
       for(let i=0;i<=ni&&ok;i++) for(let j=0;j<Ys.length&&ok;j++){ const y=Ys[j], c=to(w*i/ni,y); if(look.wet(c[0],c[1])||look.inPark(c[0],c[1])) ok=false; for(const g of segs){ const q=g[4], e=segDist(c[0],c[1],g[0],g[1],g[2],g[3])-q.hw; if(q.id===road.id?e<y*.88-.8:q.k==='metro'?e<.5:q.k==='river'||q.k==='rail'||q.k==='highway'?e<6:q.rp||q.k==='alley'?e<1.5:e<(q.rank>rank?room:1)||y>near&&(e<room+1||e<y-1&&Math.abs((g[2]-g[0])*ux+(g[3]-g[1])*uy)>.75*Math.hypot(g[2]-g[0],g[3]-g[1]))){ ok=false; break; } } }
       if(ok&&(tips.some(t=>clash(t.lot,lot))||o.plots.some(q=>clash(q,lot)))) ok=false; if(ok&&onLine(lot,segs,road.id)) ok=false;
-      if(ok){ const b=boxOf(lot); if(look.blds.some(q=>boxHit(box(q),b,1)&&(polysMeet(path(q),lot)))) ok=false; } if(!ok) continue;
+      if(ok){ const b=boxOf(lot); if(look.blds.some(q=>boxHit(box(q),b,1)&&polysMeet(path(q),lot)&&!keptPiece(q,lotTag(z)))) ok=false; } if(!ok) continue;
       o.held[side].push([t0,t0+w]); o.plots.push(lot); if(z.kind==='market') z.wet=Array.from({length:12},(_,i)=>i*Math.PI/6).some(a=>look.wet(M[0]+Math.cos(a)*170,M[1]+Math.sin(a)*170)); furnish(o,z,w,D,to,lot,Math.atan2(uy,ux)); return [t0,t0+w]; }
     return null; }
   for(const t of tips) if(t.own===road.id) fillTip(o,t);
+  const kept=look.blds.filter(b=>b.rl&&b.rl.as); if(kept.length) for(const q of o.parts){ const b=kept.find(b=>keptPiece(b,q.it.id,1)); if(b) q.own=b.id; }
   return o; }
 /* ---- the sharp end of a block ----
    Where two streets part at a narrow angle no ordinary lot fits between them. The tip belongs to one of the two:
@@ -132,7 +133,7 @@ function tipOf(look,x,y,a,b,g){ const m=[a.d[0]+b.d[0],a.d[1]+b.d[1]], l=Math.hy
   const ha=a.hw+set, hb=b.hw+set, s0=(ha+hb)/2/sin, off=(ha-hb)/2/Math.cos(g/2), o=[x+u[0]*s0+n[0]*off,y+u[1]*s0+n[1]*off], P=(t,v)=>[o[0]+u[0]*t+n[0]*v,o[1]+u[1]*t+n[1]*v], most=Math.min(a.len,b.len)-s0*Math.cos(g/2)-8;
   const wide=green?home?17:14:clamp(F.w[1]*1.3,13,21), near=green?2.4:wide*.14; for(const f of green?[1,.75,.55]:[1,.82,.68]){ const w=wide*f, t0=(green?near:w*.14)/2/k, t1=Math.min(w/2/k,green?52:46); if(t1>most||t1-t0<(green?7:9)||!green&&2*t1*k<9) continue; const w1=t1*k, w0=t0*k, lot=[P(t0,-w0),P(t0,w0),P(t1,w1),P(t1,-w1)]; let ok=true; const c=P((t0+t1)/2,0), segs=look.around(c[0],c[1],t1), B=boxOf(lot);
     for(let i=0;i<=4&&ok;i++) for(const v of [-.92,0,.92]){ const q=P(lerp(t0,t1,i/4),v*lerp(w0,w1,i/4)); if(look.wet(q[0],q[1])||look.inPark(q[0],q[1])||look.districtAt(q[0],q[1])!==F0){ ok=false; break; } for(const z of segs){ const r=z[4]; if(r.k==='metro') continue; if(segDist(q[0],q[1],z[0],z[1],z[2],z[3])-r.hw<(r.k==='rail'||r.k==='river'||r.k==='highway'?6:.4)){ ok=false; break; } } if(!ok) break; }
-    if(!ok||onLine(lot,segs.filter(z=>z[4].id!==a.it.id&&z[4].id!==b.it.id&&z[4].k!=='metro'),'')||look.blds.some(q=>boxHit(box(q),B,1)&&polysMeet(path(q),lot))) continue;
+    if(!ok||onLine(lot,segs.filter(z=>z[4].id!==a.it.id&&z[4].id!==b.it.id&&z[4].k!=='metro'),'')||look.blds.some(q=>boxHit(box(q),B,1)&&polysMeet(path(q),lot)&&!keptPiece(q,'~tip'+sd.toString(36),1))) continue;
     return {lot,own,of:[a.it.id,b.it.id],green,home,d:F0,F,sd,P,t0,t1,w0,w1,ang:Math.atan2(u[1],u[0])}; }
   return null; }
 function fillTip(o,t){ const {P,t0,t1,w0,w1,sd,d,F}=t, h=k=>hash2(sd,k,19), dead=d.sc==='dead', L=t1-t0; o.plots.push(t.lot);
@@ -143,9 +144,11 @@ function fillTip(o,t){ const {P,t0,t1,w0,w1,sd,d,F}=t, h=k=>hash2(sd,k,19), dead
   o.parts.push({c:t.lot,x:c[0],y:c[1],h:H,t:13,sd,it:{id:'~tip'+sd.toString(36),k:'building',p,bf:'wedge',tar:1,h:Math.round(H*10)/10,c:wall,c2:['#8f866f','#7f7a69','#567067'][Math.floor(h(7)*3)],...(dead?{dk:1}:{})}}); }
 /* a neighborhood's coffee shops are one chain, in one color */
 const cupOf=d=>['#a0483a','#3f6a7a','#4b7a5f','#a08a45'][hashStr(d.id)%4];
+/* what its pieces' ids begin with */
+const lotTag=z=>'~'+Math.floor(z.u*1e9).toString(36);
 /* what each of them is made of; to(x along the street, y back from it) */
 function furnish(o,z,w,D,to,lot,ang){ const R=rng(Math.floor(z.u*1e9)), n=o.parts.length, ward=z.d, dead=ward.sc==='dead', ground=(c,q=lot)=>o.lots.push([c,q]), box4=(x,y,a,b)=>[to(x,y),to(x+a,y),to(x+a,y+b),to(x,y+b)];
-  const put=(bf,x,y,a,b,h,c,c2)=>{ const p=box4(x,y,a,b).map(q=>[r1(q[0]),r1(q[1])]), m=centroid(p); o.parts.push({c:p,x:m[0],y:m[1],h,t:13,sd:n*7+o.parts.length,it:{id:'~'+Math.floor(z.u*1e9).toString(36)+o.parts.length,k:'building',p,bf,h,c,...(c2?{c2}:{}),...(dead?{dk:1}:{})}}); const q=PATCH[bf]; if(q) o.parts[o.parts.length-1].far=box4(x+a*q[0],y+b*q[1],a*(q[2]-q[0]),b*(q[3]-q[1])); };
+  const put=(bf,x,y,a,b,h,c,c2)=>{ const p=box4(x,y,a,b).map(q=>[r1(q[0]),r1(q[1])]), m=centroid(p); o.parts.push({c:p,x:m[0],y:m[1],h,t:13,sd:n*7+o.parts.length,it:{id:lotTag(z)+o.parts.length,k:'building',p,bf,h,c,...(c2?{c2}:{}),...(dead?{dk:1}:{})}}); const q=PATCH[bf]; if(q) o.parts[o.parts.length-1].far=box4(x+a*q[0],y+b*q[1],a*(q[2]-q[0]),b*(q[3]-q[1])); };
   const tree=(x,y,r=2+R()*1.6)=>o.trees.push([...to(x,y),r,R()<.5?0:1]), row=(x0,y,x1,gap=6)=>{ for(let x=x0;x<=x1;x+=gap) tree(x,y); }, pick=l=>l[Math.floor(R()*l.length)];
   const cars=(x,y,a,b)=>{ for(let v=y;v+4.6<=y+b+.1;v+=v===y?10.6:5.2+6) for(let u=x;u+2.2<=x+a;u+=2.7) { o.marks.push([to(u,v),to(u,v+4.6)],[to(u+2.7,v),to(u+2.7,v+4.6)]); if(R()<(dead?.06:.68)) o.cars.push([box4(u+.35,v+.2,1.9,4.2),Math.floor(R()*7),z.kind==='drivein']); } if(!dead&&a*b>150) for(let v=y-.4,i=0;v+4.6<=y+b+.1;v+=i++?11.2:10.6) if(i%2===0) for(let u=x+Math.min(a/2,13);u<x+a-4;u+=29) o.lamps.push(to(u,v)); };
   if(z.bf){ const f=FORMS[z.bf], set=isHome(ward.fab)&&DRESS[ward.fab].yard!=='garden'&&z.kind!=='school'?3:.4, k=Math.sqrt((w-set*2)/f.size[0]); ground(z.kind==='school'||set>1?'#28362b':'#30322f'); put(z.bf,set,set,w-set*2,D-set*2,f.size[2]*clamp(k,.8,1)*(.94+R()*.12),z.kind==='coffee'||R()<.45?f.c:pick(['#6b4a3e','#75604a','#7a6a58','#5e4438','#8b7f6a']),z.kind==='coffee'?cupOf(ward):f.c2); return; }
@@ -247,8 +250,12 @@ const tiersOf=q=>{ const D=DRESSED(q); return D&&D.tiers&&q.h>34&&q.sd%13>4?_tie
 const TOWN_TOWERS={
   deco:[['step',24,['#6a6354','#5f5347','#6e6050','#5c5a50'],['#7d6d47','#44665a','#6d6a5e']],['banktower',14,['#746c56','#65584a','#6e695e'],['#8a713a','#44665a','#64453c','#5a5f5c']],['postmodern',9,['#6e564e','#635d53'],['#54423e','#42554f']]],
   towers:[['blackglass',14,['#232a2d','#2d2a26','#22303a'],['#3f4749']],['glass',10,['#46525a','#3c4e52','#50565a'],['#5f6d75']],['setglass',9,['#40555d','#46525a','#3e534e'],['#5f6d75']],['brutal',11,['#625f56','#5a5851','#66605a'],['#4e5352']],['banktower',5,['#746c56','#65584a'],['#8a713a','#44665a','#5a5f5c']],['step',8,['#6a6354','#5c5a50'],['#7d6d47','#6d6a5e']],['postmodern',6,['#6e564e','#635d53'],['#54423e','#42554f']]] };
+/* How an ordinary building looks, all that is needed to draw it the same once it no longer belongs to its street:
+   its number (sd), paint (w) and roof (t), whether it has a shop (sh), stands on a corner (co) or behind another (back), and what is built onto it (xt) */
+function looksAsBuilt(q,items,look){ const o={sd:q.sd,w:q.w,t:q.t}; if(q.m&&q.m[3]) o.back=1; for(const it of items){ if(!isRoad(it.k)||it.un||!boxHit(box(it),[q.x,q.y,q.x,q.y],150)) continue; const b=buildingsAlong(it,look), me=b.find(z=>z.sd===q.sd&&z.x===q.x&&z.y===q.y); if(!me) continue;
+    dressAlong(it,b,look); for(const k of ['sh','co']) if(me[k]) o[k]=1; if(me.xt&&me.xt.length) o.xt=me.xt; break; } return o; }
 const _town=new WeakMap();
-function townTower(q){ let r=_town.get(q); if(r!==undefined) return r; r=null; const L=!q.it&&TOWN_TOWERS[q.f], c=q.c; if(L&&q.h>42&&q.m&&!q.m[3]&&c.length===4){ const W=dist(c[0],c[1]), D=dist(c[1],c[2]), sd=q.sd%9973, of=(l,k)=>l[Math.floor(hash2(sd,k,83)*l.length)]; let t=hash2(sd,1,83)*100; if(Math.min(W,D)>19&&Math.max(W,D)<Math.min(W,D)*1.75) for(const [bf,share,walls,trims] of L){ t-=share; if(t<0){ r={id:'~t'+q.sd,k:'building',p:c,bf,calm:1,h:Math.round(q.h),c:of(walls,2),c2:of(trims,3),...(q.dk?{dk:1}:{})}; break; } } }
+function townTower(q){ let r=_town.get(q); if(r!==undefined) return r; r=null; const L=(!q.it||q.it.rl)&&TOWN_TOWERS[q.f], c=q.c; if(L&&q.h>42&&(q.m?!q.m[3]:q.it&&!q.back)&&c.length===4){ const W=dist(c[0],c[1]), D=dist(c[1],c[2]), sd=q.sd%9973, of=(l,k)=>l[Math.floor(hash2(sd,k,83)*l.length)]; let t=hash2(sd,1,83)*100; if(Math.min(W,D)>19&&Math.max(W,D)<Math.min(W,D)*1.75) for(const [bf,share,walls,trims] of L){ t-=share; if(t<0){ r={id:'~t'+q.sd,k:'building',p:c,bf,calm:1,h:Math.round(q.h),c:of(walls,2),c2:of(trims,3),...(q.dk?{dk:1}:{}),...(q.it&&q.it.c?{c:q.it.c}:{}),...(q.it&&q.it.tg?{tg:q.it.tg}:{})}; break; } } }
   _town.set(q,r); return r; }
 /* what stands on one roof, in metres: [kind, share across, share back, width, depth, height] */
 const _roof=new WeakMap();
