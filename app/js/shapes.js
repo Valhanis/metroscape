@@ -9,6 +9,9 @@ const FORMS = {
   spire:  {label:'Skyscraper with a spire', g:'Towers', size:[56,52,270], c:'#6f7478', c2:'#a08a55'},
   glass:  {label:'Glass tower', g:'Towers', size:[48,42,200], c:'#5d6b75', c2:'#7f929c'},
   twin:   {label:'Twin towers', g:'Towers', size:[90,42,190], c:'#5f6468', c2:'#8b8674'},
+  twist:  {label:'Twisting glass tower', g:'Towers', size:[50,50,250], c:'#5f7480', c2:'#39464d'},
+  network:{label:'Broadcast tower', g:'Towers', size:[46,42,170], c:'#6f7478', c2:'#8b8674'},
+  press:  {label:'Newspaper building', g:'Towers', size:[50,46,110], c:'#8d7d58', c2:'#b9a878'},
   wedge:  {label:'Flatiron', g:'Towers', size:[34,62,85], c:'#7a6a58', c2:'#a39a80'},
   clock:  {label:'Clock tower', g:'Towers', size:[22,22,75], c:'#7a6250', c2:'#4b6a60'},
   mast:   {label:'Radio station', g:'Towers', size:[32,26,85], c:'#5b5550', c2:'#a0483a'},
@@ -23,6 +26,11 @@ const FORMS = {
   jail:   {label:'Jail', g:'Civic', size:[72,58,24], c:'#6e5a4c', c2:'#48535a'},
   court:  {label:'Courthouse', g:'Civic', size:[78,56,34], c:'#a39a80', c2:'#6d7a72'},
   observe:{label:'Observatory', g:'Civic', size:[44,30,26], c:'#8b8674', c2:'#6f8f86'},
+  commons:{label:'Community center', g:'Civic', size:[56,46,18], c:'#7a4a3c', c2:'#4d5a60'},
+  bunker: {label:'Concrete arts center', g:'Civic', size:[96,64,30], c:'#8b877a', c2:'#726e64'},
+  tong:   {label:'Benevolent association hall', g:'Civic', size:[22,20,17], c:'#7a4a3a', c2:'#386a56'},
+  labs:   {label:'Research labs', g:'Civic', size:[120,76,26], c:'#a3a59c', c2:'#6d7877'},
+  ringhq: {label:'Glass ring campus', g:'Civic', size:[130,96,20], c:'#4f6e7c', c2:'#a9b0ac'},
   obelisk:{label:'Monument', g:'Civic', size:[24,24,45], c:'#a39a80', c2:'#6d6a5c'},
   block:  {label:'Flat-roofed building', g:'Everyday', size:[50,18,20], c:'#6b4a3c', c2:'#4d5355'},
   ell:    {label:'L-shaped building', g:'Everyday', size:[52,36,20], c:'#75705f', c2:'#4d5355'},
@@ -33,6 +41,9 @@ const FORMS = {
   depart: {label:'Department store', g:'Shops and Services', size:[84,54,18], c:'#8d7d64', c2:'#4d5a60'},
   grocer: {label:'Supermarket', g:'Shops and Services', size:[56,40,10], c:'#75695a', c2:'#6f7a7a'},
   cinema: {label:'Movie theater', g:'Shops and Services', size:[36,52,17], c:'#7a5a4a', c2:'#a0483a'},
+  vaude:  {label:'Vaudeville theater', g:'Shops and Services', size:[30,50,20], c:'#7a4636', c2:'#5f7f73'},
+  vaudegym:{label:'Gym in an old theater', g:'Shops and Services', size:[30,50,20], c:'#7a4636', c2:'#5f7f73'},
+  gym:    {label:'Garage gym', g:'Shops and Services', size:[28,36,10], c:'#74463a', c2:'#a39a80'},
   wall:  {label:'Brick wall', g:'Everyday', size:[24,1.4,4.6], c:'#6b5a4c', c2:'#8b8370', fine:1},
   drivein:{label:'Drive-in movie screen', g:'Shops and Services', size:[38,7,20], c:'#cfcab8', c2:'#5b5550'},
   bowl:   {label:'Bowling alley', g:'Shops and Services', size:[46,38,11], c:'#6a6458', c2:'#4b6a60'},
@@ -357,6 +368,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'atc': towerForm({S,R,O,group,w,d,H,art,it}); break;
     case 'hangar': hangarForm({F,S,R,O,group,w,d,H,art,it}); break;
     case 'garage': for(let i=0;i<4;i++){ S(R(0,0,w*.97,d*.96),i*.23,i*.23+.13,1,undefined,{plain:1}); S(R(0,0,w,d),i*.23+.13,i*.23+.23,0,undefined,i<3?{plain:1}:{plain:1,deck:{w,d,at:put}}); } S(R(w*.38,d*.3,9,9),.92,1,0,undefined,{plain:1}); break;
+    case 'twist': case 'network': case 'press': case 'commons': case 'bunker': case 'tong': case 'labs': case 'ringhq': case 'vaude': case 'vaudegym': case 'gym': landmarkForm({S,R,O,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,it}); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }
@@ -381,7 +393,7 @@ function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(
     const wide=Math.max(...B.map(p=>p[0]))-Math.min(...B.map(p=>p[0])); if(wide<.35) continue; const edge=wide>9&&!lit&&!q.dull;
     const order=q.pit?[...Array(n).keys()].sort((a,b)=>q.b[a][1]-q.b[b][1]):null;
     if(!q.sheet) for(let e=0;e<n;e++){ const i=order?order[e]:e, j=(i+1)%n, P=[B[i],B[j],T[j],T[i]]; let a=0; for(let t=0,u=3;t<4;u=t++) a+=P[u][0]*P[t][1]-P[t][0]*P[u][1]; if(a<=.02) continue; // this side faces away
-      const p0=q.b[i],p1=q.b[j],r0=q.t[i],r1_=q.t[j], ex=p1[0]-p0[0],ey=p1[1]-p0[1], mx=(r0[0]+r1_[0]-p0[0]-p1[0])/2,my=(r0[1]+r1_[1]-p0[1]-p1[1])/2,mz=(z(i)+z(j))/2-q.z0; let nx=ey*mz,ny=-ex*mz,nz=ex*my-ey*mx; if(nz<0){ nx=-nx; ny=-ny; nz=-nz; } if(Math.abs(nz)<1e-6){ nx=ey; ny=-ex; } const l=Math.hypot(nx,ny,nz)||1, light=clamp((nx*-.62+ny*-.2+nz*.75)/l,-1,1), b=lit?1:.36+.5*Math.max(0,light)+.1*(light<0?light:0)+(nz/l<.2&&nx<0?.12:0);
+      const p0=q.b[i],p1=q.b[j],r0=q.t[i],r1_=q.t[j], ex=p1[0]-p0[0],ey=p1[1]-p0[1], mx=(r0[0]+r1_[0]-p0[0]-p1[0])/2,my=(r0[1]+r1_[1]-p0[1]-p1[1])/2,mz=(z(i)+z(j))/2-q.z0; let nx=ey*mz,ny=-ex*mz,nz=ex*my-ey*mx; if(nz<0){ nx=-nx; ny=-ny; nz=-nz; } if(Math.abs(nz)<1e-6){ nx=ey; ny=-ex; } const l=Math.hypot(nx,ny,nz)||1, light=clamp((nx*-.62+ny*-.2+nz*.75)/l,-1,1), b=lit||q.glow?1:.36+.5*Math.max(0,light)+.1*(light<0?light:0)+(nz/l<.2&&nx<0?.12:0);
       g.beginPath(); P.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); if(q.sheen) g.globalAlpha=.86; if(q.glass) g.globalAlpha=q.glass; if(q.lattice){ g.fillStyle=fill(col,.9); g.globalAlpha=.75; } else g.fillStyle=fill(col,b); g.fill(); g.globalAlpha=1; if(edge&&n<10){ g.strokeStyle='rgba(8,10,11,.55)'; g.lineWidth=.7; g.stroke(); }
       if(q.ribs&&s>.5){ const [m,c,lw]=q.ribs, e=Math.hypot(ex,ey); if(e>=Math.max(...q.b.map((p,t)=>dist(p,q.b[(t+1)%n])))-.1){ g.strokeStyle=c; g.lineWidth=Math.max(.5,lw*s); g.beginPath(); for(let t=0;t<=m;t++){ const f=t/m; g.moveTo(lerp(B[i][0],B[j][0],f),lerp(B[i][1],B[j][1],f)); g.lineTo(lerp(T[i][0],T[j][0],f),lerp(T[i][1],T[j][1],f)); } g.stroke(); } }
       const up=nz/l<.12&&!q.pit&&!lit&&!q.dull&&!q.lattice, wl=Math.hypot(B[j][0]-B[i][0],B[j][1]-B[i][1]), wh=mz*k;
