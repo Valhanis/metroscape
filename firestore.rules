@@ -78,6 +78,36 @@ service cloud.firestore {
       }
     }
 
+    // The campaign manager: the GM's own notes, sessions and plots. Nobody else can read any of it.
+    match /campaign/{id} {
+      allow read, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'folder', 'body', 'map', 'no', 'date', 'city', 'log', 'recap', 'status', 'next', 'due', 'end',
+          'cat', 'f', 'pic', 'thumb', 'rel', 'ranks', 'kin', 'web', 'off', 'today', 'at', 'changed'])
+        && request.resource.data.kind in ['entry', 'session', 'plot', 'event', 'settings']
+        && text(request.resource.data, 'title', 200) && text(request.resource.data, 'folder', 300)
+        && image(request.resource.data, 'thumb', 20000)
+        && text(request.resource.data, 'body', 200000) && text(request.resource.data, 'log', 200000)
+        && text(request.resource.data, 'recap', 200000);
+    }
+
+    // Full-size portraits for the almanac.
+    match /portraits/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['data'])
+        && request.resource.data.data != '' && image(request.resource.data, 'data', 400000);
+    }
+
+    // The recaps players can read. Each is a separate copy with the hidden links taken out.
+    match /recaps/{id} {
+      allow read: if isMember();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'no', 'date', 'city', 'body', 'at'])
+        && text(request.resource.data, 'title', 200) && text(request.resource.data, 'date', 20)
+        && text(request.resource.data, 'body', 200000);
+      allow delete: if isAdmin();
+    }
+
     match /board/{id} {
       function card(d) {
         return d.kind == 'card'

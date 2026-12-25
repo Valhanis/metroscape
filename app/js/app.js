@@ -393,7 +393,9 @@ const sec=(id,title,sum,body,open)=>{ const on=folds[id]??!!open; return h('sect
 function goField(sec_,id,all){ if($('panel').classList.contains('shut')) $('panelbtn').click(); if(sec_) foldSet(sec_,true); panel(); const f=$(id); if(f){ f.focus(); f.scrollIntoView({block:'nearest'}); if(all&&f.select) f.select(); } }
 /* the top of an item's panel stays in sight: what it is, and its name */
 const sizeOf=it=>KINDS[it.k].shape==='line'?length(pathLen(path(it))):KINDS[it.k].shape==='area'&&it.k!=='building'?extent(Math.abs(area(path(it)))):'';
-const headOf=it=>{ const kind=kindName(it.k,it), id=it.id; return h('div',{class:'head'},h('div',{class:'headrow'},h('span',{},kind,sizeOf(it)&&h('small',{},', '+sizeOf(it).replace(' miles',' mi'))),sheetKind(it.k)&&h('button',{class:'mini',id:'fullsheet',onclick:()=>openSheet(id)},'Full Sheet'),!it.un&&h('button',{class:'mini',onclick:()=>goTo(M.items.get(id))},'Zoom To'),h('button',{class:'mini','aria-label':'Close',title:'Back to the city (Esc)',onclick:()=>select([])},'✕')),
+/* on the shared site, the way to what the campaign manager holds about something */
+const loreBtn=it=>{ let f=null; try{ f=window.parent!==window&&window.parent.openLore; }catch(e){} return f&&!player&&it.n&&h('button',{class:'mini',title:'Open it in the campaign manager',onclick:()=>f(it.id)},'Lore'); };
+const headOf=it=>{ const kind=kindName(it.k,it), id=it.id; return h('div',{class:'head'},h('div',{class:'headrow'},h('span',{},kind,sizeOf(it)&&h('small',{},', '+sizeOf(it).replace(' miles',' mi'))),sheetKind(it.k)&&h('button',{class:'mini',id:'fullsheet',onclick:()=>openSheet(id)},'Full Sheet'),loreBtn(it),!it.un&&h('button',{class:'mini',onclick:()=>goTo(M.items.get(id))},'Zoom To'),h('button',{class:'mini','aria-label':'Close',title:'Back to the city (Esc)',onclick:()=>select([])},'✕')),
   h('textarea',{id:'f-n',class:'title',rows:1,'aria-label':'Name',autocomplete:'off',placeholder:it.k==='label'?'Text':'Name this '+(it.k==='land'?'island':kind.toLowerCase()),value:it.n||'',onkeydown(e){ if(e.key==='Enter'&&(it.k!=='label'||!e.shiftKey)&&!e.isComposing){ e.preventDefault(); e.target.blur(); } },oninput(e){ const f=e.target; if(it.k!=='label'&&f.value.includes('\n')) f.value=f.value.replace(/\s*\n\s*/g,' '); tall(f); edit(id,{n:f.value||undefined},'n'); }})); };
 const tall=f=>{ f.style.height='auto'; f.style.height=f.scrollHeight+2+'px'; }; // a long name gets a second line
 
@@ -869,7 +871,7 @@ const backTo=(t,f)=>h('button',{class:'back',onclick:f},'‹ '+t);
 
 function whoPage(it){ const L=new Links(M.items), id=it.id, P=it.k==='person', out=[backTo(P?'All People':'All Factions',()=>{ book.id=null; panel(); redraw(); })], lit=litItems();
   if(player) out.push(h('h1',{},it.n||'(no name)'),it.r&&h('p',{},it.r),it.stt&&h('p',{},STATUS[it.stt]),it.pn&&h('p',{class:'read'},it.pn));
-  else out.push(h('h1',{},it.n||(P?'New Person':'New Faction')),fText(it,'n','Name'),...(P?[fText(it,'r','Role'),fPick('stt','Status',Object.entries(STATUS),it.stt||'',v=>edit(id,{stt:v||undefined}))]:[fPick('ft','Type',Object.entries(FACTIONS),it.ft||'other',v=>edit(id,{ft:v})),fColor(it,BRIGHT)]));
+  else out.push(h('div',{class:'headrow'},h('h1',{},it.n||(P?'New Person':'New Faction')),loreBtn(it)),fText(it,'n','Name'),...(P?[fText(it,'r','Role'),fPick('stt','Status',Object.entries(STATUS),it.stt||'',v=>edit(id,{stt:v||undefined}))]:[fPick('ft','Type',Object.entries(FACTIONS),it.ft||'other',v=>edit(id,{ft:v})),fColor(it,BRIGHT)]));
   if(lit.some(q=>q.far)) out.push(h('p',{},'Solid places are theirs. Hollow ones belong to their people.'));
   out.push(...tieList(it,P?['faction']:['person'],P?'Belongs to':'People',{links:L,hint:P?'Boss, lieutenant, on the payroll…':'Boss, lieutenant, on the payroll…',add:P?'Add a faction':'Add a person'}),...tieList(it,PLACES,'Places',{links:L,add:'Add a place'}),...tieList(it,P?['person']:['faction'],P?'Connected to':'Other Factions',{links:L,hint:P?'Sister, rival, old partner…':'Ally, rival, owes them…',add:P?'Add a person':'Add a faction'}),...sceneList(it,L));
   if(!player) out.push(h('h2',{},'Notes'),fText(it,'pn','Players Can See',3),fText(it,'notes','GM Only',5),folderField(it,it.k),fTick('gm','Hide from Players',it.gm,v=>edit(id,{gm:v?1:undefined})),h('div',{class:'row'},h('button',{class:'line danger',onclick(){ if(commit([[id,null]])){ book.id=null; panel(); redraw(); toast('Deleted. Undo brings it back.'); } }},'Delete')));
@@ -1163,5 +1165,5 @@ for(const f of ["600 20px 'Josefin Sans'","500 14px 'Barlow Condensed'","600 14p
 const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot) hot.snapshot(()=>({tool,draft:draft&&{k:draft.k,p:draft.p}}));
 addEventListener('pagehide',()=>store.save()); addEventListener('error',e=>console.error(e.message));
 M.sheets=freshSheets(); setTool('select'); buttons(); size(); filterBar(); viewer?openViewer():store.start();
-window.__app={setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
+window.__app={edit,link,make,setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
 }

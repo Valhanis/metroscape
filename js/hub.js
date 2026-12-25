@@ -1,11 +1,11 @@
-import * as fb from '../vendor/firebase.js?v=20261225075447';
-import { config, local } from './config.js?v=20261225075447';
-import { $, el, button, toast, problem } from './ui.js?v=20261225075447';
-import { articles } from './articles.js?v=20261225075447';
-import { board } from './board.js?v=20261225075447';
-import { people } from './people.js?v=20261225075447';
-import { makeDesk } from './desk.js?v=20261225075447';
-import { makeWorld } from './world.js?v=20261225075447';
+import * as fb from '../vendor/firebase.js?v=20261225085120';
+import { config, local, extras } from './config.js?v=20261225085120';
+import { $, el, button, toast, problem } from './ui.js?v=20261225085120';
+import { articles } from './articles.js?v=20261225085120';
+import { board } from './board.js?v=20261225085120';
+import { people } from './people.js?v=20261225085120';
+import { makeDesk } from './desk.js?v=20261225085120';
+import { makeWorld } from './world.js?v=20261225085120';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
@@ -50,7 +50,23 @@ async function mapApp(page) {
   if ($('#mapbox').classList.contains('behind')) { $('#mapbox').classList.remove('behind'); $('#mapbox').hidden = true; }
   return frame === f ? f.contentWindow?.__app : null;
 }
+/* The map next to the page, for tabs that ask for it. */
+async function dock(on, page) {
+  document.body.classList.toggle('split', on);
+  if (!on) { if (!$('#mapbox').classList.contains('behind')) $('#mapbox').hidden = !view.hidden; return; }
+  loadMap(page);
+  $('#mapbox').hidden = false; $('#mapbox').classList.remove('behind');
+  await mapApp(page);
+}
+/* A part that can be turned off loads only when it's opened, so a fault in it can't stop the rest of the site. */
+const later = (file, name) => (box, who) => {
+  let stop = null, left = false;
+  box.append(el('p', { class: 'note' }, 'Loading.'));
+  import(file + version).then(m => { if (left) return; box.replaceChildren(); stop = m[name](box, who); }).catch(e => { box.replaceChildren(el('p', { class: 'note' }, "This part couldn't load. Reload the page to try again.")); console.error(e); });
+  return () => { left = true; stop?.(); };
+};
 function closeTab() {
+  document.body.classList.remove('split');
   stopTab?.(); stopTab = null;
   if ($('#dlg').open) $('#dlg').close();
   if (!$('#mapbox').classList.contains('behind')) $('#mapbox').hidden = true;
@@ -110,6 +126,8 @@ fb.onAuthStateChanged(auth, user => {
     me.desk = makeDesk(me);
     me.world = makeWorld(staff, () => mapApp(page));
     me.go = tab => { location.hash = tab; };
+    me.city = () => mapApp(page);
+    me.dock = on => dock(on, page);
     me.show = async id => {
       me.go('map');
       const a = await mapApp(page);
@@ -117,6 +135,9 @@ fb.onAuthStateChanged(auth, user => {
       const i = a?.M.items.get(id);
       if (i) a.goTo(i); else toast("That isn't on this map any more.");
     };
-    setTabs([staff ? ['Map', 'app/edit.html'] : PUBLIC, ['Newsstand', articles, me], ['Corkboard', board, me], ...(staff ? [['People', people, me]] : [])]);
+    // The map's Lore buttons look for this. Without it they don't show.
+    const manager = extras.campaign && role === 'admin';
+    window.openLore = manager ? id => { me.openLore ? me.openLore(id) : (me.lore = id, me.go('campaign')); } : null;
+    setTabs([staff ? ['Map', 'app/edit.html'] : PUBLIC, ['Newsstand', articles, me], ['Corkboard', board, me], ...(extras.campaign ? [['Casebook', later('./casebook.js', 'casebook'), me]] : []), ...(manager ? [['Campaign', later('./campaign/index.js', 'campaign'), me]] : []), ...(staff ? [['People', people, me]] : [])]);
   }, e => { closeTab(); shown = null; nav.hidden = true; message("Couldn't check your role. Reload the page to try again."); problem(e); });
 });

@@ -1,3 +1,7 @@
+// Parts that can be turned off for everyone. Turning one off deletes nothing.
+// campaign: the campaign manager, and the Casebook where players read what it shares
+export const extras = { campaign: true };
+
 // Which Firebase project the site talks to. This isn't a secret: firestore.rules protects the data.
 export const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 // A copy running on your own computer uses the practice emulator, never the real data.

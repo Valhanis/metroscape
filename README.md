@@ -6,6 +6,7 @@ This repository holds only the app's code. No campaign material belongs here.
 
 - `app/`: the map itself. `edit.html` is for the GMs and `player.html` is the public one.
 - `js/` and `css/`: the site around it. It's plain JavaScript with no build step.
+- `js/campaign/`: the campaign manager. Set `campaign` to `false` in `js/config.js` to turn it off.
 - `firestore.rules`: who can read and change what. Paste it into the Firebase console after changing it.
 - `tests/rules.test.mjs`: tries every role against the rules in the Firebase emulator.
 - `stamp.sh`: run it before each update so browsers fetch the new files.

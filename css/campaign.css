@@ -1,0 +1,88 @@
+/* The campaign manager and the recaps. */
+body.split{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}
+.split header{grid-column:1/-1}.split #view{grid-area:2/1}.split #mapbox{grid-area:2/2;border-left:1px solid var(--line)}
+.camp{display:flex;flex-direction:column}.campbar{border-bottom:1px solid var(--line);gap:4px}
+.campmain{flex:1;min-height:0;display:flex}
+.rail{flex:0 0 clamp(210px,24%,300px);display:flex;flex-direction:column;gap:8px;padding:10px;border-right:1px solid var(--line);background:#181c1d}
+.railfoot{border-top:1px solid var(--line);padding-top:8px}.railfoot button{flex:1}
+.pagebox{flex:1;overflow:auto;container-type:inline-size}
+.tree{flex:1;min-height:0;overflow:auto;margin:0 -4px}
+.item{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:4px 8px;text-align:left;line-height:1.25;overflow-wrap:anywhere}
+.item small{display:block;color:var(--dim);font-size:13px}.item[aria-pressed=true] small{color:#4a4f50}
+.tree summary{display:flex;gap:7px;align-items:center;min-height:34px;padding:4px 8px;cursor:pointer;font-weight:600;border-radius:3px;list-style:none}.tree summary::-webkit-details-marker{display:none}.tree summary:hover{background:#2a3031}
+.tree summary::before{content:"";flex:none;width:6px;height:6px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(-45deg)}.tree details[open]>summary::before{transform:rotate(45deg)}
+.tree summary small{margin-left:auto;color:var(--dim);font-weight:400}.inside{margin-left:11px;border-left:1px solid var(--line);padding-left:3px}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;border:1px solid #fff3}
+.leaf{max-width:820px;margin:0 auto;padding:18px clamp(14px,4cqw,40px) 60px}
+.leaf h2,.leaf h3,.leaf h4{line-height:1.2;overflow-wrap:anywhere}.leaf h2{font:600 30px/1.15 "Josefin Sans",Futura,Georgia,serif;margin:0 0 6px}.leaf h3{font-size:19px;margin:18px 0 6px}.leaf h4{font-size:14px;color:var(--dim);font-weight:600;margin:0 0 4px}
+input.title{font:600 30px/1.15 "Josefin Sans",Futura,Georgia,serif;background:none;border-color:transparent;padding:6px 8px;margin:0 -9px;width:calc(100% + 18px)}input.title:hover{border-color:var(--line)}
+.meta{align-items:flex-end;margin:4px 0 12px}label.mini{margin:0;flex:0 1 190px}label.mini span{font-size:13px}label.grow{flex:1 1 260px}
+.tabs{border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}
+.inkbar{margin:0 0 8px;position:sticky;top:0;background:var(--ground);padding:6px 0;z-index:1;gap:5px}.inkbar button{min-height:34px;padding:0 10px}.saved{font-size:14px}
+.inkbody{position:relative}.inkarea{font:16px/1.6 Barlow,"Segoe UI",sans-serif;min-height:260px;resize:none;overflow:hidden;padding:12px 14px;tab-size:4}
+.hints{position:sticky;top:50px;z-index:2;display:flex;flex-wrap:wrap;gap:4px;padding:6px;margin-bottom:6px;background:var(--raise);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 16px #0008}.hints button{min-height:32px;padding:2px 9px;border-color:var(--line)}.hints small{margin-left:6px;opacity:.7}
+.prose{font-size:17px;line-height:1.6;overflow-wrap:anywhere}.prose>:first-child{margin-top:0}
+.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6{font:600 21px/1.25 "Josefin Sans",Futura,Georgia,serif;margin:1.3em 0 .35em;color:var(--ink)}.prose h1{font-size:27px}.prose h2{font-size:23px}.prose h3{font-size:19px}.prose h4,.prose h5,.prose h6{font-size:17px}
+.prose p{margin:0 0 .8em}.prose ul,.prose ol{margin:0 0 .8em;padding-left:1.5em}.prose li{margin:.2em 0}.prose li>ul,.prose li>ol{margin:0}
+.prose .task{list-style:none;display:flex;gap:9px;margin-left:-1.4em}.task>input{flex:none;width:18px;height:18px;min-height:18px;margin:5px 0 0;accent-color:var(--red);cursor:pointer}.task.done>div{opacity:.55;text-decoration:line-through}
+.prose blockquote,.callout{margin:0 0 .9em;padding:10px 14px;background:#1f2526;border:1px solid var(--line);border-radius:4px}.prose blockquote>:last-child,.callout>:last-child{margin-bottom:0}.callout>b{display:block;margin-bottom:3px}
+.callout[data-kind=warning],.callout[data-kind=danger],.callout[data-kind=secret]{background:#2f1c1a;border-color:#7a3a34}.callout[data-kind=quote]{font-family:"Old Standard TT",Georgia,serif;font-size:18px}
+.prose code{background:#0c0f10;padding:1px 5px;border-radius:3px;font:14px/1.5 Consolas,Menlo,monospace}.prose pre{background:#0c0f10;padding:12px;overflow:auto;border-radius:4px}.prose pre code{padding:0}
+.prose hr{border:0;border-top:1px solid var(--line);margin:1.4em 0}.prose mark{background:#e3cd6c;color:#1c1a16;padding:0 3px}.prose a{color:#9fc3d4}
+.wide{overflow-x:auto;margin-bottom:.9em}.prose table{border-collapse:collapse;font-size:15px}.prose th,.prose td{border:1px solid var(--line);padding:5px 10px;text-align:left}.prose th{background:var(--raise)}
+.props{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:15px;color:var(--dim);border-bottom:1px solid var(--line);padding-bottom:10px;margin:0 0 14px}.props dd{margin:0;color:var(--ink)}
+.missing{color:var(--dim);font-style:italic}
+.to,.hash,.topin{all:unset;cursor:pointer;border-radius:2px}.to{color:#f0c9a0;text-decoration:underline 1px #f0c9a088;text-underline-offset:3px}.to.place{color:#a9d3cf;text-decoration-color:#a9d3cf88}.to.new{color:var(--dim);text-decoration-style:dashed}.to:hover{background:#ffffff14}.to:hover,.hash:hover{color:#fff}
+.to .mark{vertical-align:-1px;margin-right:3px}.hash{color:#c9b6dd}.topin{color:#a9d3cf;padding:0 1px 0 5px;vertical-align:-1px}.topin:hover{color:#fff}.to:focus-visible,.hash:focus-visible,.topin:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.leaf .chip{background:var(--raise);border-color:var(--line);color:var(--ink);border-radius:3px;min-height:36px;font-weight:500}.leaf .chip:hover{background:#2a3031}.chip small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.ties{margin-top:14px}.fromMap{padding:12px 14px;background:#181c1d;border:1px solid var(--line);border-radius:4px;margin:12px 0}.fromMap>p{margin:0 0 .5em;white-space:pre-wrap;font-size:16px}.fromMap+.ties{margin-top:14px}
+.two{display:grid;grid-template-columns:1fr;gap:6px 28px}@container(min-width:760px){.leaf:has(.two){max-width:1200px}.two{grid-template-columns:1fr 1fr}}
+.sharing{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:#181c1d;margin-bottom:10px}.sharing p{flex:1 0 100%;margin:0;font-size:15px}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(210px,1fr));gap:12px;padding:14px;min-height:100%;align-items:stretch;overflow-x:auto}
+.lane{background:#181c1d;border:1px solid var(--line);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:9px}.lane.over{border-color:var(--ink)}.lane h3{display:flex;justify-content:space-between;margin:0 2px;font-size:16px}.lane h3 small{color:var(--dim);font-weight:400}
+.plotcard{background:#e2dccb;color:#1c1a16;padding:11px 12px 8px;border-radius:2px;box-shadow:1px 3px 7px #0007;cursor:grab;overflow-wrap:anywhere}.plotcard .topin{color:#2b6a64}.plotcard p{margin:5px 0;font-size:15px}.plotname{all:unset;cursor:pointer;font:600 18px/1.2 "Josefin Sans",Futura,Georgia,serif}.plotname:hover{text-decoration:underline}.plotname:focus-visible{outline:2px solid #1c1a16;outline-offset:2px}
+.plotcard .row{justify-content:flex-end;gap:2px}.plotcard .row button{min-height:32px;border:0;font-size:18px}.plotcard .row button:hover{background:#0002}
+.found{max-height:55vh;overflow:auto;margin-top:8px}.found button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:42px;padding:5px 10px;text-align:left}.found small{color:var(--dim);flex:none}.found span small{display:block}.found [aria-pressed=true] small{color:#4a4f50}
+@media(max-width:999px){.wideonly{display:none}}
+@media(max-width:700px){.campbar{flex-wrap:nowrap;overflow-x:auto}.campbar button{flex:none}.lanes{grid-template-columns:repeat(4,82vw)}}
+/* almanac */
+.cats{display:flex;flex-wrap:wrap;gap:4px}.cats button{min-height:34px;padding:0 9px;flex:1 0 auto}
+.face{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover}
+.top{display:flex;gap:18px;align-items:flex-start;margin-bottom:14px}.names{flex:1}.names h2{margin:2px 0 4px}.names p{margin:0 0 6px;font-size:17px}.names .row{margin-top:8px;gap:6px}
+.portrait{display:grid;place-items:center;width:132px;height:160px;padding:0;overflow:hidden;background:#181c1d;border:1px solid var(--line);border-radius:4px;color:var(--dim)}.portrait.none{border-style:dashed}.portrait img{width:100%;height:100%;object-fit:cover}.portrait.busy{opacity:.4}
+.strip{display:flex;flex-wrap:wrap;gap:2px;padding-bottom:0}.strip button{flex:none;border:0;border-radius:3px 3px 0 0;border-bottom:3px solid transparent;color:var(--dim);background:none;padding:0 11px}.strip button:hover{color:var(--ink)}.strip button[aria-pressed=true]{color:var(--ink);background:none;border-bottom-color:var(--red)}
+.facts{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:6px 18px;margin:0 0 16px}.facts dt{color:var(--dim)}.facts dd{margin:0;overflow-wrap:anywhere}.facts p{margin:0}
+.part{margin-bottom:18px}.part h3{margin:0 0 4px}.part.private{padding:12px 14px 2px;background:#2f1c1a;border:1px solid #7a3a34;border-radius:4px}
+.ask{margin-bottom:14px}.ask label{margin:0;color:var(--ink);font-weight:600}.ask small{font-size:13px}.ask textarea{line-height:1.5;resize:none}.ask .row{min-height:28px;gap:4px 10px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0}.shelf button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;height:92px;padding:10px 12px;background:var(--c);color:#17191a;font-weight:600;text-align:left}.shelf button:hover{filter:brightness(1.1)}.shelf b{font:600 34px/1 "Josefin Sans",Futura,Georgia,serif}
+.pair{display:inline-flex;align-items:center}.pair .chip{margin-top:0}.pair .topin{padding:8px}
+.tierow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}.tierow .chip{margin:0}.addtie{align-items:flex-end;margin:14px 0}.addtie .tick{margin:0 0 9px}.tick.small{margin-bottom:9px}
+.broad{max-width:1200px}
+/* relationship maps */
+.webbox{border:1px solid var(--line);border-radius:4px;background:#101314;display:flex;flex-direction:column;height:min(560px,68vh)}.webbox.tall{height:auto;flex:1;min-height:320px}.webpage{display:flex;flex-direction:column;height:100%;padding:12px;gap:10px}.webpage .mini{margin:0}
+.webbar{padding:6px 8px;border-bottom:1px solid var(--line);gap:4px;flex:none}.webbar button{min-height:32px;padding:0 9px;font-size:14px}.webbar .dot{display:inline-block;margin-right:6px}
+.web{flex:1;min-height:0;width:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.web text{fill:var(--ink);font:600 14px Barlow,sans-serif;text-anchor:middle;paint-order:stroke;stroke:#101314;stroke-width:4px;stroke-linejoin:round}.web text.how{fill:#b9bdb4;font-weight:400;font-size:13px}.web text.letter{stroke:none;fill:#17191a;font-family:"Josefin Sans",Futura,serif}
+.web .who{cursor:pointer;outline:none}.web .who:hover text:last-child,.web .who:focus-visible text:last-child{fill:#fff;text-decoration:underline}.web .mid text:last-child{font-size:18px}
+.tie{stroke:#77817f;stroke-width:1.6}.tie.side{stroke:#434b4c;stroke-width:1}.tie.secret{stroke:#d5695f;stroke-dasharray:6 5}
+/* ranks and family trees */
+.treewrap{overflow:auto;max-height:72vh;margin-top:10px;padding:14px;background:#101314;border:1px solid var(--line);border-radius:4px}.plane{position:relative;margin:0 auto}.plane svg{position:absolute;inset:0;overflow:visible}.plane path{fill:none;stroke:#77817f;stroke-width:1.5}
+.rank{position:absolute;display:flex;align-items:center;gap:8px;padding:5px 9px;background:#e2dccb;color:#1c1a16;border:0;border-radius:3px;text-align:left;line-height:1.15;font-size:15px;overflow:hidden}.rank:hover{background:#f3eee0}.rank[aria-pressed=true]{outline:3px solid var(--red);background:#fff}.rank.over{outline:3px solid var(--ink)}
+.rank b,.rank small{display:block}.rank b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.rank small{font-size:13px;color:#57534a;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.rank.post{background:none;border:1.5px dashed #8d948f;color:var(--ink)}.rank.post small{color:var(--dim)}.rank.post:hover{background:#ffffff12}.rank.unit{background:#35505c;color:#eef2f0}.rank.unit small{color:#bdd0d6}.rank.unit:hover{background:#40606e}.rank.dead b{text-decoration:line-through 1px}
+.rank .more_{position:absolute;right:5px;bottom:4px;background:var(--red);color:#fff;border-radius:9px;padding:0 6px;-webkit-line-clamp:none;display:block}.more_{color:var(--dim)}
+.nodeform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;padding:12px;margin:10px 0 0;background:var(--raise);border:1px solid var(--line);border-radius:4px}.nodeform label.mini{flex:1 1 150px}.nodeform .row{flex:1 0 100%;gap:6px}
+.outline,.outline ul{list-style:none;margin:0;padding:0}.outline{margin-top:10px}.outline ul{margin-left:13px;border-left:1px solid var(--line);padding-left:6px}.outline .row{gap:2px}.outline .item{flex:1}
+.fold,.nofold{flex:none;width:34px;min-height:34px;padding:0}.fold::before{content:"";display:inline-block;width:7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(-45deg)}.fold[aria-expanded=true]::before{transform:rotate(45deg)}
+.listing{font:15px/1.5 Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;tab-size:2}dialog:has(.listing){width:min(820px,calc(100vw - 20px))}
+/* calendar */
+.cityday{padding:10px 12px;background:var(--raise);border:1px solid var(--line);border-radius:4px}.cityday h4,.rail h4{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--dim)}.rail .tree h4{margin:12px 8px 4px}.cityday b{display:block;font:600 21px/1.2 "Josefin Sans",Futura,Georgia,serif;margin-bottom:8px}.cityday .row{gap:4px;margin-top:6px}.cityday button{flex:1;padding:0 6px;white-space:nowrap}
+.dot.event,.mark_.event{background:#e0a96d}.dot.session,.mark_.session{background:#7fbdb7}.dot.plot,.mark_.plot{background:#d5695f}
+.month{padding:12px;display:flex;flex-direction:column;min-height:100%}.month h2{font:600 26px/1.2 "Josefin Sans",Futura,Georgia,serif;margin:0 6px;min-width:8em;text-align:center}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(84px,1fr);gap:1px;background:var(--line);border:1px solid var(--line);flex:1}.heads{flex:none;grid-auto-rows:auto;border:0;background:none;margin-top:10px}.heads b{padding:4px 6px;font-size:14px;color:var(--dim)}
+.day{background:var(--ground);padding:3px;overflow:hidden}.day.other{background:#0f1213}.day.other .num{opacity:.45}.day.now{box-shadow:inset 0 0 0 2px var(--red)}.num{min-height:26px;padding:0 6px;color:var(--dim)}.day.now .num{background:var(--red);color:#fff}
+.mark_{display:block;width:100%;min-height:22px;padding:2px 6px;margin-top:2px;color:#17191a;font-size:13px;line-height:1.25;text-align:left;font-weight:600;overflow-wrap:anywhere}.mark_:hover{filter:brightness(1.12)}.mark_.event:hover{background:#e0a96d}.mark_.session:hover{background:#7fbdb7}.mark_.plot:hover{background:#d5695f}
+.keyrow .dot{display:inline-block;margin:0 5px 0 8px}.keyrow{margin:8px 0 0;font-size:14px}.due{color:#8f1f17;font-weight:600}
+.casebook{overflow:auto}.casebook article{padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.to.person{color:#f0c9a0}.to.faction{color:#efa79f;text-decoration-color:#efa79f88}.to.thing{color:#d8c8e8;text-decoration-color:#d8c8e888}.to.lore{color:#bccbd3;text-decoration-color:#bccbd388}.to.spot{color:#a9d3cf}
+.phoneonly{display:none}
+@media(max-width:700px){#tabs{display:flex;order:9;width:100%;overflow-x:auto}#tabs button{flex:none}.phoneonly{display:block}.campmain{overflow:hidden;flex-direction:row}.rail{flex:1;max-height:none;border:0}.pagebox{overflow:auto;flex:1;min-height:0}.camp:not(.reading) .pagebox,.camp.reading .rail{display:none}.cityline{display:none}.portrait{width:92px;height:112px}.top{gap:12px}.top h2{font-size:25px}.facts{grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px}.tierow{grid-template-columns:1fr auto}.tierow>span:nth-child(2){grid-row:2}.days:not(.heads){grid-auto-rows:minmax(62px,auto)}.mark_{font-size:13px;padding:1px 3px;max-height:34px;overflow:hidden}.month h2{font-size:21px;min-width:0}}

@@ -1,0 +1,216 @@
+/* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225085120';
+import { writing, linkHelp } from './editor.js?v=20261225085120';
+import { render, tagsIn } from './markdown.js?v=20261225085120';
+import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225085120';
+import { CATS, COMMON, STATUS } from './templates.js?v=20261225085120';
+import { PLACE_KINDS } from './entries.js?v=20261225085120';
+import { portraitBox, face } from './portrait.js?v=20261225085120';
+import { web, colorOf } from './web.js?v=20261225085120';
+import { tree } from './tree.js?v=20261225085120';
+import { bringIn, takeOut } from './files.js?v=20261225085120';
+import { cleanTitle } from './pages.js?v=20261225085120';
+
+export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
+const opened = new Set(), last = { cat: 'person', tab: 'profile' };
+const sorter = t => t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^the /i, '');
+
+export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places, things, factions and lore, joined to your map', make(ctx, rail, box) {
+  const { pages, entries, me } = ctx;
+  let key = null, editing = false, live = [], waiting = null, drawn = '';
+  const search = el('input', { type: 'search', placeholder: 'Search, or #tag', 'aria-label': 'Search the almanac' }), cats = el('div', { class: 'cats', role: 'group', 'aria-label': 'Category' }), list = el('div', { class: 'tree' }), fresh = button('New', () => add(last.cat), 'main');
+  search.oninput = drawList;
+  rail.append(cats, el('div', { class: 'row nowrap' }, search, fresh), list, el('div', { class: 'row railfoot' }, button('Import', () => bringIn(ctx)), button('Export', () => takeOut(ctx))));
+
+  /* ---- the list ---- */
+  const row = (e, sub) => openRow(e.name, sub ?? (e.cat === 'person' ? [entries.line(e), STATUS.find(s => s[0] && s[0] === entries.value(e, '@stt'))?.[1]].filter(Boolean).join(', ') : entries.line(e)), e.key === key, () => ctx.go('almanac', e.key), face(e) || el('i', { class: 'dot', style: 'background:' + colorOf(e) }));
+  const textOf = entries.text;
+  function drawList() {
+    cats.replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = button(c.many, () => { last.cat = k; search.value = ''; drawList(); list.scrollTop = 0; }); b.setAttribute('aria-pressed', String(last.cat === k)); return b; }));
+    const q = search.value.trim().toLowerCase();
+    if (q) {
+      const all = entries.all().sort((a, b) => (b.cat === last.cat) - (a.cat === last.cat) || a.name.localeCompare(b.name)), hits = q[0] === '#' ? all.filter(e => tagsIn(textOf(e)).some(t => t === q.slice(1) || t.startsWith(q.slice(1) + '/'))).map(e => row(e))
+        : [...all.filter(e => e.name.toLowerCase().includes(q)).map(e => row(e)), ...all.filter(e => !e.name.toLowerCase().includes(q)).map(e => [e, excerpt(textOf(e), q)]).filter(x => x[1]).map(x => row(...x))];
+      return list.replaceChildren(...(hits.length ? hits.slice(0, 150) : [el('p', { class: 'dim' }, 'Nothing matches.')]));
+    }
+    const L = entries.all(last.cat).sort((a, b) => sorter(a.name).localeCompare(sorter(b.name), undefined, { numeric: true }));
+    if (!L.length) return list.replaceChildren(el('p', { class: 'dim' }, 'Nothing here yet. Press New to add the first.'));
+    // Folders first. Places on the map are sorted by what they are, unless they've been put in a folder.
+    const root = { sub: new Map(), own: [], n: 0 }, order = Object.values(PLACE_KINDS);
+    for (const e of L) { let at = root; for (const f of (e.page?.folder || (e.cat === 'place' && e.item ? PLACE_KINDS[e.item.k] || 'Streets and Lines' : '')).split('/').filter(Boolean)) { if (!at.sub.has(f)) at.sub.set(f, { sub: new Map(), own: [], n: 0 }); at = at.sub.get(f); at.n++; } at.own.push(e); }
+    const build = (f, path) => [...[...f.sub].sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99) || a[0].localeCompare(b[0], undefined, { numeric: true })).map(([name, g]) => {
+      const k = path + name, has = q_ => q_.own.some(e => e.key === key) || [...q_.sub.values()].some(has), body = el('div', { class: 'inside' }), d = el('details', { open: opened.has(k) || has(g) }, el('summary', {}, el('span', {}, name), el('small', {}, g.n)), body);
+      const fill = () => { if (!body.firstChild) body.append(...build(g, k + '/')); };
+      if (d.open) fill();
+      d.ontoggle = () => { if (d.open) { opened.add(k); fill(); } else opened.delete(k); };
+      return d;
+    }), ...f.own.map(e => row(e))];
+    list.replaceChildren(...build(root, last.cat + '/'));
+  }
+
+  /* ---- adding, renaming and removing ---- */
+  function add(cat, name = '') {
+    cat ||= last.cat;
+    const inputs = form('New ' + CATS[cat].one, [['name', 'Name', 'text', 120], ['cat', 'Category', 'pick', Object.entries(CATS).map(([k, c]) => [k, c.one])], ['line', 'In a Few Words', 'text', 200]], { name, cat }, async v => {
+      const title = cleanTitle(v.name);
+      if (!title) { toast('Give it a name.'); return false; }
+      const there = entries.find(title);
+      if (there) { toast('There is already an entry by that name.'); return false; }
+      last.cat = v.cat;
+      if (v.cat === 'person' || v.cat === 'faction') { // these live on the map, so there is one list of them
+        const id = ctx.app()?.make(v.cat, { n: v.name, ...(v.cat === 'person' && v.line ? { r: v.line } : {}) });
+        if (!id) { toast('The map hasn’t loaded yet. Try again in a moment.'); return false; }
+        await pages.add({ title, cat: v.cat, map: id, f: v.cat === 'faction' && v.line ? { line: v.line } : {} });
+        waiting = { id, edit: true }; await me.world.refresh(); land();
+      } else { const id = await pages.add({ title, cat: v.cat, f: v.line ? { line: v.line } : {} }); waiting = { id, edit: true }; land(); }
+    });
+    inputs.name.focus();
+  }
+  /* open something new once both the map and the pages know about it */
+  function land() { if (waiting && entries.get(waiting.id)) { const w = waiting; waiting = null; last.tab = 'profile'; ctx.go('almanac', w.id, w.edit); } }
+  function settings(e) {
+    const folders = [...new Set(pages.all('entry').filter(p => p.cat === e.cat).map(p => p.folder).filter(Boolean))].sort(), spot = !e.item;
+    const f = [['name', 'Name', 'text', 120], ['folder', 'Folder (Optional)', 'text', 300]];
+    if (spot) f.push(['cat', 'Category', 'pick', Object.entries(CATS).map(([k, c]) => [k, c.one])], ['map', 'Same As This Name on the Map (Optional)', 'text', 200]);
+    const inputs = form('Name and Folder', f, { name: e.item ? e.item.n : e.name, folder: e.page?.folder, cat: e.cat }, async v => {
+      const title = cleanTitle(v.name), there = title && entries.find(title);
+      if (!title) { toast('Give it a name.'); return false; }
+      if (there && there !== e) { toast('Something else already has that name.'); return false; }
+      const w = spot && v.map ? me.world.find(v.map) : null;
+      if (spot && v.map && !w) { toast('Pick a name from the map’s list.'); return false; }
+      if (w && pages.forMap(w.id)) { toast(w.name + ' already has an entry with notes of its own.'); return false; }
+      const id = await entries.page(e);
+      if (e.item && v.name !== e.item.n) ctx.app()?.edit(e.key, { n: v.name });
+      if (title !== e.name) await pages.rename(id, title);
+      const d = { folder: cleanFolder(v.folder) }; if (spot) d.cat = v.cat; if (w) { d.map = w.id; d.cat = w.sort; }
+      await pages.save(id, d);
+      if (e.item && v.name !== e.item.n) await me.world.refresh();
+      if (w) ctx.go('almanac', w.id);
+    }, e.page && button(e.item ? 'Clear Everything Written Here' : 'Delete', async ev => {
+      const b = ev.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click Again to Confirm'; return; }
+      try { await pages.remove(e.page.id); $('#dlg').close(); if (!e.item) ctx.go('almanac'); } catch (x) { problem(x); }
+    }, 'line danger'));
+    if (folders.length) { inputs.folder.setAttribute('list', 'folders'); inputs.folder.after(el('datalist', { id: 'folders' }, ...folders.map(q => el('option', { value: q })))); }
+    if (spot) { inputs.map.setAttribute('list', 'onmap'); inputs.map.after(el('datalist', { id: 'onmap' }, ...me.world.list().map(w => el('option', { value: w.label })))); }
+  }
+
+  /* ---- one entry ---- */
+  const now = () => entries.get(key);
+  function show(what, start) {
+    live.forEach(f => f()); live = [];
+    if (what?.tag) { search.value = '#' + what.tag; what = key; }
+    if (what?.cat) { last.cat = what.cat; what = null; }
+    const e = entries.get(what);
+    if (e?.key !== key) editing = false;
+    key = e?.key || null;
+    if (e) last.cat = e.cat;
+    if (start) editing = true;
+    drawList();
+    if (!e) return front();
+    draw(start);
+  }
+  function front() {
+    drawn = '';
+    const recent = entries.all().filter(e => e.page).sort((a, b) => b.page.changed - a.page.changed).slice(0, 8);
+    box.replaceChildren(el('div', { class: 'leaf' }, el('h2', {}, 'World Almanac'), el('div', { class: 'shelf' }, ...Object.entries(CATS).map(([k, c]) => el('button', { type: 'button', style: '--c:' + colorOf({ cat: k }), onclick: () => { last.cat = k; drawList(); document.querySelector('.camp')?.classList.remove('reading'); } }, el('b', {}, entries.all(k).length), c.many))),
+      el('p', { class: 'dim' }, 'Everyone and everywhere on your map is already here. Type [[ in any text to link to another entry.'), recent.length > 0 && el('h4', {}, 'Changed Lately'), ...recent.map(e => row(e))));
+  }
+  function draw(focus) {
+    live.forEach(f => f()); live = [];
+    const e = now(), C = CATS[e.cat], tabs = [...C.tabs, ...COMMON.filter(t => t[0] !== 'players' || e.item)], p = e.page;
+    if (!tabs.some(t => t[0] === last.tab)) last.tab = 'profile';
+    drawn = sigOf(e);
+    const tab = tabs.find(t => t[0] === last.tab), body = el('div', { class: 'tabbody' });
+    const line = entries.line(e), st = entries.value(e, '@stt'), spot = e.cat === 'place' ? (e.item && e.key) : entries.ties(e.key).find(t => t.e.cat === 'place' && t.e.item)?.e.key;
+    const strip = el('div', { class: 'tabs strip', role: 'group', 'aria-label': 'Parts of this entry' }, ...tabs.map(([k, t]) => { const b = button(t, async () => { await leave(); last.tab = k; draw(); }); b.setAttribute('aria-pressed', String(k === last.tab)); return b; }));
+    box.replaceChildren(el('div', { class: 'leaf entry' + (['ties', 'ranks', 'kin'].includes(last.tab) ? ' broad' : '') },
+      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, () => {}), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (p?.folder ? ', ' + p.folder : '')), el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), line && el('p', {}, ...inlineOf(line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
+        el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now()))))),
+      strip, body));
+    live.push(() => leave(true));
+    if (tab[2]) fields(e, tab, body, focus);
+    else if (tab[0] === 'notes') {
+      const put = () => { const w = writing(ctx, now().page.id, { name: 'Notes', empty: 'Anything that doesn’t fit the template. Only you can read this.' }); live.push(() => w.stop()); parts.notes = w; body.replaceChildren(w.node); return w; };
+      if (p) put(); else body.replaceChildren(el('p', { class: 'dim' }, 'Anything that doesn’t fit the template. Only you can read this.'), button('Write Notes', async () => { try { await entries.page(now()); drawn = ''; parts.startNotes = true; refresh(true); } catch (x) { problem(x); } }));
+      if (parts.startNotes && p) { parts.startNotes = false; parts.notes.set(true); }
+      const m = mentions(ctx, [e.name, e.label], p?.id); if (m) body.append(m);
+    } else if (tab[0] === 'ties') tiesTab(e, body);
+    else if (tab[0] === 'players') playersTab(e, body);
+    else { const t = tree(ctx, e.key, tab[0]); parts.tree = t; body.append(t.node); }
+  }
+  const parts = {};
+  const inlineOf = t => { const n = render(t, { link: ctx.link, tag: ctx.tag })[0]; return n?.tagName === 'P' ? [...n.childNodes] : [t]; };
+  const sigOf = e => JSON.stringify([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.folder], last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
+  /* save whatever is still being typed */
+  let boxes = [];
+  const leave = quiet => { const all = Promise.all(boxes.map(b => b())); if (quiet) { boxes = []; } return all; };
+
+  function fields(e, tab, body, focus) {
+    boxes = [];
+    const F = tab[2], filled = F.filter(f => entries.value(e, f[0])), fromMap = tab[0] === 'profile' && [e.item?.notes].filter(Boolean);
+    const bar = el('div', { class: 'row inkbar' }, button(editing ? 'Done' : 'Edit', async () => { await leave(); editing = !editing; draw(editing); }, editing ? 'main' : 'line'), editing && el('span', { class: 'dim saved' }, 'Saves as you go. Type [[ to link a name.'));
+    body.replaceChildren(bar);
+    if (tab[0] === 'stats') body.append(el('p', { class: 'dim' }, 'The full Mutants & Masterminds statblock goes here once you’ve picked an edition. Until then, jot down what you need.'));
+    if (!editing) {
+      if (fromMap?.length) body.append(el('div', { class: 'fromMap' }, el('h4', {}, 'GM Notes from the Map'), ...fromMap.map(t => el('p', {}, t))));
+      const facts = filled.filter(f => f[2] !== 'long' && !(f[0] === '@r' || f[0] === 'line')), long = filled.filter(f => f[2] === 'long');
+      if (facts.length) body.append(el('dl', { class: 'facts' }, ...facts.flatMap(([k, label, kind, opts]) => [el('dt', {}, label), el('dd', {}, ...(kind === 'pick' ? [opts.find(o => o[0] === entries.value(e, k))?.[1] || ''] : inlineOf(entries.value(e, k))))])));
+      for (const [k, label] of long) body.append(el('section', { class: 'part' + (k === 'secret' ? ' private' : '') }, el('h3', {}, label), el('div', { class: 'prose' }, ...render(entries.value(e, k), { link: ctx.link, tag: ctx.tag }))));
+      if (!facts.length && !long.length && !fromMap?.length) body.append(el('p', { class: 'dim' }, 'Nothing here yet. Edit to fill in ' + F.filter(f => f[0] !== 'line').slice(0, 3).map(f => f[1].toLowerCase()).join(', ') + ' and more.'));
+      return;
+    }
+    for (const [k, label, kind, hint] of F) {
+      let was = entries.value(e, k), i, help = null;
+      if (kind === 'pick') { i = el('select', {}, ...hint.map(([v, t]) => el('option', { value: v }, t))); i.value = was || hint[0][0]; if (k === '@ft' && !was) i.value = 'other'; }
+      else if (kind === 'long') { i = el('textarea', { rows: 3, placeholder: hint || '', maxlength: 20000, value: was }); const grow = () => { i.style.height = 'auto'; i.style.height = Math.max(84, i.scrollHeight + 3) + 'px'; }; i.addEventListener('input', grow); requestAnimationFrame(grow); }
+      else i = el('input', { placeholder: hint || '', maxlength: 400, value: was });
+      if (kind !== 'pick') { help = linkHelp(ctx, i); i.addEventListener('input', help.look); i.addEventListener('keydown', ev => { help.key(ev); }); }
+      const keep = async () => { const v = i.value.trim(); if (v === was) return; const old = was; was = v; try { queue = queue.catch(() => {}).then(() => entries.put(now() || e, k, v)); await queue; } catch (x) { was = old; problem(x); } };
+      i.addEventListener('change', keep); boxes.push(keep);
+      const note = k[0] === '@' && e.item && el('small', { class: 'dim' }, 'Kept on the map, so players see it if ' + (e.cat === 'person' ? 'this person isn’t' : 'this faction isn’t') + ' hidden');
+      const id = 'f-' + k.replace('@', 'm-'); i.id = id;
+      body.append(el('div', { class: 'ask' }, el('div', { class: 'row' }, el('label', { for: id }, label), note), help?.node, i));
+    }
+    if (focus) requestAnimationFrame(() => body.querySelector('.ask input, .ask textarea')?.focus({ preventScroll: true }));
+  }
+  let queue = Promise.resolve();
+
+  /* The fields the map already shows players. They are changed here and there alike, because there is only one copy. */
+  function playersTab(e, body) {
+    boxes = [];
+    const i = e.item, put = async d => { if (!ctx.app()?.edit(e.key, d)) return toast('The map didn’t take that change. Try again in a moment.'); await me.world.refresh(); };
+    const hide = el('input', { type: 'checkbox', checked: !!i.gm, onchange: ev => put({ gm: ev.target.checked ? 1 : undefined }) }), text = el('textarea', { rows: 6, value: i.pn || '', 'aria-label': 'What players can read', placeholder: 'What anyone in the city might know' });
+    let was = text.value;
+    const keep = async () => { const v = text.value.trim(); if (v !== was) { was = v; await put({ pn: v || undefined }); } };
+    text.onchange = keep; boxes.push(keep);
+    const seen = [e.cat === 'person' && ['Role', i.r], e.cat === 'person' && ['Status', STATUS.find(s => s[0] === (i.stt || ''))?.[1]], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => t.e.item.n + (t.how ? ' (' + t.how + ')' : '')).join(', ')]].filter(q => q && q[1]);
+    body.append(el('div', { class: 'seen' }, el('label', { class: 'tick' }, el('span', {}, 'Hidden from players'), hide), el('div', { class: 'ask' }, el('label', {}, 'Players Can See'), text),
+      seen.length > 0 && el('p', { class: 'dim' }, i.gm ? 'Once shown, they will also see:' : 'They can also see:'), el('dl', { class: 'facts' }, ...seen.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])),
+      el('p', { class: 'dim' }, 'These are the map’s own fields. Players get changes when you update the players’ map. Everything else in this entry is only yours.')));
+  }
+  function tiesTab(e, body) {
+    const T = entries.ties(e.key), who = el('input', { list: 'everyone', placeholder: 'Who or what', 'aria-label': 'Tie to' }), how = el('input', { placeholder: 'Sister, rival, owes them money', 'aria-label': 'How they’re tied', maxlength: 80 }), gm = el('input', { type: 'checkbox' });
+    const tie = async () => { const o = entries.find(who.value); if (!o || o.key === e.key) return toast('Pick a name from the list.'); try { await entries.tie(now(), o, how.value.trim(), gm.checked); await settle(); } catch (x) { problem(x); } };
+    how.onkeydown = ev => { if (ev.key === 'Enter') tie(); };
+    const edit = t => form(e.name + ' and ' + t.e.name, [['how', 'How They’re Tied', 'text', 80], ['gm', 'Secret from Players', 'check']], t, async v => { await entries.tie(now(), entries.get(t.e.key), v.how, v.gm); await settle(); }, button('Cut Tie', async () => { try { await entries.tie(now(), entries.get(t.e.key), null); $('#dlg').close(); await settle(); } catch (x) { problem(x); } }, 'line danger'));
+    const settle = async () => { await new Promise(r => setTimeout(r, 30)); entries.build(); drawn = ''; refresh(true); };
+    const w = T.length > 0 && web(ctx, e.key, { pick: k => ctx.go('almanac', k) });
+    body.append(...[w && w.node, el('div', { class: 'row addtie' }, el('label', { class: 'mini grow' }, el('span', {}, 'Tie To'), who), el('label', { class: 'mini grow' }, el('span', {}, 'How'), how), el('label', { class: 'tick small' }, el('span', {}, 'Secret'), gm), button('Add Tie', tie, 'main')), el('datalist', { id: 'everyone' }, ...entries.all().filter(q => q !== e).map(q => el('option', { value: q.name }, CATS[q.cat].one))),
+      ...Object.entries(CATS).map(([k, c]) => { const L = T.filter(t => t.e.cat === k); return L.length > 0 && el('div', { class: 'ties' }, el('h4', {}, c.many), ...L.map(t => el('div', { class: 'tierow' }, chipFor(ctx, t.e), el('span', {}, t.how, t.gm && el('small', { class: 'gm' }, ' Secret')), button('Edit', () => edit(t))))); })].filter(Boolean));
+  }
+
+  function refresh() {
+    land();
+    if (key && !entries.get(key)) return show(null);
+    drawList();
+    if (!key) return front();
+    const e = now();
+    // While something is being edited it isn't redrawn, so nothing jumps under the cursor.
+    if (editing && CATS[e.cat].tabs.find(t => t[0] === last.tab)?.[2] && box.querySelector('.ask')) return;
+    if (last.tab === 'players' && box.querySelector('.seen')?.contains(document.activeElement)) return;
+    if (last.tab === 'notes' && drawn && e.page && parts.notes?.node.isConnected) return parts.notes.refresh(true);
+    if (drawn !== sigOf(e)) { const top = box.scrollTop; draw(); box.scrollTop = top; }
+    else if (last.tab === 'ranks' || last.tab === 'kin') parts.tree?.refresh();
+  }
+  return { show, refresh, add, stop() { live.forEach(f => f()); } };
+} };
