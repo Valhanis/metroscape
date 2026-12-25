@@ -45,14 +45,15 @@ const CATALOG=[
     ['Banks and Services','bank exchange banktower postoffice funeral laundry lockers goldvault bailbonds'],
     ['Theaters and Music','grandopera opera concerthall musichall vaude moviepalace cinema magictheater burlesque amphitheater bandshell showboat jazzclub recordtower ballroom millcabaret puppettheater radiotheater filmstudio deadtheater'],
     ['Nightlife and Fun','club jazzclub rockclub pianobar speakeasy tikibar millcabaret ballroom comedyclub burlesque magictheater poolhall casino showboat roofhotel karaoke videoarcade bingohall chessclub fortuneparlor weddingchapel wrestling rollerrink icerink racetrack dogtrack bowl drivein boardarcade minigolf circushall arena waxworks fightclub'],
-    ['Cars and Roadside','pump autoshop dealer garage motel diner burger totem trucks chopshop busterminal impound truckstop cabins carbreakers']]],
+    ['Cars and Roadside','pump autoshop dealer garage motel diner burger totem trucks chopshop busterminal impound truckstop cabins carbreakers carplant tireworks']]],
   ['Sports',[
     ['Stadiums and Gyms','football stadium ballpark arena racetrack dogtrack wrestling icerink rollerrink gym vaudegym fightclub'],
     ['Playing Grounds','field track courts']]],
   ['Industry',[
-    ['Factories and Mills','factory mill boiler furnace stack shell heap foundry sawmill printworks garment cementworks chemplant'],
-    ['Food Factories','brewery distillery bottling breadworks cannery slaughter icehouse grainelev'],
-    ['Storage and Freight','depot silos tank water stacks lockers trucks hall pierhouse crossdock'],
+    ['Factories and Mills','factory mill boiler furnace stack shell heap foundry sawmill printworks garment cementworks chemplant glassworks brickworks paintworks tireworks carplant planeworks watchworks'],
+    ['Mines and Materials','minehead quarry sawmill lumberyard brickworks glassworks cementworks foundry heap coal conveyor incinerator'],
+    ['Food Factories','brewery distillery bottling breadworks cannery slaughter icehouse grainelev candyworks'],
+    ['Storage and Freight','depot silos tank water stacks lockers trucks hall pierhouse crossdock lumberyard'],
     ['Electric Power','power powerhouse cooling switchyard pylon powerline coal conveyor stack'],
     ['Nuclear Power','reactors reactor casks intake guard cooling'],
     ['Water Treatment','clarifier basin digester intake water pumphouse outfall'],
@@ -62,7 +63,7 @@ const CATALOG=[
     ['Ships and Boats','liner boxship freighter ferryboat railbarge showboat tug trawler patrol marina drydock'],
     ['Buses, Cabs and Trucks','busterminal busgarage cabgarage trambarn crossdock truckstop depot trucks'],
     ['Railroad','union engine wagons roundhouse engshed sigbox gantry flood subcontrol busterminal trambarn'],
-    ['Airport','terminal concourse atc hangar jet runway taxi apron pad garage airshipdock seaplanes']]],
+    ['Airport','terminal concourse atc hangar jet runway taxi apron pad garage airshipdock seaplanes planeworks']]],
   ['Basics',[
     ['Simple Buildings',' block ell cross hall wall']]],
 ];
@@ -83,6 +84,8 @@ const SHAPE_WORDS={ conservatory:'greenhouse botanical garden palm house', bigfo
   cityhall:'mayor government clock tower municipal', starprison:'jail penitentiary cells big house', planetarium:'stars space dome science', aquarium:'fish shark whale sea', hauntedhouse:'ghost spooky mansion abandoned victorian', skullrock:'island cave villain pirate base', saucer:'ufo alien spaceship crash', giantrobot:'mecha machine hero villain', bailbonds:'jail bondsman handcuffs lawyer', soupkitchen:'charity shelter mission food homeless',
   pierhouse:'wharf dock waterfront shed storage harbor', ferryhouse:'ferry building boat station clock tower harbor', drydock:'ship repair graving dock harbor', shipyard:'ship building hall crane harbor', busgarage:'transit buses barn', cabgarage:'cab taxis checker depot',
   crossdock:'freight lorry trucking shipping depot', marina:'yacht club sailboats jetty dock harbor', coastguard:'lifeboat rescue lookout harbor patrol', trambarn:'trolley tram depot carbarn', rocklight:'lighthouse island keeper beacon sea', seaplanes:'float plane hangar airport harbor',
+  glassworks:'bottle kiln cone glass factory', brickworks:'kiln clay pit bricks chimney', minehead:'coal pit shaft headframe colliery', quarry:'stone pit gravel rock dig', candyworks:'sweets lollipop gumball chocolate factory', paintworks:'color can factory', tireworks:'tyre rubber wheel factory',
+  carplant:'automobile assembly motor factory cars', planeworks:'airplane bomber hangar factory', lumberyard:'timber wood planks yard', incinerator:'garbage trash waste burner chimneys', watchworks:'clock factory tower pocket watch',
   bigtop:'circus tent', sideshow:'circus freak show carnival tent', circuswagons:'circus caravan trailer animals lion', menagerie:'circus animals zoo elephant', circushall:'hippodrome arena theater', fairgate:'amusement park carnival entrance ticket', midway:'carnival fair booths stalls games', helter:'helter skelter carnival fair ride', swings:'carnival fair ride chairs flying', teacups:'carnival fair ride spinning', fortune:'carnival fair psychic crystal ball mystic', clownhouse:'carnival fair amusement joker', ferris:'big wheel carnival fair ride boardwalk pier', coaster:'rollercoaster amusement park ride', loopcoaster:'rollercoaster amusement park ride steel', carousel:'merry go round horses carnival fair ride', droptower:'amusement park ride free fall', flume:'water ride amusement park', ghosttrain:'haunted house dark ride carnival fair', bumpers:'dodgems carnival fair ride', swingship:'viking boat carnival fair ride', fairycastle:'amusement theme park princess', planks:'promenade deck pier wooden walk', boardarcade:'games video penny machines', snackrow:'food hot dog ice cream cotton candy concession carnival', pierhall:'dance hall pavilion seaside dome', minigolf:'crazy golf putting windmill', decoround:'art deco streamline skyscraper', sunburst:'art deco skyscraper chrome eagle', coppertop:'copper green roof skyscraper gothic', banktower:'bank skyscraper gold pyramid', postmodern:'skyscraper eighties granite', blackglass:'skyscraper black modern office', brutal:'brutalist concrete office government', corncob:'round apartments parking', setglass:'glass modern skyscraper roof garden', braced:'skyscraper office black antenna', pyramid:'skyscraper pointed office', twincorp:'corporate headquarters helipad skyscraper', needle:'condo thin skyscraper apartments rich', rising:'construction crane unfinished', stalled:'construction ruin unfinished derelict', projects:'public housing apartments', exchange:'stock exchange wall street finance trading bank', step:'art deco office skyscraper', spire:'art deco office', glass:'office modern', twin:'office', wedge:'triangle', press:'daily paper globe', network:'tv television station', mast:'antenna', manor:'estate mansion house', hotel:'inn', hall:'house barn', block:'apartment office flats', ell:'apartment office flats', cross:'apartment projects housing', arena:'basketball hockey', stadium:'soccer', football:'gridiron', ballpark:'baseball', courts:'tennis basketball', field:'soccer football', depot:'freight truck', stack:'chimney', shell:'ruin abandoned burned', heap:'junk scrapyard', light:'lighthouse beacon', slip:'shipyard', patrol:'cops harbor', union:'train station', atc:'airport', jet:'airplane plane', garage:'car park', totem:'sign billboard', guard:'watchtower prison' };
 
 const shapeName=k=>k?FORMS[k].label:'Plain Block';
