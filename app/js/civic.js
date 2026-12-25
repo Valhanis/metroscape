@@ -2,7 +2,8 @@
    city schools stand up straight on a tight lot; the suburban ones spread out low, with bus loops, lawns and playing fields. */
 'use strict';
 
-function civicForm(T){ const {S,R,O,group,gable,F,w,d,H,it,floor}=T, {x,p1,both,dead,sd,roofC,warm,pale,m,G,B,glow,near,on,pane,panes,vault,tree,ground,awning,flat}=landmarkKit(T);
+/* the landmark kit, with the yard things the schools and churches share */
+function civicKit(T){ const {S,R,O,F,w,d,H,it,floor}=T, K=landmarkKit(T), {x,p1,both,dead,sd,roofC,warm,m,G,B,on,panes,tree,flat}=K;
   const stone='#a79f8a', white='#d8d2be', gold=dead?'#6f6a48':'#c9a54a', circle=(X,Y,r,z,c,n=16)=>S(O(X,Y,r*2,undefined,n),z,z+m(.05),c,undefined,x);
   /* a flat-roofed block with rows of windows, a coping and a few boxes on the roof */
   const block=(X,Y,a,b,h,o={})=>{ G(X,Y,a,b); B(X,Y,a,b,0,h,o.c??0,p1); if(o.rows!==0) panes(X,Y,a,b,h*.06,h*.96,{rows:o.rows||2,t:o.t||2.2,gap:o.gap||3.6,lit:o.lit??.45,sides:o.sides,arch:o.arch,k:o.k}); B(X,Y,a+.5,b+.5,h,h+m(.7),o.trim??stone); flat(X,Y,a-.8,b-.8,h+m(.7),o.roof||roofC); const n=o.boxes??2; for(let i=0;i<n;i++) B(X+(i-(n-1)/2)*a*.7/n+a*.05,Y+b*.18*(i%2?1:-1),2.2,1.8,h+m(.7),h+m(2),'#8f9490'); return h+m(.75); };
@@ -16,7 +17,9 @@ function civicForm(T){ const {S,R,O,group,gable,F,w,d,H,it,floor}=T, {x,p1,both,
   const trees=L=>{ for(const [X,Y,r] of L){ G(X,Y,r*2,r*2); tree(X,Y,r); } };
   const disc=(side,X,Y,a,b,c,z,r,col,n=16)=>on(side,X,Y,a,b,c,Array.from({length:n},(_,i)=>[Math.cos(i*2*Math.PI/n)*r,z+Math.sin(i*2*Math.PI/n)*m(r)*1.5]),{c:col});
   const steps=(X,y0,y1,a,z,n=5)=>{ G(X,(y0+y1)/2,a,Math.abs(y1-y0)); for(let i=0;i<n;i++){ const y=lerp(y0,y1,i/n); B(X,(y+y1)/2,a,Math.abs(y1-y),z*i/n,z*(i+1)/n,i&1?'#9c937c':'#b0a78f'); } };
+  return {...K,stone,white,gold,circle,block,bus,lot,court,play,flag,fence,trees,disc,steps}; }
 
+function civicForm(T){ const {S,R,O,group,gable,F,w,d,H,it,floor}=T, {x,p1,both,dead,sd,roofC,warm,pale,m,G,B,glow,near,on,pane,panes,vault,tree,ground,awning,flat,stone,white,gold,circle,block,bus,lot,court,play,flag,fence,trees,disc,steps}=civicKit(T);
   switch(it.bf){
     /* city elementary: three tall-windowed brick floors, a play deck in a cage on the roof, a painted yard in front */
     case 'elemcity': { const bd=d*.5, by=d/2-bd/2, yd=d-bd, yy=-d/2+yd/2, h=.86, ph=Math.min(yd*.74,16); ground('#4a4d4c');

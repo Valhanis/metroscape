@@ -1,4 +1,4 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225045152';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225052705';
 
 export function people(box, me) {
   const { fb, db } = me, col = fb.collection(db, 'members'), rows = el('div', { class: 'people' });

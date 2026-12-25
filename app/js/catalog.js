@@ -5,7 +5,7 @@
 
 const CATALOG=[
   ['City Icons',[
-    ['Landmarks','network press twist ringhq union vaude vaudegym commons bunker tong clock observe'],
+    ['Landmarks','seacathedral network press twist ringhq union vaude vaudegym commons bunker tong clock observe'],
     ['Skyscrapers','step spire glass twin twist cross wedge network press'],
     ['Monuments and Gardens','obelisk clock pavilion green']]],
   ['Public',[
@@ -14,7 +14,8 @@ const CATALOG=[
     ['Schools','elemcity midcity highcity elemsub midsub highsub'],
     ['Culture and Learning','library museum bunker opera observe'],
     ['Science and Media','labs ringhq observe press network mast'],
-    ['Faith and Community','church cathedral hall commons tong']]],
+    ['Cathedrals and Churches','cathedral seacathedral church quaychurch onionchurch storechapel whitechurch brickchurch fieldchurch modchurch bigchurch'],
+    ['Temples and Community','synagogue mosque tong commons hall']]],
   ['Homes and Business',[
     ['Homes and Hotels','manor block ell cross hotel motel'],
     ['Food and Drink','pub cafe trattoria club diner burger'],
@@ -41,7 +42,7 @@ const CATALOG=[
     ['Simple Buildings',' block ell cross hall wall']]],
 ];
 /* other words people look a shape up by */
-const SHAPE_WORDS={ '':'plain block box ordinary simple', pump:'petrol fuel service station', cafe:'coffee donut bakery', pub:'bar tavern saloon irish', trattoria:'pizza restaurant food', club:'disco dance bar', diner:'restaurant food', burger:'fast food restaurant', laundry:'laundromat wash', pawn:'loan shop', funeral:'mortuary undertaker', bank:'money vault', postoffice:'mail', library:'books', museum:'gallery art dinosaur', grocer:'groceries supermarket', market:'farmers produce', fishmarket:'seafood dock',
+const SHAPE_WORDS={ church:'chapel parish catholic', cathedral:'church catholic bishop', seacathedral:'church catholic basilica star sea mary', quaychurch:'chapel parish catholic seamen sailors harbor', whitechurch:'protestant chapel suburban village baptist methodist', brickchurch:'protestant suburban colonial presbyterian baptist methodist', fieldchurch:'protestant suburban episcopal lutheran gothic', modchurch:'protestant suburban lutheran sixties', bigchurch:'protestant suburban megachurch baptist', onionchurch:'orthodox russian greek ukrainian', synagogue:'jewish temple shul', mosque:'muslim islamic', storechapel:'church protestant baptist pentecostal shop', '':'plain block box ordinary simple', pump:'petrol fuel service station', cafe:'coffee donut bakery', pub:'bar tavern saloon irish', trattoria:'pizza restaurant food', club:'disco dance bar', diner:'restaurant food', burger:'fast food restaurant', laundry:'laundromat wash', pawn:'loan shop', funeral:'mortuary undertaker', bank:'money vault', postoffice:'mail', library:'books', museum:'gallery art dinosaur', grocer:'groceries supermarket', market:'farmers produce', fishmarket:'seafood dock',
   depart:'mall shopping', strip:'mall shops', store:'warehouse shop', cinema:'movies film', vaude:'playhouse stage', opera:'playhouse stage', vaudegym:'boxing fitness gym', gym:'boxing fitness weights', commons:'youth center rec', policehq:'cops headquarters', precinct:'cops station', precinct2:'cops station', court:'judge law', jail:'prison lockup', fort:'prison asylum', wings:'clinic asylum hospital', firehouse:'fire station', dome:'city hall capitol', temple:'city hall capitol bank', quad:'college university', labs:'science university research', ringhq:'tech headquarters office', bunker:'gallery art theater', tong:'chinatown temple', observe:'telescope planetarium',
   step:'art deco office skyscraper', spire:'art deco office', glass:'office modern', twin:'office', wedge:'triangle', press:'daily paper globe', network:'tv television station', mast:'antenna', manor:'estate mansion house', hotel:'inn', hall:'house barn', block:'apartment office flats', ell:'apartment office flats', cross:'apartment projects housing', arena:'basketball hockey', stadium:'soccer', football:'gridiron', ballpark:'baseball', courts:'tennis basketball', field:'soccer football', depot:'freight truck', stack:'chimney', shell:'ruin abandoned burned', heap:'junk scrapyard', light:'lighthouse beacon', slip:'shipyard', patrol:'cops harbor', union:'train station', atc:'airport', jet:'airplane plane', garage:'car park', totem:'sign billboard', guard:'watchtower prison' };
 

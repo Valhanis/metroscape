@@ -80,6 +80,17 @@ const FORMS = {
   pad:    {label:'Helipad', size:[22,22,.4], c:'#3f4648', c2:'#c4c1b2', flat:3},
   church: {label:'Church', size:[24,46,38], c:'#77685a', c2:'#3f4a4e'},
   cathedral:{label:'Cathedral', size:[54,92,78], c:'#9c9686', c2:'#4b6a60'},
+  seacathedral:{label:'Harbor cathedral', size:[56,109,92], c:'#a39c88', c2:'#3f6680'},
+  quaychurch:{label:'Dockside church and mission', size:[42,24,30], c:'#77584a', c2:'#414b50'},
+  whitechurch:{label:'White steeple church', size:[14,30,32], c:'#c9c3b1', c2:'#434a4e'},
+  brickchurch:{label:'Brick church with columns', size:[20,40,36], c:'#7d4a3c', c2:'#454c50'},
+  fieldchurch:{label:'Stone church with a square tower', size:[22,36,26], c:'#807b6d', c2:'#3f4649'},
+  modchurch:{label:'Modern A-frame church', size:[26,34,24], c:'#8b7a62', c2:'#5a4538'},
+  bigchurch:{label:'Big highway church', size:[76,66,24], c:'#a59a83', c2:'#5a6262'},
+  onionchurch:{label:'Onion-domed church', size:[24,34,42], c:'#c0b69e', c2:'#4a5a55'},
+  synagogue:{label:'Synagogue', size:[26,36,28], c:'#8a5a44', c2:'#54806f'},
+  mosque: {label:'Mosque', size:[34,40,42], c:'#b9ae93', c2:'#4b8468'},
+  storechapel:{label:'Storefront chapel', size:[12,20,11], c:'#75493c'},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -391,6 +402,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'garage': for(let i=0;i<4;i++){ S(R(0,0,w*.97,d*.96),i*.23,i*.23+.13,1,undefined,{plain:1}); S(R(0,0,w,d),i*.23+.13,i*.23+.23,0,undefined,i<3?{plain:1}:{plain:1,deck:{w,d,at:put}}); } S(R(w*.38,d*.3,9,9),.92,1,0,undefined,{plain:1}); break;
     case 'twist': case 'network': case 'press': case 'commons': case 'bunker': case 'tong': case 'labs': case 'ringhq': case 'vaude': case 'vaudegym': case 'gym': case 'pub': case 'cafe': case 'trattoria': case 'club': case 'funeral': case 'laundry': case 'pawn': landmarkForm(boxed()); break;
     case 'elemcity': case 'midcity': case 'highcity': case 'elemsub': case 'midsub': case 'highsub': case 'library': case 'museum': case 'postoffice': case 'bank': case 'market': case 'fishmarket': civicForm(boxed()); break;
+    case 'seacathedral': case 'quaychurch': case 'whitechurch': case 'brickchurch': case 'fieldchurch': case 'modchurch': case 'bigchurch': case 'onionchurch': case 'synagogue': case 'mosque': case 'storechapel': faithForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }

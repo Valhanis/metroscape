@@ -35,7 +35,7 @@ function wallAlong(road,look,at,L,hw,o){ const s=road.wl, off=hw+2.4, P=t=>{ con
 /* The other things found among such buildings, and how likely one is every couple of blocks. */
 const AMONG = {
   row:{church:.2,school:.11,green:.13,play:.09,parked:.12,pump:.07,market:.08,fire:.03,cafe:.03,garageman:.03,bankhall:.02}, twins:{church:.18,school:.12,green:.12,play:.08,pump:.08,market:.08,fire:.03,cafe:.03},
-  house:{church:.07,school:.03,green:.08,market:.04,pump:.02,swim:.025}, ranch:{church:.06,school:.03,green:.08,market:.04,pump:.025,swim:.03}, mansion:{church:.03,green:.05,school:.01},
+  house:{church:.07,school:.03,green:.08,market:.04,pump:.02,swim:.025,church2:.06}, ranch:{church:.06,school:.03,green:.08,market:.04,pump:.025,swim:.03,church2:.06}, mansion:{church:.03,green:.05,school:.01,church2:.03},
   tenement:{church:.2,school:.13,green:.08,play:.13,parked:.14,pump:.04,market:.07,fire:.04,cafe:.04,garageman:.03}, walkup:{church:.18,school:.13,green:.12,play:.1,parked:.12,pump:.06,market:.08,fire:.04,cafe:.03,garageman:.03,bankhall:.02},
   flats:{church:.13,school:.13,green:.18,play:.1,parked:.1,garage:.1,market:.1,fire:.04,cafe:.02,bankhall:.03}, old:{church:.25,school:.07,green:.22,parked:.08,fire:.03,bankhall:.04},
   shops:{church:.1,theater:.12,green:.1,parked:.25,pump:.08,market:.12,picture:.06,cafe:.06,bankhall:.05,fire:.02}, chinatown:{temple:.12,green:.12,parked:.1,school:.06,cafe:.05,picture:.03,fire:.03},
@@ -48,18 +48,18 @@ const AMONG_SIZE = {haul:[46,28],church:[24,28],temple:[18,16],school:[66,28],gr
 
 /* The small trade on the corners, laid down after the others: how likely one is in every square of 150 m. */
 const CORNERS = {
-  row:{pub:.15,coffee:.07,laundry:.08,trattoria:.05,funeral:.03,library:.02,post:.02}, twins:{pub:.09,coffee:.05,laundry:.06,trattoria:.04,funeral:.025,library:.02,post:.02},
+  row:{pub:.15,coffee:.07,laundry:.08,trattoria:.05,funeral:.03,library:.02,post:.02,chapel:.05}, twins:{pub:.09,coffee:.05,laundry:.06,trattoria:.04,funeral:.025,library:.02,post:.02,chapel:.02},
   house:{library:.012,post:.012}, ranch:{library:.012,post:.012},
-  tenement:{pub:.14,laundry:.11,pawn:.08,coffee:.06,trattoria:.06,funeral:.03,library:.015,post:.015}, walkup:{pub:.12,laundry:.1,coffee:.08,trattoria:.06,pawn:.04,funeral:.03,library:.02,post:.02},
-  flats:{coffee:.1,laundry:.09,pub:.06,trattoria:.05,library:.02,post:.02}, old:{pub:.15,trattoria:.07,coffee:.06,pawn:.06,funeral:.03,library:.015},
-  shops:{coffee:.11,pub:.1,trattoria:.08,pawn:.06,club:.05,laundry:.05,post:.03,library:.02}, chinatown:{laundry:.1,coffee:.08,pawn:.06,club:.03},
-  loft:{coffee:.09,pub:.08,club:.07,pawn:.03}, deco:{coffee:.07,club:.06,trattoria:.05,post:.03,library:.03}, towers:{coffee:.08,club:.04,post:.03},
-  mixed:{pub:.11,coffee:.08,laundry:.08,trattoria:.05,pawn:.05,funeral:.03,club:.02,library:.02,post:.02},
+  tenement:{pub:.14,laundry:.11,pawn:.08,coffee:.06,trattoria:.06,funeral:.03,library:.015,post:.015,chapel:.08}, walkup:{pub:.12,laundry:.1,coffee:.08,trattoria:.06,pawn:.04,funeral:.03,library:.02,post:.02,chapel:.05},
+  flats:{coffee:.1,laundry:.09,pub:.06,trattoria:.05,library:.02,post:.02}, old:{pub:.15,trattoria:.07,coffee:.06,pawn:.06,funeral:.03,library:.015,chapel:.03},
+  shops:{coffee:.11,pub:.1,trattoria:.08,pawn:.06,club:.05,laundry:.05,post:.03,library:.02,chapel:.04}, chinatown:{laundry:.1,coffee:.08,pawn:.06,club:.03},
+  loft:{coffee:.09,pub:.08,club:.07,pawn:.03,chapel:.03}, deco:{coffee:.07,club:.06,trattoria:.05,post:.03,library:.03}, towers:{coffee:.08,club:.04,post:.03},
+  mixed:{pub:.11,coffee:.08,laundry:.08,trattoria:.05,pawn:.05,funeral:.03,club:.02,library:.02,post:.02,chapel:.05},
 };
 /* kind: [shape, street front, depth, least depth it still looks right at] */
-const CORNER_SHAPES={pub:['pub',18,18,14],coffee:['cafe',16,16,13],laundry:['laundry',16,18,13],trattoria:['trattoria',26,23,18],pawn:['pawn',14,20,14],club:['club',22,28,19],funeral:['funeral',28,24,18],library:['library',46,40,33],post:['postoffice',40,38,31]};
+const CORNER_SHAPES={pub:['pub',18,18,14],coffee:['cafe',16,16,13],laundry:['laundry',16,18,13],trattoria:['trattoria',26,23,18],pawn:['pawn',14,20,14],club:['club',22,28,19],funeral:['funeral',28,24,18],library:['library',46,40,33],post:['postoffice',40,38,31],chapel:['storechapel',12,20,14]};
 /* which part of its lot such a place covers when it is only a patch of color from far off: front left corner, back right corner */
-const PATCH={elemsub:[.09,.43,.91,.82],midsub:[.06,.28,.95,.82],highsub:[.02,.25,.92,.5],elemcity:[0,.5,1,1],library:[0,.26,1,1],postoffice:[0,.12,1,.64],pub:[0,0,1,.68],trattoria:[0,.1,.6,1]};
+const PATCH={elemsub:[.09,.43,.91,.82],midsub:[.06,.28,.95,.82],highsub:[.02,.25,.92,.5],elemcity:[0,.5,1,1],library:[0,.26,1,1],postoffice:[0,.12,1,.64],pub:[0,0,1,.68],trattoria:[0,.1,.6,1],whitechurch:[.1,.1,.9,.96],brickchurch:[.1,.06,.9,.99],fieldchurch:[.02,.06,.92,.99],modchurch:[.04,.08,.98,.95],onionchurch:[.1,.15,.9,.98],synagogue:[.05,.1,.95,.96]};
 /* Schools, by the room there is: the biggest that fits, starting from the one drawn. [shape, front, depth, how often the draw starts here] */
 const CITY_SCHOOLS=[['highcity',84,60,.14],['midcity',62,50,.3],['elemcity',54,44,1],['elemcity',48,37,0],['elemcity',58,30,0],['elemcity',60,25,0]], SUBURB_SCHOOLS=[['highsub',178,144,.14],['midsub',118,82,.32],['midsub',104,72,0],['elemsub',100,76,1],['elemsub',88,60,0],['elemsub',86,46,0]];
 
@@ -70,13 +70,13 @@ Lookup.prototype.edgeAt=function(d,x,y){ if(!d||!d.ez) return null; const far=19
 /* the place picked out in one square of the city: {x,y,kind,road,u}, on the street nearest to it */
 Lookup.prototype.spotIn=function(i,j){ const S=185, k=i*100003+j; this.among=this.among||new Map(); if(this.among.has(k)) return this.among.get(k); let r=null;
   const x=(i+.5+(hash2(i,j,51)-.5)*.75)*S, y=(j+.5+(hash2(i,j,52)-.5)*.75)*S, d=this.districtAt(x,y), rim=d&&d.ez&&!siteKind(d)&&this.edgeAt(d,x,y), L=d&&!siteKind(d)&&(d.cv??100)>0&&(rim&&rim.e<rim.far*.7&&(EDGE_SORT[rim.o.fab]==='work')&&!isHome(d.fab)?AMONG_EDGE:AMONG[d.fab||'mixed']);
-  if(L){ let t=hash2(i,j,53)*100/(d.cv??100), kind; for(const q in L){ t-=L[q]; if(t<0){ kind=q; break; } }
+  if(L){ let t=hash2(i,j,53)*100/(d.cv??100), kind; for(const q in L){ t-=L[q]; if(t<0){ kind=q==='church2'?'church':q; break; } } // more churches, listed last so that nothing else moves
     if(kind){ let best=70, id; for(const g of this.around(x,y,70)){ const o=g[4]; if(!isRoad(o.k)||o.k==='highway'||o.k==='alley'||o.st||o.rp) continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw; if(e<best){ best=e; id=o.id; } } if(id) r={x,y,kind,road:id,u:hash2(i,j,54),d}; } }
   this.among.set(k,r); return r; };
 
 Lookup.prototype.cornerIn=function(i,j){ const S=150, k=i*100003+j; this.corners=this.corners||new Map(); if(this.corners.has(k)) return this.corners.get(k); let r=null;
   const draw=(i,j)=>{ const x=(i+.5+(hash2(i,j,71)-.5)*.8)*S, y=(j+.5+(hash2(i,j,72)-.5)*.8)*S, d=this.districtAt(x,y), L=d&&!siteKind(d)&&(d.cv??100)>0&&CORNERS[d.fab||'mixed']; if(L){ let t=hash2(i,j,73)*100/(d.cv??100); for(const q in L){ t-=L[q]; if(t<0) return {x,y,d,kind:q}; } } return null; }, one=draw(i,j);
-  if(one){ const {x,y,d}=one; let {kind}=one; if(['funeral','library','post','club'].includes(kind)) for(let v=-2;v<=0&&kind;v++) for(let u=-2;u<=2;u++) if((v<0||u<0)&&(draw(i+u,j+v)||{}).kind===kind){ kind=null; break; } // two of these never stand close together
+  if(one){ const {x,y,d}=one; let {kind}=one; if(['funeral','library','post','club','chapel'].includes(kind)) for(let v=-2;v<=0&&kind;v++) for(let u=-2;u<=2;u++) if((v<0||u<0)&&(draw(i+u,j+v)||{}).kind===kind){ kind=null; break; } // two of these never stand close together
     // the widest street close by gets it, and the nearest among those
     if(kind){ let best=1e9, id; for(const g of this.around(x,y,75)){ const o=g[4]; if(!isRoad(o.k)||o.k==='highway'||o.k==='alley'||o.st||o.rp) continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw-KINDS[o.k].rank*18; if(e<best){ best=e; id=o.id; } } if(id) r={x,y,kind,road:id,u:hash2(i,j,74),d}; } }
   this.corners.set(k,r); return r; };
@@ -145,10 +145,10 @@ function fillTip(o,t){ const {P,t0,t1,w0,w1,sd,d,F}=t, h=k=>hash2(sd,k,19), dead
 const cupOf=d=>['#a0483a','#3f6a7a','#4b7a5f','#a08a45'][hashStr(d.id)%4];
 /* what each of them is made of; to(x along the street, y back from it) */
 function furnish(o,z,w,D,to,lot,ang){ const R=rng(Math.floor(z.u*1e9)), n=o.parts.length, ward=z.d, dead=ward.sc==='dead', ground=(c,q=lot)=>o.lots.push([c,q]), box4=(x,y,a,b)=>[to(x,y),to(x+a,y),to(x+a,y+b),to(x,y+b)];
-  const put=(bf,x,y,a,b,h,c,c2)=>{ const p=box4(x,y,a,b).map(q=>[r1(q[0]),r1(q[1])]), m=centroid(p); o.parts.push({c:p,x:m[0],y:m[1],h,t:13,sd:n*7+o.parts.length,it:{id:'~'+Math.floor(z.u*1e9).toString(36)+o.parts.length,k:'building',p,bf,h,c,...(c2?{c2}:{}),...(dead?{dk:1}:{})}}); };
+  const put=(bf,x,y,a,b,h,c,c2)=>{ const p=box4(x,y,a,b).map(q=>[r1(q[0]),r1(q[1])]), m=centroid(p); o.parts.push({c:p,x:m[0],y:m[1],h,t:13,sd:n*7+o.parts.length,it:{id:'~'+Math.floor(z.u*1e9).toString(36)+o.parts.length,k:'building',p,bf,h,c,...(c2?{c2}:{}),...(dead?{dk:1}:{})}}); const q=PATCH[bf]; if(q) o.parts[o.parts.length-1].far=box4(x+a*q[0],y+b*q[1],a*(q[2]-q[0]),b*(q[3]-q[1])); };
   const tree=(x,y,r=2+R()*1.6)=>o.trees.push([...to(x,y),r,R()<.5?0:1]), row=(x0,y,x1,gap=6)=>{ for(let x=x0;x<=x1;x+=gap) tree(x,y); }, pick=l=>l[Math.floor(R()*l.length)];
   const cars=(x,y,a,b)=>{ for(let v=y;v+4.6<=y+b+.1;v+=v===y?10.6:5.2+6) for(let u=x;u+2.2<=x+a;u+=2.7) { o.marks.push([to(u,v),to(u,v+4.6)],[to(u+2.7,v),to(u+2.7,v+4.6)]); if(R()<(dead?.06:.68)) o.cars.push([box4(u+.35,v+.2,1.9,4.2),Math.floor(R()*7),z.kind==='drivein']); } if(!dead&&a*b>150) for(let v=y-.4,i=0;v+4.6<=y+b+.1;v+=i++?11.2:10.6) if(i%2===0) for(let u=x+Math.min(a/2,13);u<x+a-4;u+=29) o.lamps.push(to(u,v)); };
-  if(z.bf){ const f=FORMS[z.bf], set=isHome(ward.fab)&&DRESS[ward.fab].yard!=='garden'&&z.kind!=='school'?3:.4, k=Math.sqrt((w-set*2)/f.size[0]); ground(z.kind==='school'||set>1?'#28362b':'#30322f'); put(z.bf,set,set,w-set*2,D-set*2,f.size[2]*clamp(k,.8,1)*(.94+R()*.12),z.kind==='coffee'||R()<.45?f.c:pick(['#6b4a3e','#75604a','#7a6a58','#5e4438','#8b7f6a']),z.kind==='coffee'?cupOf(ward):f.c2); const q=PATCH[z.bf], e=o.parts[o.parts.length-1]; if(q) e.far=box4(set+(w-set*2)*q[0],set+(D-set*2)*q[1],(w-set*2)*(q[2]-q[0]),(D-set*2)*(q[3]-q[1])); return; }
+  if(z.bf){ const f=FORMS[z.bf], set=isHome(ward.fab)&&DRESS[ward.fab].yard!=='garden'&&z.kind!=='school'?3:.4, k=Math.sqrt((w-set*2)/f.size[0]); ground(z.kind==='school'||set>1?'#28362b':'#30322f'); put(z.bf,set,set,w-set*2,D-set*2,f.size[2]*clamp(k,.8,1)*(.94+R()*.12),z.kind==='coffee'||R()<.45?f.c:pick(['#6b4a3e','#75604a','#7a6a58','#5e4438','#8b7f6a']),z.kind==='coffee'?cupOf(ward):f.c2); return; }
   if(z.shop){ furnishShop(z.kind,{cup:z.u*11%1<.35&&cupOf(ward),w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])}); return; }
   if(isHome(ward.fab)&&SUBURB_LOTS[z.kind]&&furnishHome(z.kind,{w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])})) return;
   switch(z.kind){
@@ -158,7 +158,8 @@ function furnish(o,z,w,D,to,lot,ang){ const R=rng(Math.floor(z.u*1e9)), n=o.part
     case 'garageman': ground('#292d2e'); put('autoshop',3,D-15,24,13,7,pick(['#6a6458','#7a5a4a','#6f6a62']),'#4d5355'); cars(3,3,w-8,D-20); put('heap',w-5,D-8,4,4,1.5,'#1d1e1f','#26282a'); break;
     case 'bankhall': ground('#3a3b38'); put('bank',1.5,1,w-3,D-2,17+R()*3,pick(['#a39a80','#8f8772','#9a8a70']),FORMS.bank.c2); break;
     case 'picture': ground('#33332f'); put('cinema',2,3,w-4,D-5,18,pick(['#7a5a4a','#8d7d64','#5f5a60']),pick(['#a0483a','#3f6a7a','#a08a45'])); break;
-    case 'church': ground('#28302a'); { const a=13+R()*3, x=(w-a)/2+(R()<.5?-3:3); put('church',x,3,a,D-5,20+R()*6,pick(['#77685a','#6b4a3e','#8b8674']),'#3f4a4e'); row(2.5,3,x-2); row(x+a+2.5,3,w-2); tree(x>w/2-a/2?3:w-3,D-4); tree(x>w/2-a/2?3:w-3,D/2); } break;
+    case 'church': ground('#28302a'); { /* mostly the old parish kind; now and then another faith, or a plainer church */
+      const q=z.u*13%1, bf=q<.12?'brickchurch':q<.24?'fieldchurch':q<.31?'synagogue':q<.37?'onionchurch':q<.43?'mosque':null; if(bf){ const f=FORMS[bf], a=Math.min(w-1,(D-1.5)*f.size[0]/f.size[1]*1.2); put(bf,(w-a)/2,.8,a,D-1.6,f.size[2]*clamp(a/f.size[0],.75,1),bf==='brickchurch'?pick([f.c,'#6b4a3e','#75604a']):f.c,f.c2); if(a<w-6) row(1.6,D-3,(w-a)/2-1,4); break; } const a=13+R()*3, x=(w-a)/2+(R()<.5?-3:3); put('church',x,3,a,D-5,20+R()*6,pick(['#77685a','#6b4a3e','#8b8674']),'#3f4a4e'); row(2.5,3,x-2); row(x+a+2.5,3,w-2); tree(x>w/2-a/2?3:w-3,D-4); tree(x>w/2-a/2?3:w-3,D/2); } break;
     case 'temple': ground('#33332f'); put('hall',2,5,w-4,D-7,9,'#7a3a2e','#4b6a60'); tree(2,2.5,1.6); tree(w-2,2.5,1.6); break;
     case 'school': ground('#2f3232'); put(R()<.5?'ell':'block',2,3,38,Math.min(20,D-6),12+R()*4,pick(['#6b4a3e','#75604a','#7a6a58']),'#4d5355'); put('courts',44,4,20,Math.min(D-6,22),.4,pick(['#35474a','#4a3b35']),'#a9ab9a'); row(3,D-1.5,w-3,7); break;
     case 'green': ground('#223329'); { const m=[w/2,D/2]; for(const q of [[1,1],[w-1,1],[1,D-1],[w-1,D-1]]) o.lines.push([to(...q),to(...m)]); ground('#4a4b43',Array.from({length:12},(_,i)=>to(m[0]+3*Math.cos(i*Math.PI/6),m[1]+3*Math.sin(i*Math.PI/6)))); for(let i=0;i<16;i++){ const x=2+R()*(w-4), y=2+R()*(D-4); if(Math.abs(Math.abs(x-m[0])/w-Math.abs(y-m[1])/D)>.07) tree(x,y,2+R()*2); } } break;
