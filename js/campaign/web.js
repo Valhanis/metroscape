@@ -74,7 +74,7 @@ export function web(ctx, start, o = {}) {
       const X = [...g.N.values()].map(n => n.x), Y = [...g.N.values()].map(n => n.y), x0 = Math.min(0, ...X) - 110, y0 = Math.min(0, ...Y) - 50, w = Math.max(420, Math.max(0, ...X) + 110 - x0), h = Math.max(300, Math.max(0, ...Y) + 60 - y0);
       view = [x0, y0, w, h];
       // On a small screen start closer in, on whoever is in the middle, so the names can be read.
-      const cw = svg.clientWidth, ch = svg.clientHeight, z = cw ? Math.max(w / cw, h / ch) : 1; if (z > 1.45) view = [-cw * .7, -ch * .7, cw * 1.4, ch * 1.4];
+      const cw = svg.clientWidth, ch = svg.clientHeight, z = cw ? Math.max(w / cw, h / ch) : 1; if (cw < 700 && z > 1.45) view = [-cw * .7, -ch * .7, cw * 1.4, ch * 1.4];
     }
     svg.setAttribute('viewBox', view.join(' '));
     const tog = (t, on, f) => { const b = button(t, f); b.setAttribute('aria-pressed', String(on)); return b; };
