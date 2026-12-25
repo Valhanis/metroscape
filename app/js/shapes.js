@@ -20,6 +20,8 @@ const FORMS = {
   policehq:{label:'Police headquarters', g:'Civic', size:[60,50,66], c:'#7d7462', c2:'#4d5a5e'},
   precinct:{label:'Brick station house', g:'Civic', size:[34,26,20], c:'#74463a', c2:'#3b4a52'},
   precinct2:{label:'Postwar precinct', g:'Civic', size:[34,26,15], c:'#7c7a70', c2:'#34567a'},
+  jail:   {label:'Jail', g:'Civic', size:[72,58,24], c:'#6e5a4c', c2:'#48535a'},
+  court:  {label:'Courthouse', g:'Civic', size:[78,56,34], c:'#a39a80', c2:'#6d7a72'},
   observe:{label:'Observatory', g:'Civic', size:[44,30,26], c:'#8b8674', c2:'#6f8f86'},
   obelisk:{label:'Monument', g:'Civic', size:[24,24,45], c:'#a39a80', c2:'#6d6a5c'},
   block:  {label:'Flat-roofed building', g:'Everyday', size:[50,18,20], c:'#6b4a3c', c2:'#4d5355'},
@@ -51,7 +53,8 @@ const FORMS = {
   manor:  {label:'Mansion', g:'Faith and Homes', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', g:'Faith and Homes', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', g:'Faith and Homes', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
-  stadium:{label:'Open stadium', g:'Crowds', size:[180,150,32], c:'#6d6a5c', c2:'#4d5a60'},
+  football:{label:'Football stadium', g:'Crowds', size:[250,206,46], c:'#8b8674', c2:'#7d3a35'},
+  stadium:{label:'Open stadium', g:'Crowds', size:[180,150,32], c:'#7f7b6c', c2:'#4d5a60'},
   ballpark:{label:'Classic ballpark', g:'Crowds', size:[214,204,34], c:'#7d4b3d', c2:'#3d5a4d'},
   arena:  {label:'Covered arena', g:'Crowds', size:[130,110,36], c:'#5c6468', c2:'#7f8a8e'},
   opera:  {label:'Theater or opera house', g:'Crowds', size:[56,80,34], c:'#8d7d58', c2:'#5f7f73'},
@@ -194,7 +197,9 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'manor': for(const i of [-1,1]){ group(); S(R(i*w*.36,-d*.02,w*.26,d*.96),0,.5); hip(i*w*.36,-d*.02,w*.28,d,.5,.76,1,.3); } group(); S(R(0,0,w*.5,d*.8),0,.6); hip(0,0,w*.54,d*.86,.6,.9,1,.45); for(const i of [-1,1]) S(R(i*w*.18,0,1.8,1.8),.6,1,0); group(); columns(-d*.45,w*.24,4,0,.46); S(R(0,-d*.45,w*.27,d*.12),.46,.52); break;
     case 'hotel': S(R(0,d*.25,w,d*.5),0,.82); hip(0,d*.25,w*1.02,d*.52,.82,.95,1,.8); for(const i of [-1,1]){ group(); S(R(i*w*.34,-d*.1,w*.32,d*.8),0,.82); hip(i*w*.34,-d*.1,w*.34,d*.82,.82,.97,1,.72); S(R(i*w*.34,-d*.1,.8,.8),.97,1,1); } group(); S(R(0,-d*.26,w*.38,d*.34),0,.2); break;
     case 'hall': S(R(0,0,w,d),0,.55); w>d?gable(0,0,w*1.03,d*1.06,.55,1,1,'x'):gable(0,0,w*1.06,d*1.03,.55,1); break;
-    case 'stadium': { const n=28; S(O(0,0,w*.94,d*.94,n),0,.92,0,O(0,0,w,d,n)); S(O(0,0,w,d,n),.92,1,1); S(O(0,0,w*.86,d*.86,n),1,.12,'#8b8674',O(0,0,w*.52,d*.52,n),{pit:'#3d5c46'}); for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]) S(R(i*w*.36,j*d*.36,2.6,2.6),1,1.5,1,undefined,{lamp:1}); break; }
+    case 'stadium': case 'football': bowlForm({S,R,group,mass:()=>mass,F,w,d,H,it}); break;
+    case 'jail': jailForm({S,R,O,group,gable,mass:()=>mass,w,d,H,art,it}); break;
+    case 'court': courtForm({S,R,O,group,gable,dome,columns,w,d,H,art,it}); break;
     case 'ballpark': { // home plate behind the front gate; right field is on the batter's right, whichever way the plan was drawn
       const X=w/210*-F.cw, Y=d/200, q=p=>[p[0]*X,p[1]*Y], HX=0, HY=-51, k=Math.SQRT1_2, flat={dull:1,plain:1}, dull={plain:1}, seat=['#41624f','#38564a','#476a56'], iron='#cbc4ac', dirt='#7b5d45', turf=['#3f6346','#466c4d'];
       const poly=(l,z0,z1,m,x)=>S(l.map(q),z0,z1,m,undefined,x), arc=(cx,cy,r,a0,a1,n)=>Array.from({length:n+1},(_,i)=>{ const a=lerp(a0,a1,i/n); return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]; }), mix=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
@@ -375,7 +380,7 @@ function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(
   for(const mass of solidsOf(it)) for(const q of mass){ if(q.art){ drawArt(g,q,o,k,fill); continue; } const n=q.b.length, lit=q.m===2, col=q.m===0?main:q.m===1?trim:lit?rgbOf('#e9d9a0'):rgbOf(q.m), z=i=>Array.isArray(q.z1)?q.z1[i]:q.z1, B=q.b.map(p=>[o.X(p[0]),o.Y(p[1])-q.z0*k]), T=q.t.map((p,i)=>[o.X(p[0]),o.Y(p[1])-z(i)*k]);
     const wide=Math.max(...B.map(p=>p[0]))-Math.min(...B.map(p=>p[0])); if(wide<.35) continue; const edge=wide>9&&!lit&&!q.dull;
     const order=q.pit?[...Array(n).keys()].sort((a,b)=>q.b[a][1]-q.b[b][1]):null;
-    for(let e=0;e<n;e++){ const i=order?order[e]:e, j=(i+1)%n, P=[B[i],B[j],T[j],T[i]]; let a=0; for(let t=0,u=3;t<4;u=t++) a+=P[u][0]*P[t][1]-P[t][0]*P[u][1]; if(a<=.02) continue; // this side faces away
+    if(!q.sheet) for(let e=0;e<n;e++){ const i=order?order[e]:e, j=(i+1)%n, P=[B[i],B[j],T[j],T[i]]; let a=0; for(let t=0,u=3;t<4;u=t++) a+=P[u][0]*P[t][1]-P[t][0]*P[u][1]; if(a<=.02) continue; // this side faces away
       const p0=q.b[i],p1=q.b[j],r0=q.t[i],r1_=q.t[j], ex=p1[0]-p0[0],ey=p1[1]-p0[1], mx=(r0[0]+r1_[0]-p0[0]-p1[0])/2,my=(r0[1]+r1_[1]-p0[1]-p1[1])/2,mz=(z(i)+z(j))/2-q.z0; let nx=ey*mz,ny=-ex*mz,nz=ex*my-ey*mx; if(nz<0){ nx=-nx; ny=-ny; nz=-nz; } if(Math.abs(nz)<1e-6){ nx=ey; ny=-ex; } const l=Math.hypot(nx,ny,nz)||1, light=clamp((nx*-.62+ny*-.2+nz*.75)/l,-1,1), b=lit?1:.36+.5*Math.max(0,light)+.1*(light<0?light:0)+(nz/l<.2&&nx<0?.12:0);
       g.beginPath(); P.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); if(q.sheen) g.globalAlpha=.86; if(q.glass) g.globalAlpha=q.glass; if(q.lattice){ g.fillStyle=fill(col,.9); g.globalAlpha=.75; } else g.fillStyle=fill(col,b); g.fill(); g.globalAlpha=1; if(edge&&n<10){ g.strokeStyle='rgba(8,10,11,.55)'; g.lineWidth=.7; g.stroke(); }
       if(q.ribs&&s>.5){ const [m,c,lw]=q.ribs, e=Math.hypot(ex,ey); if(e>=Math.max(...q.b.map((p,t)=>dist(p,q.b[(t+1)%n])))-.1){ g.strokeStyle=c; g.lineWidth=Math.max(.5,lw*s); g.beginPath(); for(let t=0;t<=m;t++){ const f=t/m; g.moveTo(lerp(B[i][0],B[j][0],f),lerp(B[i][1],B[j][1],f)); g.lineTo(lerp(T[i][0],T[j][0],f),lerp(T[i][1],T[j][1],f)); } g.stroke(); } }
@@ -385,7 +390,7 @@ function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(
     if(!q.open&&Math.abs(area(q.t))>.6){ g.beginPath(); T.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); g.fillStyle=q.pit?q.pit:q.lamp?'#e9d9a0':fill(col,lit?1:.95); g.fill(); if(edge&&!q.pit){ g.strokeStyle=n<10?'rgba(8,10,11,.6)':'rgba(8,10,11,.35)'; g.lineWidth=.8; g.stroke(); } if(q.pit&&wide>40){ const f=to_(T,.72); g.beginPath(); f.forEach((c,t)=>t?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); g.closePath(); g.strokeStyle='rgba(230,226,214,.5)'; g.lineWidth=1; g.stroke(); } }
     if(q.deck) drawDeck(g,it,q.deck,o,q.z1*k);
   } }
-/* line: a stroke that wide in metres; open: leave its ends apart; band: which share of the line colors it takes, [from, to] */
+/* sheet: only its upper side is drawn. For art, line: a stroke that wide in metres; open: leave its ends apart; band: which share of the line colors it takes, [from, to] */
 function drawArt(g,q,o,k,fill){ if(q.ny<.03) return; const s=o.s, P=q.art.map(([p,z])=>[o.X(p[0]),o.Y(p[1])-z*k]); if(q.line&&s*q.line<.18) return; let c=q.c; if(q.nth!==undefined){ const L=o.lines||[]; if(q.nth>=L.length) return; c=L[q.nth]; }
   g.beginPath(); P.forEach((c,i)=>i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); if(!q.open) g.closePath(); g.save(); g.globalAlpha=q.a??1; if(q.line){ g.strokeStyle=c; g.lineCap='butt'; g.lineWidth=Math.max(.5,q.line*s); g.stroke(); } else { g.fillStyle=c; g.fill(); } g.restore(); }
 /* a great clock whose rim is shared out among the lines that meet below it */
@@ -455,3 +460,54 @@ function policeForm({S,R,O,group,hip,w,d,H,art,it}){ const x={dull:1,plain:1}, p
     case 'precinct2': { S(R(0,-d*.2,w,d*.52),0,.62,0,undefined,p1); for(const [z,c] of [[.12,'#26343c'],[.36,gold]]) S(R(0,-d*.2,w*1.004,d*.53),z,z+.12,c,undefined,x); S(R(0,-d*.2,w*1.02,d*.545),.54,.66,1,undefined,x); S(R(0,-d*.2,w*.96,d*.48),.66,.662,'#4a4c49',undefined,x); S(R(w*.3,-d*.2,w*.2,d*.26),.662,.86,0,undefined,p1); mast(w*.3,-d*.2,.86,2.1,1.8); S(O(w*.1,-d*.2,3,undefined,10),.72,.8,'#b9b4a4',O(w*.1,-d*.24,4,undefined,10),x);
       group(); S(R(0,d*.28,w,d*.42),0,.02,'#24282a',undefined,x); S(R(w*.36,d*.28,w*.28,d*.42),.02,.3,0,undefined,p1); S(R(w*.36,d*.28,w*.29,d*.43),.3,.33,1,undefined,x); for(let i=0;i<4;i++) car(-w*.42+i*w*.15,d*.3,1); group(); lamps(-w*.44,d*.5+.4,.26); break; }
   } }
+
+/* ---- stadiums ----
+   A bowl around a field: a lower ring of seats, a lit band of boxes, and an upper deck that hangs over it. For football the
+   rim sweeps up along the sidelines and dips behind the end zones, with a spiral ramp at each corner; the other, for track
+   and soccer, is an even oval. Laid out along the longer side, in metres of a stadium of the usual size. */
+function bowlForm({S,R,group,mass,F,w,d,H,it}){ const foot=it.bf==='football', dead=!!it.dk, x={dull:1,plain:1}, both=[-1,1], long=w>=d, X=(long?w:d)/250, Y=(long?d:w)/206, P=(u,v)=>long?[u*X,v*Y]:[v*Y,u*X], poly=(l,z0,z1,m,o=x)=>S(l.map(q=>P(...q)),z0,z1,m,undefined,o), box=(u,v,a,b)=>[[u-a/2,v-b/2],[u+a/2,v-b/2],[u+a/2,v+b/2],[u-a/2,v+b/2]];
+  const N=48, ring=(k,t)=>{ const e=foot?lerp(4.2,2.7,k):lerp(2.6,2.2,k), a=lerp(foot?68:78,foot?121:123,k), b=lerp(foot?38:47,foot?99:101,k), c=Math.cos(t), n=Math.sin(t), f=q=>Math.sign(q)*Math.abs(q)**(2/e); return [a*f(c),b*f(n)]; }, at=i=>i/N*2*Math.PI;
+  const rim=t=>foot?.42+.56*Math.abs(Math.sin(t))**1.5:.86, sheet={...x,sheet:1}, hue=rgbOf(it.c2||FORMS[it.bf].c2), tint=k=>'#'+hue.map(v=>Math.round(clamp(v*k,0,255)).toString(16).padStart(2,'0')).join(''), seat=dead?['#3c3a35','#383631']:null, white=dead?'#77756a':'#cfcab8', turf=dead?['#39402f','#343b2b']:['#3f6a47','#45724d'], lit=dead?'#1b1e1f':'#e9d9a0', ink=dead?'#4f3a36':1;
+  // the field
+  mass().low=1; poly(Array.from({length:N},(_,i)=>ring(.03,at(i))),0,.004,foot?(dead?'#2f3529':'#355a3d'):(dead?'#4a3a33':'#7a4b3b'));
+  if(foot){ const y=9.144, V=24.4; for(let i=0;i<12;i++){ const u=(i-5.5)*y, end=i===0||i===11; poly(box(u,0,y,V*2),.004,.006,end?ink:turf[i&1]); } for(let i=0;i<=10;i++) poly(box((i-5)*y,0,i===5?.9:.5,V*2),.006,.008,white); for(const v of both){ poly(box(0,v*V,110,.8),.006,.008,white); poly(box(v*54.9,0,.8,V*2+.8),.006,.008,white); for(let i=0;i<20;i++) poly(box((i-9.5)*4.572,v*3,.4,1.4),.006,.008,white); } poly(Array.from({length:18},(_,i)=>[Math.cos(i*Math.PI/9)*6.4,Math.sin(i*Math.PI/9)*6.4]),.008,.01,ink);
+    for(const i of both){ poly(box(i*58,0,.7,.7),0,.07,'#d9b54a'); poly(box(i*58,0,.5,5.6),.07,.085,'#d9b54a'); for(const v of both) poly(box(i*58,v*2.8,.45,.45),.085,.25,'#d9b54a'); } }
+  else { const oval=(a,b,z,m)=>poly(Array.from({length:36},(_,i)=>{ const t=i*Math.PI/18, f=q=>Math.sign(q)*Math.abs(q)**.8; return [a*f(Math.cos(t)),b*f(Math.sin(t))]; }),z,z+.002,m); for(const [i,m] of [[0,'#b9a088'],[1,dead?'#4a3a33':'#7a4b3b'],[4,'#b9a088'],[5,dead?'#4a3a33':'#7a4b3b'],[8,white],[9,turf[0]]]) oval(74-i*1.5,43-i*1.5,.004+i*.001,m);
+    for(let i=0;i<8;i++) if(i&1) poly(box((i-3.5)*12,0,12,52),.014,.016,turf[1]); for(const v of both){ poly(box(0,v*26,97,.6),.016,.018,white); poly(box(v*48,0,.6,52),.016,.018,white); poly(box(v*41,0,.6,26),.016,.018,white); for(const e of both) poly(box(v*44.5,e*13,7,.6),.016,.018,white); } poly(box(0,0,.6,52),.016,.018,white); }
+  // the stands, a slice at a time from the far side to the near
+  const away=t=>{ const n=P(Math.cos(t),Math.sin(t)); return F.u[1]*n[0]+F.v[1]*n[1]<0; };
+  for(let i=0;i<N;i++){ const a=at(i), b=at(i+1), m=(a+b)/2, za=rim(a), zb=rim(b), q=(k0,k1)=>[ring(k0,a),ring(k0,b),ring(k1,b),ring(k1,a)], far=away(m), aisle=i%2;
+    const bank=(k0,k1,z0,za_,zb_,n,base)=>{ for(let r=0;r<n;r++){ const f=r/n, g=(r+1)/n; poly(q(lerp(k0,k1,f),lerp(k0,k1,g)),base,[lerp(z0,za_,f),lerp(z0,zb_,f),lerp(z0,zb_,g),lerp(z0,za_,g)],seat?seat[r&1]:tint((base>.1?1.12:.92)*(r&1?.88:1)*(1+(far?.1:-.08))),sheet); } if(aisle){ const e=a+(b-a)*.12; poly([ring(k0,a),ring(k0,e),ring(k1,e),ring(k1,a)],base,[z0,z0,lerp(za_,zb_,.12),za_],dead?'#4a4842':'#a39c88',sheet); } };
+    const shell=()=>{ group(); mass().nudge=-1000; const O=[ring(.88,a),ring(.88,b),ring(.879,b),ring(.879,a)], T=[ring(1,a),ring(1,b),ring(.999,b),ring(.999,a)]; S(O.map(c=>P(...c)),0,[za,zb,zb,za],0,T.map(c=>P(...c)),{plain:1,dull:1}); for(const z of [.2,.34]) if(z<Math.min(za,zb)-.12) poly([ring(.89+z*.1,a),ring(.89+z*.1,b),ring(.889+z*.1,b),ring(.889+z*.1,a)],z,z+.035,dead?'#1b1e1f':i%4===1?'#c9b67c':'#2a2e2f'); };
+    shell(); group(); poly(q(.03,.04),.004,.045,white); bank(.04,.42,.045,.2,.2,3,.004); poly(q(.42,.45),.2,.31,i%4===0||dead?'#23282a':lit); poly(q(.39,.42),.31,.35,white); bank(.41,.95,.35,za,zb,4,.33); poly(q(.945,1.005),Math.min(za,zb),[za+.02,zb+.02,zb+.02,za+.02],white,sheet);
+    if(!foot&&Math.abs(Math.sin(m))>.55){ group(); mass().nudge=far?500:1500; poly(q(.6,1.01),1.02,[1.05,1.05,1.08,1.08],1); poly(q(.6,.615),1.05,1.055,white); } }
+  // lights along the sidelines; ramps at the corners and a scoreboard behind each end zone
+  if(foot){ for(const v of both) for(const u of [-54,-18,18,54]){ group(); mass().nudge=away(Math.atan2(v,u/99))?500:2500; poly(box(u,v*95,1.4,1.4),.8,1.02,'#5b6060'); poly(box(u,v*95,15,1.8),1.02,1.1,lit); poly(box(u,v*95.4,15.6,1.2),1.1,1.115,'#5b6060'); }
+    for(const u of both){ group(); mass().nudge=away(u>0?0:Math.PI)?600:2400; poly(box(u*112,0,3,50),.4,.62,'#3a4042'); poly(box(u*112,0,4,54),.62,.92,'#1b2022'); poly(box(u*109.6,0,.9,48),.655,.885,dead?'#23282a':'#b9d0cf'); poly(box(u*109,-9,.5,22),.69,.85,dead?'#23282a':1); for(const v of both){ group(); mass().nudge=away(Math.atan2(v*82,u*101))?-1500:2000; const c=[u*101,v*82], disc=(r,z0,z1,m)=>poly(Array.from({length:16},(_,i)=>[c[0]+Math.cos(i*Math.PI/8)*r,c[1]+Math.sin(i*Math.PI/8)*r]),z0,z1,m,{plain:1,dull:1}); for(let i=0;i<5;i++){ disc(12.4,i*.13,i*.13+.075,'#262b2c'); disc(13.4,i*.13+.075,i*.13+.13,0); } disc(9.6,.65,.652,'#4a4d49'); disc(3.4,.652,.74,0); } } }
+  else for(const u of both) for(const v of both){ group(); mass().nudge=away(Math.atan2(v*84,u*100))?-1500:2000; poly(box(u*100,v*84,1.8,1.8),0,1.35,'#6d6f6b'); poly(box(u*100,v*84,9,2.4),1.35,1.52,lit); } }
+
+/* ---- the jail: four long cell blocks around a watch room, inside a wall ---- */
+function jailForm({S,R,O,group,gable,mass,w,d,H,art,it}){ const x={dull:1,plain:1}, p1={plain:1}, both=[-1,1], dead=!!it.dk, lit=dead?'#17181a':2, t=2.2, stone='#7a7566', z=.3;
+  S(R(0,0,w,d),0,.01,'#2f302d',undefined,x); mass().low=1; for(const i of both) for(const j of both) S(R(i*w*.29,j*d*.29,w*.24,d*.22),.01,.012,dead?'#30352b':'#3b3c37',undefined,x); 
+  for(const i of both) for(const j of both){ const X=i*w*.29,Y=j*d*.29; S(R(X,Y,w*.15,.35),.012,.014,'#77756a',undefined,x); S(R(X,Y,.35,d*.16),.012,.014,'#77756a',undefined,x); }
+  const wall=(X,Y,a,b)=>{ group(); S(R(X,Y,a,b),0,z,stone,undefined,x); S(R(X,Y,a+.5,b+.5),z,z+.025,'#8f8a78',undefined,x); };
+  wall(0,d/2-t/2,w-6,t); for(const i of both){ wall(i*(w/2-t/2),0,t,d-6); wall(i*(w*.29),-d/2+t/2,w*.42-3,t); }
+  // the gatehouse, facing the street
+  group(); S(R(0,-d*.45,w*.17,d*.11),0,.5,0,undefined,p1); S(R(0,-d*.45,w*.18,d*.12),.5,.55,stone,undefined,x); S(R(0,-d*.45,w*.15,d*.08),.55,.552,'#3a3d3c',undefined,x); art(0,d*.505,[[-2.6,0],[2.6,0],[2.6,.28],[-2.6,.28]],{c:'#1b2022'}); for(const i of both) art(0,d*.505,[[i*4.4-.6,.3],[i*4.4+.6,.3],[i*4.4+.6,.42],[i*4.4-.6,.42]],{c:dead?'#17181a':'#e9d9a0'});
+  // cell blocks: rows of slit windows under a long lantern
+  const arm=(X,Y,a,b)=>{ group(); const along=a>b, L=along?a:b, W=along?b:a, zz=.74; S(R(X,Y,a,b),0,zz,0,undefined,p1); S(R(X,Y,a+.8,b+.8),zz,zz+.025,stone,undefined,x); gable(X,Y,a+.4,b+.4,zz+.025,zz+.2,1,along?'x':'y'); S(R(X,Y,along?a*.8:1.7,along?1.7:b*.8),zz+.12,zz+.25,dead?'#23282a':'#8fa3a5',undefined,x);
+    const n=Math.max(3,Math.round(L/3.2)); for(const s of along?[0,2]:[1,3]) for(let r=0;r<3;r++) for(let i=0;i<n;i++){ const c=(i-(n-1)/2)*L/(n+.4), u=s===0?X+c:s===2?-(X+c):s===1?Y+c:-(Y+c), D=s===0?W/2-Y:s===2?W/2+Y:s===1?W/2+X:W/2-X, q=.12+r*.21; art(s,D,[[u-.42,q],[u+.42,q],[u+.42,q+.13],[u-.42,q+.13]],{c:!dead&&hash2(i+s*30,r,hashStr(it.id||'x')%997)<.3?'#d9c07a':'#15191b'}); } };
+  const a=w*.33, b=d*.27, th=Math.min(w,d)*.2; arm(0,-d*.235,th,b); arm(-w*.265,0,a,th); arm(w*.265,0,a,th); arm(0,d*.27,th,d*.34);
+  group(); const r=Math.min(w,d)*.36; S(O(0,0,r,undefined,8),0,.92,0,undefined,p1); S(O(0,0,r*1.06,undefined,8),.92,.96,stone,undefined,x); S(O(0,0,r*1.02,undefined,8),.96,1.2,1,O(0,0,r*.42,undefined,8),p1); S(O(0,0,r*.4,undefined,8),1.2,1.36,lit,undefined,x); S(O(0,0,r*.5,undefined,8),1.36,1.55,1,O(0,0,.4,undefined,8),x);
+  for(const i of both) for(const j of both){ group(); const X=i*(w/2-1.8),Y=j*(d/2-1.8); S(O(X,Y,4.6,undefined,8),0,.52,stone,O(X,Y,4,undefined,8),x); S(O(X,Y,5.4,undefined,8),.52,.56,'#8f8a78',undefined,x); S(O(X,Y,4.2,undefined,8),.56,.68,lit,undefined,x); S(O(X,Y,6,undefined,8),.68,.84,1,O(X,Y,.4,undefined,8),x); } }
+
+/* ---- the courthouse: up the steps, between the columns, under Justice and her scales ---- */
+function courtForm({S,R,O,group,gable,dome,columns,w,d,H,art,it}){ const x={dull:1,plain:1}, p1={plain:1}, both=[-1,1], dead=!!it.dk, gold=dead?'#7a704f':'#c9a54a', pale='#b5ac92', win=dead?'#17181a':'#e0c987', b0=.1, top=.6, D=d*.62, Y0=d*.06, port=w*.44;
+  S(R(0,Y0,w,D*1.1),0,b0,pale,undefined,p1); S(R(0,Y0,w*.94,D),b0,top,0,undefined,p1); S(R(0,Y0,w*.97,D*1.05),top,top+.05,pale,undefined,x); S(R(0,Y0,w*.9,D*.92),top+.05,top+.13,0,undefined,p1); S(R(0,Y0,w*.88,D*.88),top+.13,top+.132,'#55594f',undefined,x);
+  for(const [s,L,E] of [[0,w*.94,D/2-Y0],[2,w*.94,D/2+Y0],[1,D,w*.47],[3,D,w*.47]]){ const n=Math.max(4,Math.round(L/5.2)); for(let i=0;i<n;i++){ const c=(i-(n-1)/2)*L/(n+.2)+(s===1?Y0:s===3?-Y0:0); if((s===0||s===2)&&Math.abs(c)<port*.5) continue; art(s,E,[[c-1.1,b0+.07],[c+1.1,b0+.07],[c+1.1,top-.1],[c-1.1,top-.1]],{c:hash2(i+s*20,3,hashStr(it.id||'x')%997)<.45?win:'#22282a'}); for(const e of both) art(s,E,[[c+e*2.3-.35,b0],[c+e*2.3+.35,b0],[c+e*2.3+.35,top],[c+e*2.3-.35,top]],{c:'#c2b99e'}); } }
+  // the four low roofs behind the parapet, and the drum
+  for(const i of both) gable(i*w*.3,Y0,w*.24,D*.74,top+.132,top+.26,1,'x'); const k=Math.min(w*.32,D*.78); S(O(0,Y0,k,undefined,20),top+.1,.92,0,undefined,p1); for(let i=0;i<14;i++){ const a=(i+.5)*Math.PI/7; S(O(Math.cos(a)*k*.52,Y0+Math.sin(a)*k*.52,1.3,undefined,6),top+.14,.91,pale,undefined,x); } S(O(0,Y0,k*1.12,undefined,20),.92,.96,pale,undefined,x); dome(0,Y0,k,.96,1.12); 
+  // Justice, a sword in one hand and her scales in the other
+  S(O(0,Y0,4.2,undefined,8),1.1,1.18,pale,undefined,x); S(O(0,Y0,2.8,undefined,8),1.18,1.42,gold,O(0,Y0,1.5,undefined,8),x); S(R(0,Y0,8.4,.9),1.37,1.4,gold,undefined,x); S(O(0,Y0,1.5,undefined,8),1.42,1.49,gold,undefined,x); S(R(4,Y0,.45,.45),1.37,1.66,'#d8d4c4',undefined,x); for(const e of both) S(O(-4+e*1.5,Y0,1.9,undefined,8),1.26,1.28,gold,undefined,x); S(R(-4,Y0,3.6,.4),1.37,1.39,gold,undefined,x); for(const e of both) S(R(-4+e*1.5,Y0,.2,.2),1.28,1.37,gold,undefined,x);
+  // steps and a colonnade in front, a plainer one behind
+  for(const [e,n,far] of [[-1,8,d*.5],[1,6,d*.44]]){ group(); const y1=Y0+e*D*.5, yy=e<0?-d*.36:d*.42, steps=e<0?6:3, dd=e<0?-d*.5:d*.5; for(let i=0;i<steps;i++){ const f=i/steps, ye=lerp(dd,yy,f); S(R(0,(ye+y1)/2,port*(1.24-f*.12),Math.abs(ye-y1)),b0*f,b0*(i+1)/steps,i&1?'#a69d85':pale,undefined,x); } columns(yy+(e<0?1.6:-1.6),port*.98,n,b0,top-.03); S(R(0,(yy+y1)/2,port*1.04,Math.abs(yy-y1)+1),top-.03,top+.05,pale,undefined,x); gable(0,(yy+y1)/2,port*1.06,Math.abs(yy-y1)+1.6,top+.05,top+.24,0); if(e<0) for(const i of both){ S(R(i*port*.68,-d*.43,3.4,d*.13),0,b0*1.15,pale,undefined,x); S(O(i*port*.68,-d*.475,2,undefined,8),b0*1.15,b0*2,'#5f7f73',undefined,x); } } }

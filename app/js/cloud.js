@@ -1,8 +1,8 @@
 /* Runs before Metroscape on the shared site: checks who is here, connects the
    map to the database, then starts the app. */
-import * as fb from '../../vendor/firebase.js?v=20261225020917';
-import { config, local } from '../../js/config.js?v=20261225020917';
-import { WORDS, joinPart, splitItem, applyChanges } from './words.js?v=20261225020917';
+import * as fb from '../../vendor/firebase.js?v=20261225023205';
+import { config, local } from '../../js/config.js?v=20261225023205';
+import { WORDS, joinPart, splitItem, applyChanges } from './words.js?v=20261225023205';
 
 const say = t => { document.getElementById('opening').textContent = t; };
 const app = fb.initializeApp(config), auth = fb.getAuth(app), db = fb.getFirestore(app);

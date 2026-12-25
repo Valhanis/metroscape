@@ -1,9 +1,9 @@
-import * as fb from '../vendor/firebase.js?v=20261225020917';
-import { config, local } from './config.js?v=20261225020917';
-import { $, el, button, problem } from './ui.js?v=20261225020917';
-import { articles } from './articles.js?v=20261225020917';
-import { board } from './board.js?v=20261225020917';
-import { people } from './people.js?v=20261225020917';
+import * as fb from '../vendor/firebase.js?v=20261225023205';
+import { config, local } from './config.js?v=20261225023205';
+import { $, el, button, problem } from './ui.js?v=20261225023205';
+import { articles } from './articles.js?v=20261225023205';
+import { board } from './board.js?v=20261225023205';
+import { people } from './people.js?v=20261225023205';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
