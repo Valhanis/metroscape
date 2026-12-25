@@ -6,7 +6,7 @@
 const CATALOG=[
   ['City Icons',[
     ['Landmarks','seacathedral network press twist ringhq union vaude vaudegym commons bunker tong clock observe'],
-    ['Monuments and Gardens','obelisk clock pavilion green']]],
+    ['Monuments and Gardens','obelisk clock pavilion green herostatue vinehouse']]],
   ['Towers',[
     ['Grand Old Towers','step spire decoround sunburst coppertop banktower wedge press exchange'],
     ['Modern Towers','blackglass brutal braced pyramid corncob postmodern cross projects'],
@@ -19,25 +19,25 @@ const CATALOG=[
     ['Around the Park','fairgate fairycastle clownhouse midway snackrow minigolf'],
     ['Boardwalk','planks boardarcade snackrow pierhall ferris carousel minigolf fortune']]],
   ['Noir and Hero',[
-    ['Hideouts and Lairs','tankhideout secretlab cliffhouse bosscompound smugglers deadtheater funhouse bunker tong wreck fightclub waxworks asylum'],
-    ['Ruins','deadtheater oldsubway funhouse chemworks shell heap asylum wreck'],
-    ['Heroes and Rooftops','herohangar searchlight gargoyle tankhideout ringhq commons policehq'],
-    ['On the Case','gumshoe newsstand morgue waxworks fightclub radiodeco subcontrol pawn funeral']]],
+    ['Hideouts and Lairs','tankhideout secretlab cliffhouse bosscompound smugglers deadtheater funhouse bunker tong wreck fightclub waxworks asylum toylair icelair vinehouse rocketpad lodge'],
+    ['Ruins','deadtheater oldsubway funhouse chemworks shell heap asylum wreck toylair vinehouse'],
+    ['Heroes and Rooftops','herohangar searchlight gargoyle tankhideout ringhq commons policehq herostatue rocketpad'],
+    ['On the Case','gumshoe newsstand morgue waxworks fightclub radiodeco subcontrol pawn funeral crimescene chopshop lodge']]],
   ['Public',[
-    ['Government','dome temple quad wings court postoffice subcontrol'],
-    ['Law and Emergency','policehq precinct precinct2 court jail fort firehouse guard cityhosp morgue asylum'],
+    ['Government','dome temple quad wings court postoffice subcontrol embassy'],
+    ['Law and Emergency','policehq precinct precinct2 court jail fort firehouse guard cityhosp morgue asylum crimescene'],
     ['Schools','elemcity midcity highcity elemsub midsub highsub'],
     ['Culture and Learning','library museum bunker opera observe waxworks'],
     ['Science and Media','labs ringhq observe press network mast radiodeco newsstand'],
     ['Cathedrals and Churches','cathedral seacathedral church quaychurch onionchurch storechapel whitechurch brickchurch fieldchurch modchurch bigchurch'],
-    ['Temples and Community','synagogue mosque tong commons hall']]],
+    ['Temples and Community','synagogue mosque tong commons hall lodge']]],
   ['Homes and Business',[
     ['Homes and Hotels','manor block ell cross hotel motel'],
     ['Food and Drink','pub cafe trattoria club diner burger'],
     ['Shops and Markets','depart store strip grocer market fishmarket pawn newsstand'],
     ['Banks and Services','bank exchange banktower postoffice funeral laundry lockers'],
     ['Entertainment','cinema vaude opera club drivein bowl boardarcade minigolf circushall arena waxworks'],
-    ['Cars and Roadside','pump autoshop dealer garage motel diner burger totem trucks']]],
+    ['Cars and Roadside','pump autoshop dealer garage motel diner burger totem trucks chopshop busterminal']]],
   ['Sports',[
     ['Stadiums and Gyms','football stadium ballpark arena gym vaudegym fightclub'],
     ['Playing Grounds','field track courts']]],
@@ -51,7 +51,7 @@ const CATALOG=[
   ['Travel',[
     ['Docks and Shore','crane stacks slip light'],
     ['Ships and Boats','boxship freighter ferryboat railbarge tug trawler patrol'],
-    ['Railroad','union engine wagons roundhouse engshed sigbox gantry flood subcontrol'],
+    ['Railroad','union engine wagons roundhouse engshed sigbox gantry flood subcontrol busterminal'],
     ['Airport','terminal concourse atc hangar jet runway taxi apron pad garage']]],
   ['Basics',[
     ['Simple Buildings',' block ell cross hall wall']]],
@@ -61,6 +61,7 @@ const SHAPE_WORDS={ church:'chapel parish catholic', cathedral:'church catholic 
   deadtheater:'abandoned cinema movies derelict villain gang', oldsubway:'abandoned station metro tunnel underground', tankhideout:'secret base lair rooftop apartment', secretlab:'hidden science mad scientist villain base', cliffhouse:'mansion manor cave gothic house', bosscompound:'mob mafia villa mansion gang', herohangar:'superhero jet headquarters base airplane', funhouse:'clown carnival amusement derelict villain', searchlight:'signal police light hero beacon', smugglers:'boat dock warehouse contraband harbor', chemworks:'factory toxic acid vats abandoned plant', gargoyle:'gothic skyscraper office statue',
   depart:'mall shopping', strip:'mall shops', store:'warehouse shop', cinema:'movies film', vaude:'playhouse stage', opera:'playhouse stage', vaudegym:'boxing fitness gym', gym:'boxing fitness weights', commons:'youth center rec', policehq:'cops headquarters', precinct:'cops station', precinct2:'cops station', court:'judge law', jail:'prison lockup', fort:'prison asylum', wings:'clinic asylum hospital', firehouse:'fire station', dome:'city hall capitol', temple:'city hall capitol bank', quad:'college university', labs:'science university research', ringhq:'tech headquarters office', bunker:'gallery art theater', tong:'chinatown temple', observe:'telescope planetarium',
   asylum:'madhouse sanatorium mental hospital abandoned gothic villain', fightclub:'boxing ring warehouse underground brawl gang', wreck:'shipwreck boat sunk villain lair base harbor', waxworks:'candle horror figures museum villain', cityhosp:'emergency room clinic ambulance doctor helipad medical', morgue:'coroner medical examiner dead bodies mortuary', radiodeco:'radio station broadcast studio art deco microphone', gumshoe:'private eye investigator noir office', newsstand:'newspaper magazines kiosk paper', subcontrol:'metro train dispatch transit operations center',
+  chopshop:'stolen cars garage gang mechanic', crimescene:'murder police chalk outline tape detective', toylair:'toys clown jack in the box villain derelict', icelair:'ice frost freezer villain warehouse', vinehouse:'greenhouse plants vines villain garden', rocketpad:'missile launch villain base space', herostatue:'monument superhero memorial bronze', lodge:'cult masonic temple pyramid eye club', busterminal:'coach station depot', embassy:'consulate diplomat spy mansion flags',
   bigtop:'circus tent', sideshow:'circus freak show carnival tent', circuswagons:'circus caravan trailer animals lion', menagerie:'circus animals zoo elephant', circushall:'hippodrome arena theater', fairgate:'amusement park carnival entrance ticket', midway:'carnival fair booths stalls games', helter:'helter skelter carnival fair ride', swings:'carnival fair ride chairs flying', teacups:'carnival fair ride spinning', fortune:'carnival fair psychic crystal ball mystic', clownhouse:'carnival fair amusement joker', ferris:'big wheel carnival fair ride boardwalk pier', coaster:'rollercoaster amusement park ride', loopcoaster:'rollercoaster amusement park ride steel', carousel:'merry go round horses carnival fair ride', droptower:'amusement park ride free fall', flume:'water ride amusement park', ghosttrain:'haunted house dark ride carnival fair', bumpers:'dodgems carnival fair ride', swingship:'viking boat carnival fair ride', fairycastle:'amusement theme park princess', planks:'promenade deck pier wooden walk', boardarcade:'games video penny machines', snackrow:'food hot dog ice cream cotton candy concession carnival', pierhall:'dance hall pavilion seaside dome', minigolf:'crazy golf putting windmill', decoround:'art deco streamline skyscraper', sunburst:'art deco skyscraper chrome eagle', coppertop:'copper green roof skyscraper gothic', banktower:'bank skyscraper gold pyramid', postmodern:'skyscraper eighties granite', blackglass:'skyscraper black modern office', brutal:'brutalist concrete office government', corncob:'round apartments parking', setglass:'glass modern skyscraper roof garden', braced:'skyscraper office black antenna', pyramid:'skyscraper pointed office', twincorp:'corporate headquarters helipad skyscraper', needle:'condo thin skyscraper apartments rich', rising:'construction crane unfinished', stalled:'construction ruin unfinished derelict', projects:'public housing apartments', exchange:'stock exchange wall street finance trading bank', step:'art deco office skyscraper', spire:'art deco office', glass:'office modern', twin:'office', wedge:'triangle', press:'daily paper globe', network:'tv television station', mast:'antenna', manor:'estate mansion house', hotel:'inn', hall:'house barn', block:'apartment office flats', ell:'apartment office flats', cross:'apartment projects housing', arena:'basketball hockey', stadium:'soccer', football:'gridiron', ballpark:'baseball', courts:'tennis basketball', field:'soccer football', depot:'freight truck', stack:'chimney', shell:'ruin abandoned burned', heap:'junk scrapyard', light:'lighthouse beacon', slip:'shipyard', patrol:'cops harbor', union:'train station', atc:'airport', jet:'airplane plane', garage:'car park', totem:'sign billboard', guard:'watchtower prison' };
 
 const shapeName=k=>k?FORMS[k].label:'Plain Block';

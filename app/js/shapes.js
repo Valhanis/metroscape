@@ -157,6 +157,16 @@ const FORMS = {
   gumshoe:{label:"Private detective's office", size:[15,22,24], c:'#70503f', c2:'#3f4a4e'},
   newsstand:{label:'Newsstand', size:[8,6,4.4], c:'#3f5f50', c2:'#2f4a42', fine:1},
   subcontrol:{label:'Subway control room', size:[40,28,12], c:'#7d7a6c', c2:'#3f5f6a'},
+  chopshop:{label:'Chop shop', size:[38,34,9], c:'#7a6a52', c2:'#4a4f4d'},
+  crimescene:{label:'Crime scene', size:[30,22,6], c:'#5f6b70', c2:'#d2a03e', fine:1},
+  toylair:{label:'Abandoned toy factory', size:[44,38,34], c:'#6e4b40', c2:'#3f8a86'},
+  icelair:{label:'Frozen cold store', size:[36,42,25], c:'#7f959c', c2:'#3f6f86'},
+  vinehouse:{label:'Overgrown conservatory', size:[46,34,22], c:'#8f8a76', c2:'#3f6b45'},
+  rocketpad:{label:'Hidden rocket silo', size:[46,46,50], c:'#77786f', c2:'#a8443a'},
+  herostatue:{label:'Statue of a caped hero', size:[26,26,28], c:'#7d7a72', c2:'#6d8a78', fine:1},
+  lodge:{label:'Secret society lodge', size:[32,38,27], c:'#6f6a70', c2:'#4a4658'},
+  busterminal:{label:'Bus terminal', size:[64,48,18], c:'#a89f88', c2:'#3f6f96'},
+  embassy:{label:'Embassy', size:[36,34,21], c:'#a59a82', c2:'#4b5a58'},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -467,7 +477,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'elemcity': case 'midcity': case 'highcity': case 'elemsub': case 'midsub': case 'highsub': case 'library': case 'museum': case 'postoffice': case 'bank': case 'market': case 'fishmarket': civicForm(boxed()); break;
     case 'seacathedral': case 'quaychurch': case 'whitechurch': case 'brickchurch': case 'fieldchurch': case 'modchurch': case 'bigchurch': case 'onionchurch': case 'synagogue': case 'mosque': case 'storechapel': faithForm(boxed()); break;
     case 'deadtheater': case 'oldsubway': case 'tankhideout': case 'secretlab': case 'cliffhouse': case 'bosscompound': case 'herohangar': case 'funhouse': case 'searchlight': case 'smugglers': case 'chemworks': case 'gargoyle': noirForm(boxed()); break;
-    case 'asylum': case 'fightclub': case 'wreck': case 'waxworks': case 'cityhosp': case 'morgue': case 'radiodeco': case 'gumshoe': case 'newsstand': case 'subcontrol': shadowForm(boxed()); break;
+    case 'asylum': case 'fightclub': case 'wreck': case 'waxworks': case 'cityhosp': case 'morgue': case 'radiodeco': case 'gumshoe': case 'newsstand': case 'subcontrol': case 'chopshop': case 'crimescene': case 'toylair': case 'icelair': case 'vinehouse': case 'rocketpad': case 'herostatue': case 'lodge': case 'busterminal': case 'embassy': shadowForm(boxed()); break;
     case 'bigtop': case 'sideshow': case 'circuswagons': case 'menagerie': case 'circushall': case 'fairgate': case 'midway': case 'helter': case 'swings': case 'teacups': case 'fortune': case 'clownhouse': case 'ferris': case 'coaster': case 'loopcoaster': case 'carousel': case 'droptower': case 'flume': case 'ghosttrain': case 'bumpers': case 'swingship': case 'fairycastle': case 'planks': case 'boardarcade': case 'snackrow': case 'pierhall': case 'minigolf': fairForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
