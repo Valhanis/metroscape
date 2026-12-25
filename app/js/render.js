@@ -102,7 +102,7 @@ class Renderer {
     // on to the screen
     const st=this.stack(v,K.shown||G); if(!st.full){ g.setTransform(dpr,0,0,dpr,0,0); this.base(g,m,{...v,rough:1,cached:1}); }
     g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.setLineDash([]); for(const L of st.list.reverse()) this.lay(g,L,v,dpr); g.imageSmoothingEnabled=true;
-    this.trim(v); g.setTransform(dpr,0,0,dpr,0,0); if(up.size){ g.save(); this.base(g,m,{...v,only:[...up].map(id=>m.items.get(id)).filter(Boolean),cached:1}); g.restore(); } this.names(g,m,v); }
+    this.trim(v); g.setTransform(dpr,0,0,dpr,0,0); if(up.size){ g.save(); this.base(g,m,{...v,only:[...up].map(id=>m.items.get(id)).filter(Boolean),cached:1}); g.restore(); } this.names(g,m,v); if(this.fading) this.busy=true; }
   /* the ground that an item is drawn on: [x0, y0, x1, y1], e metres wider than the item itself */
   extent(it,s,moving){ const b=box(it); if(it.k==='building'){ const e=(it.bf?Math.max(40,(b[2]-b[0]+b[3]-b[1])*.3):8)+4/s, r=[b[0]-e,b[1]-e-Math.min(it.h||20,400)*.7,b[2]+e,b[3]+e]; r.e=e; return r; } const g=KINDS[it.k].group, e=(g==='terrain'?230:moving&&isRoad(it.k)?35:110)+40/s, r=[b[0]-e,b[1]-e,b[2]+e,b[3]+e]; r.e=e; return r; }
   /* the tiles of a layer that this view needs: [first column, first row, last column, last row] */
@@ -390,16 +390,23 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
     }
   }
 
-  labels(g,m,v,by,lvl,X,Y,s){ const F=this.F;
+  /* What was on the last screen, so names stay put while the map moves: one that is up keeps its place until something
+     more important truly needs it, and names come and go softly. Pictures for saving start from nothing. */
+  recall(m,v){ const N=this.shownNames||(this.shownNames=new Map()), now=performance.now(), first=v.export||this.namesOf!==m.items; if(first||N.size>4000) N.clear(); if(!v.export) this.namesOf=m.items; this.fading=false;
+    const n=this.nameTurn=(this.nameTurn||0)+1, step=clamp(now-(this.nameAt||0),8,50)/170, soft=!(first||v.frozen||this.calm); this.nameAt=now;
+    return { was:k=>{ const q=N.get(k); return !!q&&q.on===n-1; },
+      /* how strongly to draw it now; ok: there is room for it */
+      show:(k,ok)=>{ let q=N.get(k); if(!q){ if(!ok) return 0; N.set(k,q={a:0,on:0,n:0}); } if(q.n!==n-1) q.a=0; q.a=soft?clamp(q.a+(ok?step:-step),0,1):ok?1:0; if(ok) q.on=n; if(q.a>0) q.n=n; if(q.a>0&&q.a<1) this.fading=true; return q.a; } }; }
+  labels(g,m,v,by,lvl,X,Y,s){ const F=this.F, past=this.recall(m,v);
     const taken=[]; this.lab=[]; const W=v.W,H=v.H;
-    const free=(x,y,w,h)=>{ const b=[x-w/2,y-h/2,x+w/2,y+h/2]; if(taken.some(t=>boxHit(t,b,2))) return false; taken.push(b); return true; };
+    const free=(x,y,w,h,was)=>{ const b=[x-w/2,y-h/2,x+w/2,y+h/2]; if(taken.some(t=>boxHit(t,b,was?-3:2))) return false; taken.push(b); return true; };
     const seen=(it)=>{ const z=v.show.pins?levelsOf(it):KINDS[it.k].z; if(v.board&&it.k==='station'&&s>.03) return lvl>=(it.z0?it.z0-1:0); return lvl>=(it.z0??z[0])&&lvl<=(it.z1??z[1]); };
     const put=(txt,x,y,o)=>{ g.font=`${o.w||600} ${o.px}px ${FONTS[o.f||'street']}`; g.letterSpacing=(o.ls||0)+'px'; g.textAlign='center'; g.textBaseline='middle';
       const lines=txt.split('\n'), lh=o.px*1.08, w=Math.max(...lines.map(l=>this.size(g,l,o.ls,o))), h=lh*lines.length;
       if(x+w/2<0||x-w/2>W||y+h<0||y-h>H) { g.letterSpacing='0px'; return false; }
-      if(!o.force&&!free(x,y,w,h)){ g.letterSpacing='0px'; return false; } if(o.force) taken.push([x-w/2,y-h/2,x+w/2,y+h/2]);
-      g.save(); g.translate(x+(o.ls||0)/2,y); if(o.rot) g.rotate(o.rot*Math.PI/180); g.globalAlpha=o.a??1; g.strokeStyle=INK.halo; g.lineWidth=Math.max(3,o.px*.2); g.fillStyle=o.c||INK.text;
-      lines.forEach((l,i)=>{ const yy=(i-(lines.length-1)/2)*lh; this.halo(g,l,0,yy,o.px,o)||g.fillText(l,0,yy); }); g.restore(); g.letterSpacing='0px'; g.globalAlpha=1; if(o.it) this.lab.push([o.it.id,x-w/2,y-h/2,x+w/2,y+h/2]); return true; };
+      const key=o.it&&!o.force?(o.key||'n')+o.it.id:null, ok=o.force||free(x,y,w,h,key&&past.was(key)), al=key?past.show(key,ok):ok?1:0; if(!al){ g.letterSpacing='0px'; return false; } if(o.force) taken.push([x-w/2,y-h/2,x+w/2,y+h/2]);
+      g.save(); g.translate(x+(o.ls||0)/2,y); if(o.rot) g.rotate(o.rot*Math.PI/180); g.globalAlpha=(o.a??1)*al; g.strokeStyle=INK.halo; g.lineWidth=Math.max(3,o.px*.2); g.fillStyle=o.c||INK.text;
+      lines.forEach((l,i)=>{ const yy=(i-(lines.length-1)/2)*lh; this.halo(g,l,0,yy,o.px,o)||g.fillText(l,0,yy); }); g.restore(); g.letterSpacing='0px'; g.globalAlpha=1; if(o.it&&ok) this.lab.push([o.it.id,x-w/2,y-h/2,x+w/2,y+h/2]); return ok; };
     const wrap=(t,n)=>{ if(t.includes('\n')||t.length<=n) return t; const w=t.split(' '); let l='',out=[]; for(const q of w){ if(l&&(l+' '+q).length>n){out.push(l);l=q;} else l=l?l+' '+q:q; } out.push(l); return out.join('\n'); };
     const spot=it=>it.lx!=null?[it.lx,it.ly]:middle(it);
     const reach=it=>{ const b=box(it); return Math.min(b[2]-b[0],b[3]-b[1])*s; };
@@ -425,20 +432,21 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
         const at=d=>[x-w/2,y+d-h/2,x+w/2,y+d+h/2], clear=(l,b)=>!l.some(q=>boxHit(q,b,3)), ways=[0,1,-1,2,-2].map(k=>k*(h+4)); let d=it.lx!=null?0:ways.find(d=>clear(taken,at(d)))??ways.slice(0,3).find(d=>clear(plates,at(d))); if(d===undefined){ if(z) continue; d=0; }
         const b=at(d), col=t?t.c:it.c||'#6b6f64', k=[1,3,5].map(i=>parseInt(col.slice(i,i+2),16)), ink=k[0]*.3+k[1]*.59+k[2]*.11>118?'#0c0f10':'#fff'; plates.push(b); taken.push(b); this.lab.push([it.id,...b]);
         g.beginPath(); g.roundRect(b[0],b[1],w,h,3); g.fillStyle=col; g.fill(); g.lineWidth=2; g.strokeStyle=INK.halo; g.stroke(); g.font=`600 ${px}px ${FONTS[f]}`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle=ink; L.forEach((l,i)=>g.fillText(l,x,(b[1]+b[3])/2+(i-(L.length-1)/2)*px*1.12+px*.06)); }
-      if(v.show.districts) for(const it of by.district){ if(!it.n||!seen(it)) continue; const q=spot(it), px=clamp(reach(it)*.13*(F?.62:1),F?12:13,F?19:34)*(it.lsz||1); if(reach(it)<34) continue; const t=wrap(it.n,F?16:Math.max(8,Math.floor(reach(it)/px*1.5))), o={px,f:it.f||'deco',ls:px*.06,a:F?.8:lvl===2?.75:1,c:INK.text,force:1,it}; let d=0;
+      if(v.show.districts) for(const it of by.district){ if(!it.n||!seen(it)) continue; const q=spot(it), px=clamp(reach(it)*.13*(F?.62:1),F?12:13,F?19:34)*(it.lsz||1); if(reach(it)<34) continue; const t=wrap(it.n,F?16:11), o={px,f:it.f||'deco',ls:px*.06,a:F?.8:lvl===2?.75:1,c:INK.text,force:1,it}; let d=0;
         if(F){ const L=t.split('\n'), w=Math.max(...L.map(l=>this.size(g,l,o.ls,o)))/2, h=px*.54*L.length, x=X(q[0]), y=Y(q[1]), ok=d=>!plates.some(b=>boxHit(b,[x-w,y+d-h,x+w,y+d+h],1)); for(let k=0;k<30;k++){ const e=(k%2?1:-1)*Math.ceil(k/2)*5; if(ok(e)){ d=e; break; } } plates.push([x-w,y+d-h,x+w,y+d+h]); }
         put(t,X(q[0]),Y(q[1])+d,o); }
       if(v.show.districts) for(const it of by.hood){ if(!it.n||!seen(it)||reach(it)<24) continue; const q=spot(it); put(wrap(it.n,14),X(q[0]),Y(q[1]),{px:clamp(reach(it)*.1,13,21)*(it.lsz||1),f:it.f||'deco',w:400,c:'#d5d2c6',it,force:it.lx!=null}); }
       if(v.show.turf) for(const it of by.turf){ if(!it.n||!seen(it)||reach(it)<30) continue; const q=spot(it); put(wrap(it.n,16),X(q[0]),Y(q[1]),{px:15*(it.lsz||1),f:it.f||'type',c:'#f0b9b1',it,force:it.lx!=null}); }
       for(const k of ['water','land','park','yard','hill']) for(const it of by[k]){ if(!it.n||pinned.has(it.id)||v.player&&it.gp||!seen(it)||reach(it)<30) continue; const q=spot(it); put(wrap(it.n,14),X(q[0]),Y(q[1]),{px:clamp(reach(it)*.09,13,k==='park'||k==='yard'||k==='hill'?18:26)*(it.lsz||1),f:it.f||(k==='park'||k==='yard'?'street':'serif'),w:k==='park'?500:400,c:k==='water'?'#8fa9ad':k==='park'?'#9db8a4':INK.dim,it}); }
       for(const it of by.building){ if(!it.n||pinned.has(it.id)||v.player&&it.gp||!seen(it)||!v.show.buildings) continue; const q=spot(it), dy=FORMS[it.bf]?(it.h||20)*liftOf(it.h||20)*this.rise(v)*s*.5:(this.lift&&s>.8&&v.show.height)?Math.min(it.h||20,260)*.24*clamp((s-.8)/1.1,0,1)*s:0; put(wrap(it.n,16),X(q[0]),Y(q[1])-(it.lx!=null?0:dy),{px:(s>1.4?15:13)*(it.lsz||1),f:it.f||'street',it}); }
-      if(v.show.transit) for(const it of by.station) if(it.n&&seen(it)&&s>(v.board?.075:.13)) { const x=X(it.p[0][0]),y=Y(it.p[0][1]); put(it.n,x,y+clamp(s*14,3.6,9)+10,{px:13,f:'street',it})||put(it.n,x,y-clamp(s*14,3.6,9)-10,{px:13,f:'street',it}); }
+      if(v.show.transit) for(const it of by.station) if(it.n&&seen(it)&&s>(v.board?.075:.13)) { const x=X(it.p[0][0]),y=Y(it.p[0][1]); const d=clamp(s*14,3.6,9)+10, sides=past.was('a'+it.id)?[['a',-d],['n',d]]:[['n',d],['a',-d]]; for(const [key,e] of sides) if(put(it.n,x,y+e,{px:13,f:'street',it,key})) break; }
       for(const {it,q,a,x,y0,under} of pins){ if(!it.n||a<.35) continue; const fade=clamp((a-.35)/.65,0,1), hid=it.gm||it.gp;
         if(it.k==='park'){ const px=clamp(reach(it)*.09,13,18)*(it.lsz||1), t=wrap(it.n,14); put(t,x,y0+px*.7+3+(t.split('\n').length-1)*px*.54,{px,f:it.f||'street',w:500,c:hid?'#f0b9b1':'#9db8a4',a:fade,it}); continue; }
         const at=it.lx!=null, t=it.k==='building'?wrap(it.n,24):it.n, extra=(t.split('\n').length-1)*7.6; put(t,at?X(it.lx):x,at?Y(it.ly):y0+(q.pt==='town'?13:under+extra),{px:14*(it.lsz||1),f:it.f||'street',a:fade,it,c:hid?'#f0b9b1':INK.text}); }
       // no line writes its name across the station it runs through
       if(up) for(const it of tops) if(FORMS[it.bf].hub&&seen(it)){ const f=frameOf(it.p), r=f.w*.42*s; for(let t=-.5;t<=.5;t+=.2){ const x=X(f.c[0]+f.v[0]*f.d*t), y=Y(f.c[1]+f.v[1]*f.d*t); taken.push([x-r,y-r,x+r,y+r]); } }
-      for(const k of ['river','highway','avenue','rail','metro','ferry','pier','street','alley']){ if(k==='river'||k==='pier'?0:isRoad(k)?!v.show.roads:!v.show.transit) continue; for(const it of by[k]) if((it.n||it.rn)&&seen(it)) this.along(g,it,k,v,X,Y,s,free); }
+      const L=[]; let rank=0; for(const k of ['river','highway','avenue','rail','metro','ferry','pier','street','alley']){ rank+=100; if(k==='river'||k==='pier'?0:isRoad(k)?!v.show.roads:!v.show.transit) continue; for(const it of by[k]) if((it.n||it.rn)&&seen(it)) this.along(g,it,k,v,X,Y,s,L,rank); }
+      for(const q of L) q.was=past.was(q.key); L.sort((a,b)=>b.was-a.was||a.rank-b.rank); for(const q of L){ const a=past.show(q.key,free(...q.at,q.was)); if(a) q.draw(a); }
     }
   }
 
@@ -458,22 +466,25 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
     const f=px/q; g.drawImage(c.pic,x-c.cx*f,y-c.cy*f,c.w*f,c.h*f); return !!o; }
   /* how wide a line of text is. Measured once at one size: names grow and shrink with every step of a zoom. */
   size(g,t,ls,o){ const k=(o.w||600)+(o.f||'')+'|'+t; let w=this.wide.get(k); if(w===undefined){ if(this.wide.size>8000) this.wide.clear(); const was=[g.font,g.letterSpacing]; g.font=`${o.w||600} 100px ${FONTS[o.f||'street']}`; g.letterSpacing='0px'; w=g.measureText(t).width/100; [g.font,g.letterSpacing]=was; this.wide.set(k,w); } return w*o.px+(ls||0)*t.length; }
-  /* a name that follows its street */
-  along(g,it,k,v,X,Y,s,free){
+  /* Where names stand along a line, as parts of its length: the middle, then the quarters, then the eighths. Coming closer only
+     adds places between the ones there are, so no name ever slides. Signs stand a third of the way between names. */
+  marks(L,least,sign){ const out=[]; for(let j=0,n=1;j<14;j++,n*=2){ if(j&&L/n/(sign?1:2)<least) break; for(let i=0;i<n;i++) if(sign) for(const e of [1,2]){ if(!j&&e===2&&L/3<least/2||j&&(3*i+e)%2===0) continue; out.push([(i+e/3)/n,j]); } else out.push([(i+.5)/n,j]); } return out; }
+  /* names and signs that follow a line, added to list for labels() to place */
+  along(g,it,k,v,X,Y,s,list,rank){
     const sign=(k==='highway'||k==='avenue')&&signOf(it); let only=false;
-    if(sign){ const r=box(it), size=clamp(15+s*9,17,24)*(it.lsz||1); only=sign.only; if((r[2]-r[0]+r[3]-r[1])*s>size*1.6){ const P=path(it), L=pathLen(P)*s, w=signWide(sign,size), n=Math.max(1,Math.floor(L/(only?430:560))), list=[]; for(let i=0;i<n;i++) list.push(only?(i+.5)/n:(i+(n>1?0:.22))/n); if(!only&&n===1&&L>260) list.push(.78);
-        for(const f of list){ if(!f&&!only) continue; const q=pointAt(P,f*L/s), x=X(q.x), y=Y(q.y); if(x<-30||y<-30||x>v.W+30||y>v.H+30||!free(x,y,w,size)) continue; drawSign(g,sign,x,y,size); } } if(only||!it.n) return; }
+    if(sign){ const r=box(it), size=clamp(15+s*9,17,24)*(it.lsz||1); only=sign.only; if((r[2]-r[0]+r[3]-r[1])*s>size*1.6){ const P=path(it), L=pathLen(P)*s, w=signWide(sign,size), all=this.marks(L,only?300:480,!only);
+        for(const [f,j] of all){ const q=pointAt(P,f*L/s), x=X(q.x), y=Y(q.y); if(x<-30||y<-30||x>v.W+30||y>v.H+30) continue; list.push({key:'r'+f.toFixed(5)+it.id,rank:rank+j,at:[x,y,w,size],draw:a=>{ g.globalAlpha=a; drawSign(g,sign,x,y,size); g.globalAlpha=1; }}); } } if(only||!it.n) return; }
     const rough=box(it); if((rough[2]-rough[0]+rough[3]-rough[1])*1.5*s<it.n.length*4) return; let P=path(it).map(q=>[X(q[0]),Y(q[1])]); const px=(k==='river'?16:k==='highway'?14:k==='avenue'?14:13)*(it.lsz||1); const L=pathLen(P);
     g.font=`${k==='river'?400:500} ${px}px ${FONTS[it.f||(k==='river'?'serif':'street')]}`; g.textAlign='center'; g.textBaseline='middle'; g.letterSpacing='0px';
     const txt=it.n, wk=k+'|'+px+'|'+(it.f||'')+'|'+txt; let wt=this.wide.get(wk); if(!wt){ { const of='c|'+g.font+'|'; wt=[...txt].map(c=>{ let w=this.wide.get(of+c); if(w===undefined) this.wide.set(of+c,w=g.measureText(c).width); return w+.7; }); } wt.T=wt.reduce((a,b)=>a+b,0); this.wide.set(wk,wt); } const wd=wt, T=wt.T; if(L<T+14) return;
     const acc=[0]; for(let i=1;i<P.length;i++) acc.push(acc[i-1]+dist(P[i-1],P[i]));
     const at=t=>{ let lo=0,hi=acc.length-2; while(lo<hi){ const q=(lo+hi+1)>>1; acc[q]<=t?lo=q:hi=q-1; } const l=acc[lo+1]-acc[lo]||1,f=(t-acc[lo])/l,a=P[lo],b=P[lo+1]; return [lerp(a[0],b[0],f),lerp(a[1],b[1],f),Math.atan2(b[1]-a[1],b[0]-a[0])]; };
-    const step=Math.max(520,T*3), n=Math.max(1,Math.floor(L/step)); g.strokeStyle=INK.halo; g.lineWidth=3.4; g.fillStyle=k==='river'||k==='ferry'?'#8fa9ad':k==='highway'?'#f0ecd9':k==='metro'?(it.c||INK.text):INK.text;
-    for(let i=0;i<n;i++){ const mid=(i+.5)*L/n, c=at(mid); if(c[0]<-T||c[0]>v.W+T||c[1]<-T||c[1]>v.H+T) continue;
-      const a0=at(mid-T/2), a1=at(mid+T/2-.01), flip=a1[0]<a0[0]; let t=mid-T/2, bend=Math.abs(((a1[2]-a0[2]+Math.PI*3)%(Math.PI*2))-Math.PI); if(bend>1.2) continue;
-      const bw=Math.max(px,Math.abs(a1[0]-a0[0])), bh=Math.max(px,Math.abs(a1[1]-a0[1])); if(!free(c[0],c[1],bw,bh)) continue;
-      const mx=(a0[0]+a1[0])/2-c[0], my=(a0[1]+a1[1])/2-c[1]; if(bend<.04&&mx*mx+my*my<2){ g.save(); g.translate(c[0],c[1]); g.rotate(Math.atan2(a1[1]-a0[1],a1[0]-a0[0])+(flip?Math.PI:0)); g.letterSpacing='0.7px'; this.halo(g,txt,.35,.5,px,{ls:.7})||g.fillText(txt,.35,.5); g.restore(); g.letterSpacing='0px'; continue; }
+    const ink=k==='river'||k==='ferry'?'#8fa9ad':k==='highway'?'#f0ecd9':k==='metro'?(it.c||INK.text):INK.text, font=g.font;
+    for(const [f,j] of this.marks(L,Math.max(360,T*2.2))){ const mid=f*L, c=at(mid); if(c[0]<-T||c[0]>v.W+T||c[1]<-T||c[1]>v.H+T) continue;
+      const a0=at(mid-T/2), a1=at(mid+T/2-.01), turn=Math.max(T/2,60*s), b0=at(Math.max(0,mid-turn)), b1=at(Math.min(L,mid+turn)-.01), flip=b1[0]<b0[0]; /* which way up: by a stretch of the street itself, so a name doesn't turn over on the way in */ let t=mid-T/2, bend=Math.abs(((a1[2]-a0[2]+Math.PI*3)%(Math.PI*2))-Math.PI); if(bend>1.2) continue;
+      const bw=Math.max(px,Math.abs(a1[0]-a0[0])), bh=Math.max(px,Math.abs(a1[1]-a0[1])); list.push({key:'l'+f.toFixed(5)+it.id,rank:rank+j+20,at:[c[0],c[1],bw,bh],draw:al=>{ g.font=font; g.textAlign='center'; g.textBaseline='middle'; g.strokeStyle=INK.halo; g.lineWidth=3.4; g.fillStyle=ink; g.globalAlpha=al;
+      const mx=(a0[0]+a1[0])/2-c[0], my=(a0[1]+a1[1])/2-c[1]; if(bend<.04&&mx*mx+my*my<2){ g.save(); g.translate(c[0],c[1]); g.rotate(Math.atan2(a1[1]-a0[1],a1[0]-a0[0])+(flip?Math.PI:0)); g.letterSpacing='0.7px'; this.halo(g,txt,.35,.5,px,{ls:.7})||g.fillText(txt,.35,.5); g.restore(); g.letterSpacing='0px'; g.globalAlpha=1; return; }
       const ch=flip?[...txt].reverse():[...txt], ww=flip?[...wd].reverse():wd, pos=ch.map((q,j)=>{ const r=at(t+ww[j]/2); t+=ww[j]; return [q,r[0],r[1],r[2]+(flip?Math.PI:0)]; });
-      for(const pass of [0,1]) for(const [q,x,y,a] of pos){ const cs=Math.cos(a),sn=Math.sin(a); g.save(); g.transform(cs,sn,-sn,cs,x,y); if(pass) g.fillText(q,0,.5); else if(q===' '){ g.beginPath(); g.moveTo(-px*.15,0); g.lineTo(px*.15,0); g.lineWidth=px*.8; g.stroke(); g.lineWidth=3.4; } else this.halo(g,q,0,.5,px,0); g.restore(); }
+      for(const pass of [0,1]) for(const [q,x,y,a] of pos){ const cs=Math.cos(a),sn=Math.sin(a); g.save(); g.transform(cs,sn,-sn,cs,x,y); if(pass) g.fillText(q,0,.5); else if(q===' '){ g.beginPath(); g.moveTo(-px*.15,0); g.lineTo(px*.15,0); g.lineWidth=px*.8; g.stroke(); g.lineWidth=3.4; } else this.halo(g,q,0,.5,px,0); g.restore(); } g.globalAlpha=1; }});
     } }
 }

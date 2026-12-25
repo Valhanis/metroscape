@@ -98,7 +98,7 @@ class GlassRenderer extends Renderer {
     const st=this.stackOf(v,a<1?K.from.L:K.shown||G); if(!st.full&&!(a<1&&ready)) this.rough(m,v,W,H); for(const L of st.list.reverse()) this.lay2(L,v,dpr,W,H,1); if(a<1){ this.lay2(G,v,dpr,W,H,a); this.busy=true; }
     this.missing=!fresh||!ready; this.waiting=this.missing&&a>=1; this.trim2(v);
     g.setTransform(dpr,0,0,dpr,0,0); const top=[...up,...this.after].map(id=>m.items.get(id)).filter(Boolean); if(top.length){ g.save(); this.base(g,m,{...v,only:top,cached:1}); g.restore(); }
-    this.quick=moved&&!v.frozen; this.names(g,m,v); if(this.quick) this.later=this.later||110; this.quick=false; }
+    this.quick=(moved||this.fading)&&!v.frozen; this.names(g,m,v); if(this.quick) this.later=this.later||110; this.quick=false; if(this.fading) this.busy=true; }
   names2(g,m,v,dpr){ g.setTransform(dpr,0,0,dpr,0,0); this.names(g,m,v); }
   scene(m,v){ return {ground:m.ground,filter:m.filter||null,sketch:m.sketch||null,v:{show:{...v.show},player:!!v.player,board:!!v.board,trip:v.trip||null}}; }
   tell(q,img,to){ if(img===undefined&&!q.scene){ for(const p of to) p.w.postMessage(q); return; } if(!img||!img.naturalWidth){ for(const p of to) p.w.postMessage({...q,img:null}); return; }
