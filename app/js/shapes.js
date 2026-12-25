@@ -678,7 +678,9 @@ function unionStation(T){ const {w,d}=T, a=w/108, b=d/188, FC=14, stone='#a3977a
 }
 const to_=(p,k)=>{ const c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.length],[0,0]); return p.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k]); };
 /* a small picture of a shape, for the picker */
-function formPicture(key,cv,w,h){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const k=liftOf(t)*1.500; for(const m of solidsOf(it)) for(const q of m) if(!q.art) for(const [P,z] of [[q.b,()=>q.z0],[q.t,i=>Array.isArray(q.z1)?q.z1[i]:q.z1]]) P.forEach((p,i)=>{ const y=p[1]-z(i)*k; x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,y);y1=Math.max(y1,y); });
+function formPicture(key,cv,w,h){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); standPicture(g,it,w,h); }
+/* one shaped building, as big as fits */
+function standPicture(g,it,w,h){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const k=liftOf(it.h||20)*1.5; for(const m of solidsOf(it)) for(const q of m) if(!q.art) for(const [P,z] of [[q.b,()=>q.z0],[q.t,i=>Array.isArray(q.z1)?q.z1[i]:q.z1]]) P.forEach((p,i)=>{ const y=p[1]-z(i)*k; x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,y);y1=Math.max(y1,y); });
   const s=Math.min((w-8)/(x1-x0),(h-8)/(y1-y0)); drawForm(g,it,{s,up:1.5,X:x=>(x-(x0+x1)/2)*s+w/2,Y:y=>(y-(y0+y1)/2)*s+h/2}); }
 
 /* ---- police ----

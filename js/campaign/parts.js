@@ -1,8 +1,8 @@
 /* Pieces the modules share. */
-import { el, deleter, toast, problem } from '../ui.js?v=20261225085120';
-import { face } from './portrait.js?v=20261225085120';
-import { mark } from '../paper.js?v=20261225085120';
-import { cleanTitle, same } from './pages.js?v=20261225085120';
+import { el, deleter, toast, problem } from '../ui.js?v=20261225093422';
+import { face } from './portrait.js?v=20261225093422';
+import { mark } from '../paper.js?v=20261225093422';
+import { cleanTitle, same, nameOf } from './pages.js?v=20261225093422';
 
 /* The big name at the top of a page. Changing it brings every link along. */
 export function titleBox(ctx, id) {
@@ -37,6 +37,6 @@ export function excerpt(text, q) {
 /* The pages that mention this. */
 export function mentions(ctx, names, but) {
   const L = ctx.pages.linking(names, but).filter(p => ctx.has(ctx.HOME[p.kind]));
-  return L.length > 0 && el('div', { class: 'ties' }, el('h4', {}, 'Mentioned On'), ...L.sort((a, b) => a.title.localeCompare(b.title)).map(p => el('button', { type: 'button', class: 'chip', onclick: () => ctx.open({ sort: p.kind, id: p.id }) }, p.title, p.kind !== 'entry' && el('small', {}, ctx.WHAT[p.kind]))));
+  return L.length > 0 && el('div', { class: 'ties' }, el('h4', {}, 'Mentioned On'), ...L.sort((a, b) => a.title.localeCompare(b.title)).map(p => el('button', { type: 'button', class: 'chip', onclick: () => ctx.open({ sort: p.kind, id: p.id }) }, p.title || nameOf(p), p.kind !== 'entry' && el('small', {}, ctx.WHAT[p.kind]))));
 }
 export const openRow = (label, sub, on, run, extra) => el('button', { type: 'button', class: 'item', 'aria-pressed': String(!!on), onclick: run }, extra, el('span', {}, label, sub && el('small', {}, sub)));

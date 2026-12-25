@@ -83,8 +83,9 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['kind', 'title', 'folder', 'body', 'map', 'no', 'date', 'city', 'log', 'recap', 'status', 'next', 'due', 'end',
-          'cat', 'f', 'pic', 'thumb', 'rel', 'ranks', 'kin', 'web', 'off', 'today', 'at', 'changed'])
-        && request.resource.data.kind in ['entry', 'session', 'plot', 'event', 'settings']
+          'cat', 'f', 'pic', 'thumb', 'rel', 'ranks', 'kin', 'web', 'off', 'today', 'at', 'changed',
+          'sb', 'shape', 'scenes', 'plots', 'steps', 'pin', 'clues', 'plot', 'found', 'stub'])
+        && request.resource.data.kind in ['entry', 'session', 'plot', 'event', 'foe', 'idea', 'clue', 'settings']
         && text(request.resource.data, 'title', 200) && text(request.resource.data, 'folder', 300)
         && image(request.resource.data, 'thumb', 20000)
         && text(request.resource.data, 'body', 200000) && text(request.resource.data, 'log', 200000)

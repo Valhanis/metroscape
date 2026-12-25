@@ -1165,5 +1165,11 @@ for(const f of ["600 20px 'Josefin Sans'","500 14px 'Barlow Condensed'","600 14p
 const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot) hot.snapshot(()=>({tool,draft:draft&&{k:draft.k,p:draft.p}}));
 addEventListener('pagehide',()=>store.save()); addEventListener('error',e=>console.error(e.message));
 M.sheets=freshSheets(); setTool('select'); buttons(); size(); filterBar(); viewer?openViewer():store.start();
-window.__app={edit,link,make,setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
+/* A picture of one place, for the campaign manager. A building stands by itself; anything else is shown where it is on the map. */
+function placePicture(id,w=640,hh=520){ const it=M.items.get(id); if(!it) return null; const cv=h('canvas'), q=cv.getContext('2d'), solid=it.k==='building'; cv.width=w; cv.height=hh;
+  if(solid&&FORMS[it.bf]) standPicture(q,it,w,hh);
+  else { const pen=new Renderer(true), b=box(it), up=solid?Math.min(it.h||20,400)*.24:0, wide=Math.max(b[2]-b[0],solid?12:160), tall=Math.max(b[3]-b[1]+up,solid?12:130), v={W:w,H:hh,x:(b[0]+b[2])/2,y:(b[1]+b[3]-up)/2,s:clamp(Math.min(w/wide,hh/tall)*(solid?.8:.92),.006,solid?14:3),show:{...show,events:false,sketch:false},player:false,export:true};
+    if(solid) pen.draw(q,M,{...v,only:[it]}); else { pen.prep(M,v,pen.worldOf(v,v,0),4000); pen.draw(q,M,v); } }
+  return cv; }
+window.__app={edit,link,make,snap:placePicture,setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
 }

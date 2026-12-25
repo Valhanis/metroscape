@@ -1,17 +1,26 @@
 /* Every page of the campaign. One collection holds them all, so any page can link to any other.
    Only the admin can read it (see firestore.rules).
-     kind    entry (in the almanac), session, plot or event
+     kind    entry (in the almanac), session, plot, event, foe (a generic stat block), idea (a loose note) or clue (see clues.js). The last two have no title
+     stub    1 on something captured in a hurry, until it's filled in
      cat     an entry's category                 folder  like "Crime/Old cases"
      map     the id of its place, person or faction on the map
      f       the template's fields               web     where faces were dragged to on its relationship map
      rel     ties kept here, not on the map: [{ t: key, r: words, gm: 1 if secret }]
-     ranks, kin   a faction's ladder and its family tree (see tree.js) */
-import { toast, problem } from '../ui.js?v=20261225085120';
-import { linksIn } from './markdown.js?v=20261225085120';
+     ranks, kin   a faction's ladder and its family tree (see tree.js)
+     sb      a stat block (see stats.js)          shape   set when its picture is drawn from the map (see portrait.js)
+     scenes, plots   a session's plan (see sessions.js)      steps   what a plot does next (see plots.js) */
+import { toast, problem } from '../ui.js?v=20261225093422';
+import { linksIn } from './markdown.js?v=20261225093422';
 
 export const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 export const TEXTS = ['body', 'log', 'recap'], LONGEST = 200000;
-const wordsOf = p => [...TEXTS.map(f => p[f]), ...Object.values(p.f || {})];
+/* fields that hold text further in */
+const DEEP = ['f', 'sb', 'scenes', 'steps'];
+const IDS = new Set(['id', 'who', 'plot', 'ses', 'day']), deep = (v, fn) => typeof v === 'string' ? fn(v) : Array.isArray(v) ? v.map(q => deep(q, fn)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, IDS.has(k) ? q : deep(q, fn)])) : v;
+/* every piece of text on a page */
+export const wordsOf = p => { const out = [...TEXTS.map(f => p[f]), p.next]; for (const f of DEEP) deep(p[f], t => { out.push(t); return t; }); return out.filter(Boolean); };
+/* what to call a page with no title: its first words */
+export const nameOf = p => (p.body || '').split('\n').map(l => l.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1').replace(/^[\s#>*+-]*(\[[ xX]\])?\s*/, '').replace(/[*_`=]/g, '').trim()).find(Boolean)?.slice(0, 60) || 'Empty Note';
 /* The same characters Obsidian refuses in a note's name, so every page can become a file. */
 export const cleanTitle = t => t.replace(/[\\/:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').slice(0, 150);
 const draftKey = (id, f) => 'campaign-draft:' + id + ':' + f;
@@ -41,7 +50,7 @@ export function makePages(me) {
       return t;
     },
     async add(d) {
-      const r = fb.doc(col), now = Date.now(), p = { kind: 'entry', cat: 'lore', folder: '', body: '', ...d, title: pages.free(d.title), at: now, changed: now };
+      const r = fb.doc(col), now = Date.now(), p = { kind: 'entry', cat: 'lore', folder: '', body: '', ...d, title: d.kind === 'idea' || d.kind === 'clue' ? '' : pages.free(d.title), at: now, changed: now };
       byId.set(r.id, { id: r.id, ...p });
       await fb.setDoc(r, p);
       return r.id;
@@ -58,6 +67,18 @@ export function makePages(me) {
       byId.set(id, { id, ...next }); // the database's own word on it arrives a moment later
       if (kept) toast('This page was also changed somewhere else. Both versions were kept.');
     },
+    /* Changes part of a page from what it holds right now, so two quick changes to the same list can't undo each other. fn(page) returns the patch. */
+    async change(id, fn) {
+      const next = await fb.runTransaction(db, async tx => {
+        const s = await tx.get(ref(id)), now = s.data();
+        if (!now) throw new Error('that page is gone');
+        const next = { ...now, ...fn(now), changed: Date.now() };
+        tx.set(ref(id), next);
+        return next;
+      });
+      byId.set(id, { id, ...next });
+      for (const f of heard) f();
+    },
     /* A new title, with every link to the old one brought along. */
     async rename(id, title) {
       const p = byId.get(id), next = pages.free(title, id), old = p.title;
@@ -67,8 +88,7 @@ export function makePages(me) {
       for (const q of byId.values()) {
         const d = {};
         for (const f of TEXTS) if (linksIn(q[f]).some(l => same(l, old))) d[f] = q[f].replace(re, () => '[[' + next);
-        const f = { ...q.f };
-        for (const k in f) if (linksIn(f[k]).some(l => same(l, old))) { f[k] = f[k].replace(re, () => '[[' + next); d.f = f; }
+        for (const f of DEEP) if (q[f]) { let hit = false; const v = deep(q[f], t => linksIn(t).some(l => same(l, old)) ? (hit = true, t.replace(re, () => '[[' + next)) : t); if (hit) d[f] = v; }
         if (q.id !== id && Object.keys(d).length) { n++; b.update(ref(q.id), { ...d, changed: Date.now() }); }
         if (q.id === id) b.update(ref(id), { ...d, title: next, changed: Date.now() });
       }
@@ -80,7 +100,7 @@ export function makePages(me) {
       const gone = clean(byId.get(id));
       await fb.deleteDoc(ref(id));
       for (const f of TEXTS) drafts.set(id, f, null);
-      toast('“' + gone.title + '” deleted.', 'Undo', () => fb.setDoc(ref(id), gone).catch(problem));
+      toast(gone.title ? '“' + gone.title + '” deleted.' : gone.kind === 'clue' ? 'Clue deleted.' : 'Note deleted.', 'Undo', () => fb.setDoc(ref(id), gone).catch(problem));
     },
     /* Many at once, for bringing in a vault. */
     async addMany(list) {

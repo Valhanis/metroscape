@@ -1,7 +1,7 @@
 /* Portraits. The full picture is kept where only the admin can open it. A tiny one stays on the page itself for lists and
    relationship maps. */
-import { el, problem } from '../ui.js?v=20261225085120';
-import { shrink } from '../pictures.js?v=20261225085120';
+import { el, button, problem } from '../ui.js?v=20261225093422';
+import { shrink } from '../pictures.js?v=20261225093422';
 
 const seen = new Map();
 export function portrait(ctx, id) {
@@ -11,11 +11,21 @@ export function portrait(ctx, id) {
 export async function setPortrait(ctx, e, file) {
   const { me, pages, entries } = ctx, { fb, db } = me;
   const [big, small] = file ? await Promise.all([shrink(file, 700, 200000), shrink(file, 96, 12000)]) : [];
-  const id = await entries.page(e), p = pages.get(id), b = fb.writeBatch(db), next = { pic: '', thumb: '' };
+  const id = await entries.page(e), p = pages.get(id), b = fb.writeBatch(db), next = { pic: '', thumb: '', shape: '' };
   if (file) { const r = fb.doc(fb.collection(db, 'portraits')); b.set(r, { data: big }); seen.set(r.id, Promise.resolve(big)); next.pic = r.id; next.thumb = small; }
   if (p.pic) b.delete(fb.doc(db, 'portraits', p.pic));
   await b.commit();
   await pages.save(id, next);
+}
+/* A place can use its own shape from the map instead. It's drawn fresh each time, so it always matches the building;
+   shape remembers what it looked like, so the tiny copy is only saved again after a change. */
+const looks = i => JSON.stringify([i.k, i.bf, i.p, i.h, i.c, i.c2]).split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+const tiny = big => { const c = document.createElement('canvas'), k = Math.min(big.width, big.height); c.width = c.height = 96; c.getContext('2d').drawImage(big, (big.width - k) / 2, (big.height - k) / 2, k, k, 0, 0, 96, 96); let t = c.toDataURL('image/webp', .8); if (!t.startsWith('data:image/webp')) t = c.toDataURL('image/png'); return t; };
+async function useShape(ctx, e, cv = ctx.app()?.snap(e.key)) {
+  if (!cv) throw new Error('the map has no shape for this');
+  const id = await ctx.entries.page(e), old = ctx.pages.get(id)?.pic;
+  await ctx.pages.save(id, { shape: looks(e.item), thumb: tiny(cv), pic: '' });
+  if (old) await ctx.me.fb.deleteDoc(ctx.me.fb.doc(ctx.me.db, 'portraits', old));
 }
 /* The picture box on an entry: shows it, and takes a new one by click or drop. */
 export function portraitBox(ctx, e, done) {
@@ -24,8 +34,15 @@ export function portraitBox(ctx, e, done) {
   file.onchange = () => { use(file.files[0]); file.value = ''; };
   box.ondragover = ev => ev.preventDefault();
   box.ondrop = ev => { ev.preventDefault(); use([...ev.dataTransfer.files].find(f => f.type.startsWith('image/'))); };
-  if (p?.pic) { const i = el('img', { alt: 'Picture of ' + e.name, src: p.thumb || null }); portrait(ctx, p.pic).then(s => { if (s) i.src = s; }).catch(x => console.error(x)); box.append(i); }
+  const onMap = e.cat === 'place' && e.item, tools = el('div', { class: 'pictools' }), act = (t, f) => button(t, async () => { box.classList.add('busy'); try { await f(); done(); } catch (x) { problem(x); } box.classList.remove('busy'); });
+  if (onMap && !p?.shape) tools.append(act(e.item.k === 'building' ? 'Use Its Shape' : 'Use Map View', () => useShape(ctx, e)));
+  if (p?.pic || p?.shape) tools.append(act('Remove', () => setPortrait(ctx, e, null)));
+  if (onMap && p?.shape) {
+    box.classList.remove('none'); box.classList.add('drawn'); box.title = 'Use a photo instead'; if (p.thumb) box.append(el('img', { src: p.thumb, alt: '' }));
+    // Let the page appear first, because a whole district takes a moment to draw.
+    setTimeout(() => { if (!box.isConnected) return; const cv = ctx.app()?.snap(e.key); if (!cv) return; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', e.name + ' as drawn on the map'); box.replaceChildren(cv); if (looks(e.item) !== p.shape) useShape(ctx, e, cv).catch(problem); }, 30);
+  } else if (p?.pic) { const i = el('img', { alt: 'Picture of ' + e.name, src: p.thumb || null }); portrait(ctx, p.pic).then(s => { if (s) i.src = s; }).catch(x => console.error(x)); box.append(i); }
   else box.append(el('span', {}, 'Add Picture'));
-  return el('div', {}, box, file);
+  return el('div', { class: 'picbox' }, box, file, tools);
 }
 export const face = (e, cls = 'face') => e.page?.thumb ? el('img', { class: cls, src: e.page.thumb, alt: '' }) : null;

@@ -117,6 +117,12 @@ for (const r of ALL) {
   await t(r + ' adds a portrait', A, () => setDoc(doc(d, 'portraits/by-' + r), { data: PIC }));
   await t(r + ' adds a portrait that is not a picture', false, () => setDoc(doc(d, 'portraits/n-' + r), { data: 'data:text/html,x' }));
   await t(r + ' writes a full entry', A, () => setDoc(doc(d, 'campaign/e-' + r), { kind: 'entry', cat: 'person', title: 'S', map: 'x', folder: '', body: '', f: { wants: 'w' }, pic: 'p', thumb: PIC, rel: [{ t: 'x', r: 'y' }], ranks: [{ i: 'a', up: '' }], kin: [], web: { x: [1, 2] }, at: 1, changed: 1 }));
+  await t(r + ' saves a session plan', A, () => setDoc(doc(d, 'campaign/s' + r), { kind: 'session', title: 'S', scenes: [{ id: 'a', t: 'Fight', who: [{ id: 'b', n: 2 }] }], plots: ['p'] }));
+  await t(r + ' saves a stat block', A, () => setDoc(doc(d, 'campaign/f' + r), { kind: 'foe', title: 'F', sb: { v: { pl: '6' }, more: [{ k: 'a', t: 'b' }] } }));
+  await t(r + ' saves a loose note', A, () => setDoc(doc(d, 'campaign/i' + r), { kind: 'idea', title: '', body: 'b', pin: 1 }));
+  await t(r + ' saves a clue', A, () => setDoc(doc(d, 'campaign/c' + r), { kind: 'clue', title: '', body: 'b', plot: 'p', found: { ses: 's', day: '' } }));
+  await t(r + ' reads a clue', A, () => getDoc(doc(d, 'campaign/cadmin')));
+  await t(r + ' reads a stat block', A, () => getDoc(doc(d, 'campaign/fadmin')));
   await t(r + ' reads recaps', M, () => getDocs(collection(d, 'recaps')));
   await t(r + ' shares a recap', A, () => setDoc(doc(d, 'recaps/by-' + r), { title: 'T', no: 1, date: '', body: 'b', at: 1 }));
   await t(r + ' puts a secret field in a recap', false, () => setDoc(doc(d, 'recaps/z' + r), { title: 'T', body: 'b', log: 'oops' }));

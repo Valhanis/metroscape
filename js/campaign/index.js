@@ -1,20 +1,24 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225085120';
-import { mark } from '../paper.js?v=20261225085120';
-import { makePages } from './pages.js?v=20261225085120';
-import { makeEntries } from './entries.js?v=20261225085120';
-import { CATS } from './templates.js?v=20261225085120';
-import { excerpt } from './parts.js?v=20261225085120';
-import { almanac } from './almanac.js?v=20261225085120';
-import { connections } from './web.js?v=20261225085120';
-import { calendar, say } from './calendar.js?v=20261225085120';
-import { sessions } from './sessions.js?v=20261225085120';
-import { plots } from './plots.js?v=20261225085120';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225093422';
+import { mark } from '../paper.js?v=20261225093422';
+import { makePages, wordsOf, nameOf } from './pages.js?v=20261225093422';
+import { makeEntries } from './entries.js?v=20261225093422';
+import { CATS } from './templates.js?v=20261225093422';
+import { excerpt } from './parts.js?v=20261225093422';
+import { almanac, startOn } from './almanac.js?v=20261225093422';
+import { connections } from './web.js?v=20261225093422';
+import { calendar, say } from './calendar.js?v=20261225093422';
+import { sessions } from './sessions.js?v=20261225093422';
+import { plots } from './plots.js?v=20261225093422';
+import { foes } from './foes.js?v=20261225093422';
+import { clues } from './clues.js?v=20261225093422';
+import { capture } from './capture.js?v=20261225093422';
+import { ideas } from './ideas.js?v=20261225093422';
 
-const MODULES = [almanac, connections, calendar, sessions, plots], WIDE = 1000;
-const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event' };
+const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
+const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
 
 export function campaign(box, me) {
@@ -43,6 +47,7 @@ export function campaign(box, me) {
       if (!ctx.has(HOME[t.sort])) { const e = ctx.entries.get(t.id); return e?.item ? me.show(e.key) : toast('Turn on the ' + MODULES.find(m => m.id === HOME[t.sort]).name + ' module to open that.'); }
       go(HOME[t.sort], t.id, start);
     },
+    openStats(key) { startOn('stats'); ctx.open({ sort: 'entry', id: key }); },
     async zoom(id) {
       if (innerWidth < WIDE) return me.show(id);
       if (!mem.beside) { mem.beside = true; drawBar(); }
@@ -74,7 +79,7 @@ export function campaign(box, me) {
       const rank = n => { const s = n.toLowerCase(); return s === t ? 0 : s.startsWith(t) ? 1 : re.test(s) ? 2 : s.includes(t) ? 3 : 9; };
       const put = (name, o, extra) => { const r = t ? rank(name) : 1; if (r < 9 && !had.has(name.toLowerCase())) { had.add(name.toLowerCase()); out.push({ name, r: r + extra, ...o }); } };
       for (const e of ctx.entries.all()) put(e.name, { sort: 'entry', id: e.key, what: CATS[e.cat].one }, e.cat === 'place' ? .3 : 0);
-      for (const p of pages.all()) if (p.kind !== 'entry' && ctx.has(HOME[p.kind])) put(p.title, { sort: p.kind, id: p.id, what: WHAT[p.kind] }, .1);
+      for (const p of pages.all()) if (p.title && p.kind !== 'entry' && ctx.has(HOME[p.kind])) put(p.title, { sort: p.kind, id: p.id, what: WHAT[p.kind] }, .1);
       if (t) for (const w of me.world.list()) if (w.sort === 'place') put(w.label, { sort: 'spot', id: w.id, what: 'On the map' }, .5);
       return out.sort((a, b) => a.r - b.r || a.name.localeCompare(b.name));
     },
@@ -110,7 +115,7 @@ export function campaign(box, me) {
     const list = button('List', () => box.classList.remove('reading')); list.classList.add('phoneonly'); list.hidden = rail.hidden;
     const beside = button('Map Beside', async () => { mem.beside = !mem.beside; drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
     bar.replaceChildren(goBack, list, ...MODULES.filter(m => ctx.has(m.id)).map(m => { const b = button(m.name, () => go(m.id)); b.setAttribute('aria-pressed', String(live?.id === m.id)); return b; }),
-      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Find', find), beside, button('Modules', switches));
+      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Find', find), beside, button('Modules', switches));
   }
   function switches() {
     form('Modules', MODULES.map(m => [m.id, m.name + ': ' + m.about, 'check']), Object.fromEntries(MODULES.map(m => [m.id, ctx.has(m.id)])), v => pages.set({ off: MODULES.filter(m => !v[m.id]).map(m => m.id) }));
@@ -129,7 +134,7 @@ export function campaign(box, me) {
       if (q.length > 1) {
         const had = new Set(L.map(t => t.id)), look = (text, t) => { const bit = !had.has(t.id) && excerpt(text, q); if (bit) L.push({ ...t, bit }); };
         for (const e of ctx.entries.all()) look(ctx.entries.text(e), { sort: 'entry', id: e.key, name: e.name, what: CATS[e.cat].one });
-        for (const p of pages.all()) if (p.kind !== 'entry' && ctx.has(HOME[p.kind])) look([p.body, p.log, p.recap, p.next].filter(Boolean).join('\n'), { sort: p.kind, id: p.id, name: p.title, what: WHAT[p.kind] });
+        for (const p of pages.all()) if (p.kind !== 'entry' && ctx.has(HOME[p.kind])) look(wordsOf(p).join('\n'), { sort: p.kind, id: p.id, name: p.title || nameOf(p), what: WHAT[p.kind] });
       }
       L = L.slice(0, 50); draw();
     };

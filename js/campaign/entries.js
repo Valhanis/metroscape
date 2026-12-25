@@ -1,7 +1,7 @@
 /* The almanac's entries: what is on the map and what is written here, as one list.
    An entry's key is its map id if it is on the map, and its page id if it isn't. */
-import { same } from './pages.js?v=20261225085120';
-import { CATS } from './templates.js?v=20261225085120';
+import { same, wordsOf } from './pages.js?v=20261225093422';
+import { CATS } from './templates.js?v=20261225093422';
 
 const SPOTS = new Set(['building', 'pin', 'district', 'hood', 'park', 'land']);
 export const PLACE_KINDS = { district: 'Districts', hood: 'Neighborhoods', land: 'Islands and Land', building: 'Buildings', pin: 'Pins', park: 'Parks', station: 'Stations' };
@@ -28,7 +28,7 @@ export function makeEntries(ctx) {
     get: key => byKey.get(key),
     find: name => { const n = name.trim().toLowerCase(); return byName.get(n) || list.find(e => same(e.label, n)); },
     line: e => (e.cat === 'person' ? e.item ? e.item.r : e.page?.f?.['@r'] : e.page?.f?.line) || '',
-    text: e => [E.line(e), e.item?.pn, e.item?.notes, ...Object.values(e.page?.f || {}), e.page?.body].filter(Boolean).join('\n'),
+    text: e => [E.line(e), e.item?.pn, e.item?.notes, ...(e.page ? wordsOf(e.page) : [])].filter(Boolean).join('\n'),
     /* one template field, from wherever it lives */
     value: (e, k) => (k[0] === '@' && e.item ? e.item[k.slice(1)] : e.page?.f?.[k]) || '',
     /* the page behind an entry, made the first time something is written on it */
@@ -42,7 +42,7 @@ export function makeEntries(ctx) {
       if (k[0] === '@' && e.item) { if (!ctx.app()?.edit(e.key, { [k.slice(1)]: v || undefined })) throw new Error('the map refused the change'); return; }
       const id = await E.page(e), f = { ...pages.get(id)?.f, [k]: v };
       if (!v) delete f[k];
-      await pages.save(id, { f });
+      await pages.save(id, pages.get(id)?.stub ? { f, stub: 0 } : { f });
     },
     /* Everything tied to an entry: [{ e, how, gm, map: true if the map holds it }] */
     ties(key, all = true) {
