@@ -71,7 +71,7 @@ const cityItems=()=>{ const all=[...M.items.values()].filter(i=>i.k==='district'
 let past=[], future=[];
 const locked=()=>{ if(viewer) return true; if(player){ toast('Turn off Player View to make changes.'); return true; } if(demo){ toast('Start your own city, or open the sample, before drawing.'); return true; } if(!store.ready&&store.db){ toast('Still loading your city.'); return true; } return false; };
 /* a new name, colour or note moves nothing, so the buildings around can stay */
-const PLAIN=new Set(['dk','n','c','c2','notes','pn','tg','lk','sh','by','z0','z1','lx','ly','lsz','f','fo','bj','ln','ch','o','lp','ex','sg','rn','pl','pk','pc','gp','ad','pt']), INNER=new Set(['gt','pd','nl','tr','seed']), onlyLooks=(a,b)=>{ if(!a||!b||a.o!==b.o) return false; for(const k of new Set([...Object.keys(a),...Object.keys(b)])) if(!PLAIN.has(k)&&a[k]!==b[k]&&!(a.k==='park'&&INNER.has(k))) return false; return true; };
+const PLAIN=new Set(['dk','n','c','c2','notes','pn','tg','lk','sh','by','z0','z1','lx','ly','lsz','f','fo','bj','ln','ch','o','lp','ex','sg','rn','pl','pk','pc','gp','ad','pt']), INNER=new Set(['pf','gt','pd','nl','tr','seed']), onlyLooks=(a,b)=>{ if(!a||!b||a.o!==b.o) return false; for(const k of new Set([...Object.keys(a),...Object.keys(b)])) if(!PLAIN.has(k)&&a[k]!==b[k]&&!(a.k==='park'&&INNER.has(k))) return false; return true; };
 let rev=0;
 function apply(list){ rev++; const boxes=[], spots=new Set(list.filter(([id,v])=>clearedOnly(M.items.get(id),v)).map(q=>q[0])); for(const [id,v] of list){ const was=M.items.get(id); v?M.items.set(id,v):M.items.delete(id); if(!R.held.has(id)&&!onlyLooks(was,v)) for(const q of clearedOnly(was,v)||[was,v]) if(q&&(['terrain','district','building'].includes(KINDS[q.k].group)||isRoad(q.k)||q.k==='rail')) boxes.push(box(q)); else if(q&&!spots.has(id)&&(q.k==='station'||q.k==='metro'&&isTrain(q))) for(const z of q.k==='station'?[q]:M.items.values()) if(z.k==='station'&&!z.un&&(z===q||boxHit(box(z),box(q),REACH)&&along(path(q),...z.p[0]).d<=REACH)){ const [x,y]=z.p[0]; boxes.push([x-60,y-60,x+60,y+60]); } if(!v) sel.delete(id); if(drive&&[was,v].some(q=>q&&isRoad(q.k))) drive=null; }
   /* a soft edge follows what lies across it, so the areas beside a changed one are done again along that side */
@@ -551,10 +551,14 @@ function itemPanel(it){ const K=KINDS[it.k], id=it.id, out=[], cur=()=>M.items.g
 /* ---------- what lies inside a park ---------- */
 const ownsPlace=it=>[...M.items.values()].some(b=>b.k==='building'&&!b.un&&!(FORMS[b.bf]||{}).flat&&inItem(...centroid(path(b)),it));
 function parkSection(it){ const id=it.id, own=ownsPlace(it), auto=guessPark(it,own), T=PARK_TYPES[parkType(it,own)], K=T===PARK_TYPES.open;
-  return [fPick('gt','Park Type',[['','Automatic: '+PARK_TYPES[auto].label.toLowerCase()],...Object.entries(PARK_TYPES).map(([k,t])=>[k,t.label])],it.gt||'',v=>{ edit(id,{gt:v||undefined}); panel(); }),
+  return [fPick('gt','Park Type',[['','Automatic: '+PARK_TYPES[auto].label.toLowerCase()],...Object.entries(PARK_TYPES).map(([k,t])=>[k,t.label])],it.gt||'',v=>{ edit(id,{gt:v||undefined,pf:undefined}); panel(); }),
     fRange(it,'tr','Trees',0,100,5,T.tr,v=>v?v+'%':'None'),
-    ...(K?[]:[h('div',{class:'pair'},fPick('pd','Pond',[['','Automatic'],['1','Yes'],['0','No']],it.pd===undefined?'':String(it.pd),v=>{ edit(id,{pd:v===''?undefined:+v}); }),fPick('nl','Lamps',[['','Lit'],['1','None']],it.nl?'1':'',v=>{ edit(id,{nl:v?1:undefined}); })),
-    h('div',{class:'row'},h('button',{class:'line',id:'newpaths',onclick(){ edit(id,{seed:((M.items.get(id)||it).seed||0)+1}); }},'Try Another Layout'))])]; }
+    ...(K?[]:[h('div',{class:'pair'},fPick('pd','Ponds',[['','Automatic'],['0','None'],...(T===PARK_TYPES.square?[1]:[1,2,3,4,5]).map(n=>[String(n),String(n)])],it.pd===undefined?'':String(it.pd),v=>{ edit(id,{pd:v===''?undefined:+v}); }),fPick('nl','Lamps',[['','Lit'],['1','None']],it.nl?'1':'',v=>{ edit(id,{nl:v?1:undefined}); })),
+    h('div',{class:'row'},h('button',{class:'line',id:'newpaths',onclick(){ edit(id,{seed:((M.items.get(id)||it).seed||0)+1}); }},'Try Another Layout'),PARK_TUNE[parkType(it,own)]&&h('button',{class:'line',id:'tunepark','aria-expanded':tuneOpen,onclick(){ tuneOpen=!tuneOpen; panel(); }},tuneOpen?'Close Fine-Tuning':'Fine-Tune the Park')),...(tuneOpen&&PARK_TUNE[parkType(it,own)]?tunePark(it):[])])]; }
+/* how many there are of each thing in a park */
+function tunePark(it){ const id=it.id, K=parkPlan(it,R.lookup(M),R.pcache); if(!K||!K.counts) return []; const put=(k,v)=>{ edit(id,{pf:{...(M.items.get(id).pf||{}),[k]:v}},'pf'+k); }, rows=PARK_TUNE[K.type][0].filter(k=>K.most[k]>0).map(k=>{ const n=K.counts[k], say=v=>v?String(v):'None', b=h('b',{style:'font-weight:500'},say(n)); return h('label',{},h('span',{},PARK_PARTS[k][0],b),h('input',{type:'range',id:'f-pf-'+k,min:0,max:K.most[k],step:1,value:n,oninput(e){ b.textContent=say(+e.target.value); put(k,+e.target.value); },onchange:()=>panel()})); });
+  return [rows.length?h('p',{},'Each slider stops at what there is room for. The rest of the park stays as it is.'):h('p',{},'There is no room here for more than what it has.'),...rows,it.pf&&h('div',{class:'row'},h('button',{class:'line',id:'untune',onclick(){ edit(id,{pf:undefined}); panel(); }},'Back to Automatic'))].filter(Boolean); }
+
 
 /* ---------- a place's own pin ---------- */
 const pinTypes=town=>Object.entries(PINS).filter(([k])=>town||k!=='town').map(([k,v])=>[k,v[0]]);
@@ -1014,7 +1018,7 @@ const END_TIP='How the street stops where it leads nowhere. Automatic picks what
 const TIPS={
   'Park Type':'What it is laid out as. Automatic goes by the name and size. Buildings and water you place inside stay put, and paths and trees go around them.',
   'Trees':'How many trees grow here.',
-  'Pond':'Automatic adds one where it suits the type and there is room. Water you draw yourself takes its place.',
+  'Ponds':'Automatic adds them where they suit the type and there is room. Water you draw yourself takes its place.',
   'Lamps':'Lamplight along the paths.',
   'Try Another Layout':'Lays the paths and everything between them out afresh. Undo brings the old layout back.',
   'Station Style':'Automatic picks the building that suits the ward, the ground and the lines that stop here.',

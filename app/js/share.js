@@ -3,7 +3,7 @@
 'use strict';
 
 /* fields that draw the map or that Player view already shows */
-const SHARED = new Set('id k n p o pr tn tf cg ye ya tk tv tl tp c c2 s w h bf ht ang ch fab pat seed sp mx tr sb ns nb rp st ex z0 z1 lx ly lsz ls f fs rot cr lane ln lp sg rn ow tm ev kph pt pn ad un v fl ft r stt no on ix at bs grow pl pk pc si sf sc sm dk cv rf rs ez wl cl sy en gt pd nl'.split(' '));
+const SHARED = new Set('id k n p o pr tn tf cg ye ya tk tv tl tp c c2 s w h bf ht ang ch fab pat seed sp mx tr sb ns nb rp st ex z0 z1 lx ly lsz ls f fs rot cr lane ln lp sg rn ow tm ev kph pt pn ad un v fl ft r stt no on ix at bs grow pl pk pc si sf sc sm dk cv rf rs ez wl cl sy en gt pd nl pf'.split(' '));
 
 /* The city as players may have it: {meta, items}. Works on copies. */
 function playerCopy(meta, all){
