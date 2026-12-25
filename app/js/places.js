@@ -8,7 +8,7 @@
 const PIN_RED='#c8372d', PIN_GREEN='#4c7a58';
 const FORM_PIN = { cinema:'stage', drivein:'stage', bowl:'sport', church:'church', cathedral:'church', stadium:'sport', ballpark:'sport', arena:'sport', opera:'stage', pavilion:'stage', green:'park',
   factory:'works', mill:'works', slip:'works', depot:'works', boiler:'works', silos:'works', shell:'works', pipes:'works', heap:'works', power:'works', stack:'works', furnace:'works', tank:'works', water:'works', powerhouse:'works', reactors:'works', reactor:'works', casks:'works', intake:'works', guard:'works', powerline:'works', cooling:'works', switchyard:'works', pylon:'works', conveyor:'works', coal:'works', clarifier:'works', basin:'works', digester:'works', gasholder:'works', opentank:'works', sphere:'works', bullets:'works', loadrack:'works', crane:'works', stacks:'works', terminal:'air', concourse:'air', atc:'air', hangar:'air', jet:'air', engine:'works', wagons:'works', roundhouse:'works', engshed:'works', sigbox:'works', gantry:'works', flood:'works', trucks:'works',
-  boxship:'dock', freighter:'dock', tug:'dock', railbarge:'dock', ferryboat:'dock', trawler:'dock', patrol:'police' };
+  boxship:'dock', freighter:'dock', tug:'dock', railbarge:'dock', ferryboat:'dock', trawler:'dock', patrol:'police', policehq:'police', precinct:'police', precinct2:'police' };
 const canHold = i => i.k==='building'||i.k==='park';
 /* what its shape, or a plain word in its name, suggests */
 const guessPin = i => isLot(i) ? 'parking' : i.k==='park' ? 'park' : /\b(precinct|police)\b/i.test(i.n||'') ? 'police' : /\bhospital\b/i.test(i.n||'') ? 'hospital' : FORM_PIN[i.bf]||'landmark';

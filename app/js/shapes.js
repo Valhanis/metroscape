@@ -17,6 +17,9 @@ const FORMS = {
   quad:   {label:'Around a courtyard', g:'Civic', size:[80,64,26], c:'#7a5a4a', c2:'#4d5a60'},
   wings:  {label:'Hospital or ministry', g:'Civic', size:[110,70,48], c:'#8b8674', c2:'#5c6361'},
   fort:   {label:'Prison in an old fort', g:'Civic', size:[190,160,30], c:'#6f6b5f', c2:'#7a4a3c'},
+  policehq:{label:'Police headquarters', g:'Civic', size:[60,50,66], c:'#7d7462', c2:'#4d5a5e'},
+  precinct:{label:'Brick station house', g:'Civic', size:[34,26,20], c:'#74463a', c2:'#3b4a52'},
+  precinct2:{label:'Postwar precinct', g:'Civic', size:[34,26,15], c:'#7c7a70', c2:'#34567a'},
   observe:{label:'Observatory', g:'Civic', size:[44,30,26], c:'#8b8674', c2:'#6f8f86'},
   obelisk:{label:'Monument', g:'Civic', size:[24,24,45], c:'#a39a80', c2:'#6d6a5c'},
   block:  {label:'Flat-roofed building', g:'Everyday', size:[50,18,20], c:'#6b4a3c', c2:'#4d5355'},
@@ -158,6 +161,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
   const art=(side,at,P,look)=>{ const w3=P.map(([a,z])=>[put([[a,-at],[at,a],[-a,at],[-at,-a]][side]),z*H]), n=[[0,-1],[1,0],[0,1],[-1,0]][side]; /* ny: how far the wall turns to the viewer */ mass.push({art:F.cw<0&&!look.open?w3.reverse():w3,b:w3.map(q=>q[0]),ny:F.u[1]*n[0]+F.v[1]*n[1],...look}); };
   group();
   if(it.make) it.make({S,R,O,group,gable,hip,dome,columns,to,w,d}); else switch(it.bf){
+    case 'policehq': case 'precinct': case 'precinct2': if(it.bf==='precinct'){ S(R(0,d*.1,w*.98,d*.8),0,.02,'#2b2d2c',undefined,{dull:1,plain:1}); mass.low=1; group(); } policeForm({S,R,O,group,hip,w,d,H,art,it}); break;
     case 'step': { const c=F.c, p0=it.p.map(q=>[(q[0]-c[0])*F.u[0]+(q[1]-c[1])*F.u[1],(q[0]-c[0])*F.v[0]+(q[1]-c[1])*F.v[1]]); [[1,0,.42],[.8,.42,.66],[.6,.66,.83],[.4,.83,.93],[.22,.93,1]].forEach(([k,a,b],i)=>S(to(p0,k),a,b,i>3?1:0)); break; }
     case 'spire': S(R(0,0,w,d),0,.16); S(R(0,0,w*.74,d*.74),.16,.6); S(R(0,0,w*.56,d*.56),.6,.74); S(R(0,0,w*.4,d*.4),.74,.81); S(R(0,0,w*.4,d*.4),.81,.89,1,R(0,0,w*.12,d*.12)); S(R(0,0,w*.09,d*.09),.89,1,1,R(0,0,.3,.3)); break;
     case 'glass': S(R(0,0,w,d),0,[.84,.84,1,1],0,R(0,0,w*.9,d*.9),{sheen:1}); break;
@@ -428,3 +432,26 @@ const to_=(p,k)=>{ const c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.lengt
 /* a small picture of a shape, for the picker */
 function formPicture(key,cv,w,h){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const k=liftOf(t)*1.500; for(const m of solidsOf(it)) for(const q of m) if(!q.art) for(const [P,z] of [[q.b,()=>q.z0],[q.t,i=>Array.isArray(q.z1)?q.z1[i]:q.z1]]) P.forEach((p,i)=>{ const y=p[1]-z(i)*k; x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,y);y1=Math.max(y1,y); });
   const s=Math.min((w-8)/(x1-x0),(h-8)/(y1-y0)); drawForm(g,it,{s,up:1.5,X:x=>(x-(x0+x1)/2)*s+w/2,Y:y=>(y-(y0+y1)/2)*s+h/2}); }
+
+/* ---- police ----
+   The headquarters: a stepped stone fortress with a searchlight on its roof. The station houses keep green lamps by the
+   door and patrol cars in the yard: one of brick with a corner tower, one long and low from after the war. Left dark, the cars are gone. */
+function policeForm({S,R,O,group,hip,w,d,H,art,it}){ const x={dull:1,plain:1}, p1={plain:1}, both=[-1,1], dead=!!it.dk, lit=dead?'#17181a':2, gold=dead?'#1b1e1f':'#d9c07a';
+  const car=(X,Y,turn)=>{ if(dead) return; const Q=(u,v,a,b)=>turn?R(X+v,Y+u,b,a):R(X+u,Y+v,a,b); group(); S(Q(0,0,4.8,2),0,1/H,'#15191b',undefined,x); S(Q(-.1,0,2.4,1.8),1/H,1.6/H,'#d8d4c6',undefined,x); S(Q(-.1,-.5,.7,.7),1.6/H,1.9/H,'#d9402f',undefined,x); S(Q(-.1,.5,.7,.7),1.6/H,1.9/H,'#3f7fe0',undefined,x); };
+  const mast=(X,Y,z0,z1,a=1.6)=>{ S(R(X,Y,a,a),z0,z1,'#8f9490',R(X,Y,.4,.4),{lattice:1}); S(O(X,Y,1.2,undefined,6),z1,z1+.02,dead?'#4a3a36':'#ff5a45',undefined,x); };
+  const lamps=(X,Y,z)=>{ for(const i of both){ S(R(X+i*2.2,Y,.35,.35),0,z,'#2b3230',undefined,x); S(O(X+i*2.2,Y,1.3,undefined,8),z,z+.09,dead?'#2f3b36':'#58c98a',undefined,x); } };
+  switch(it.bf){
+    case 'policehq': { const strips=(a,b,z0,z1,n,c)=>{ for(const [side,at,L] of [[0,b/2,a],[1,a/2,b],[2,b/2,a],[3,a/2,b]]) for(let i=0;i<n;i++){ const u=(i-(n-1)/2)*L/(n+.6); art(side,at,[[u-L*.035,z0],[u+L*.035,z0],[u+L*.035,z1],[u-L*.035,z1]],{c}); } };
+      S(R(0,0,w,d),0,.26,0,R(0,0,w*.97,d*.97),p1); strips(w*.985,d*.985,.06,.2,7,gold); S(R(0,0,w*.985,d*.985),.26,.28,1,undefined,x);
+      for(const i of both) for(const j of both) S(R(i*w*.41,j*d*.41,w*.15,d*.15),.28,.4,0,R(i*w*.41,j*d*.41,w*.12,d*.12),p1);
+      S(R(0,0,w*.7,d*.72),.28,.56,0,undefined,p1); strips(w*.7,d*.72,.31,.52,6,'#23282a'); S(R(0,0,w*.71,d*.73),.56,.575,1,undefined,x);
+      S(R(0,0,w*.48,d*.52),.575,.86,0,undefined,p1); strips(w*.48,d*.52,.6,.83,4,gold); for(const i of both) for(const j of both) S(R(i*w*.22,j*d*.24,w*.07,d*.07),.575,.9,0,undefined,p1);
+      S(R(0,0,w*.4,d*.44),.86,.93,1,undefined,p1); S(R(0,0,w*.33,d*.36),.93,.95,0,undefined,x); S(O(0,0,5.4),.95,.965,'#2b3032',undefined,x); S(O(0,0,3.8),.965,1,'#3c4447',undefined,x); if(!dead){ S(O(0,0,3.6),1,1.005,'#fff1c4',undefined,x);
+      S(O(0,0,3.4),1.005,1.75,2,O(w*.1,-d*.1,17),{dull:1,plain:1,open:1,glass:.13}); S(O(0,0,2),1.005,1.75,2,O(w*.1,-d*.1,8),{dull:1,plain:1,open:1,glass:.12}); } break; }
+    case 'precinct': { const bx=w*.1; S(R(bx,-d*.16,w*.8,d*.64),0,.05,'#8b8370',undefined,x); S(R(bx,-d*.16,w*.78,d*.62),.05,.52,0); S(R(bx,-d*.16,w*.81,d*.65),.52,.55,'#8b8370',undefined,x); hip(bx,-d*.16,w*.8,d*.64,.55,.74,1,.55); for(const i of both) S(R(bx+i*w*.2,-d*.02,1.4,1.4),.55,.84,0,undefined,x);
+      group(); S(R(bx+w*.2,d*.32,w*.4,d*.34),0,.26,0,undefined,p1); S(R(bx+w*.2,d*.32,w*.4,d*.34),.26,.28,'#8b8370',undefined,x); for(const i of [-1,0,1]) art(2,d*.49,[[-(bx+w*.2+i*w*.12)-1.7,0],[-(bx+w*.2+i*w*.12)+1.7,0],[-(bx+w*.2+i*w*.12)+1.7,.17],[-(bx+w*.2+i*w*.12)-1.7,.17]],{c:'#2c4a60'});
+      group(); const X=-w*.36,Y=-d*.32,r=w*.24; S(O(X,Y,r,undefined,8),0,.8,0,undefined,p1); S(O(X,Y,r*1.1,undefined,8),.8,.83,'#8b8370',undefined,x); S(O(X,Y,r*.96,undefined,8),.83,.93,lit,undefined,x); S(O(X,Y,r*1.16,undefined,8),.93,1.3,1,O(X,Y,.3,undefined,8),p1); S(R(X,Y,.3,.3),1.3,1.5,'#b9b4a4',undefined,x);
+      group(); lamps(0,-d*.5-.6,.22); group(); lamps(-w*.36,d*.0+2,.22); car(-w*.3,d*.2,1); car(-w*.18,d*.2,1); car(-w*.42,d*.2,1); break; }
+    case 'precinct2': { S(R(0,-d*.2,w,d*.52),0,.62,0,undefined,p1); for(const [z,c] of [[.12,'#26343c'],[.36,gold]]) S(R(0,-d*.2,w*1.004,d*.53),z,z+.12,c,undefined,x); S(R(0,-d*.2,w*1.02,d*.545),.54,.66,1,undefined,x); S(R(0,-d*.2,w*.96,d*.48),.66,.662,'#4a4c49',undefined,x); S(R(w*.3,-d*.2,w*.2,d*.26),.662,.86,0,undefined,p1); mast(w*.3,-d*.2,.86,2.1,1.8); S(O(w*.1,-d*.2,3,undefined,10),.72,.8,'#b9b4a4',O(w*.1,-d*.24,4,undefined,10),x);
+      group(); S(R(0,d*.28,w,d*.42),0,.02,'#24282a',undefined,x); S(R(w*.36,d*.28,w*.28,d*.42),.02,.3,0,undefined,p1); S(R(w*.36,d*.28,w*.29,d*.43),.3,.33,1,undefined,x); for(let i=0;i<4;i++) car(-w*.42+i*w*.15,d*.3,1); group(); lamps(-w*.44,d*.5+.4,.26); break; }
+  } }
