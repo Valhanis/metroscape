@@ -35,14 +35,42 @@ service cloud.firestore {
       allow delete: if isAdmin() && email != myEmail();
     }
 
+    function image(d, key, most) {
+      return text(d, key, most) && (d.get(key, '') == '' || d[key].matches('data:image/(png|jpeg|webp);base64,.*'));
+    }
+
+    // Newspapers, stations and the like. Players see only the ones marked as shown.
+    match /sources/{id} {
+      allow read: if isStaff() || (isMember() && resource.data.shown == true);
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['name', 'look', 'color', 'motto', 'price', 'logo', 'shown', 'at'])
+        && request.resource.data.shown is bool
+        && text(request.resource.data, 'name', 80) && text(request.resource.data, 'look', 20)
+        && text(request.resource.data, 'color', 20) && text(request.resource.data, 'motto', 120)
+        && text(request.resource.data, 'price', 80) && image(request.resource.data, 'logo', 200000);
+      allow delete: if isStaff();
+    }
+
+    // Shrunken photos. They can be opened one at a time by id but never listed, so a
+    // player can't come across the picture for a draft.
+    match /pictures/{id} {
+      allow get: if isMember();
+      allow create: if isMember() && request.resource.data.keys().hasOnly(['data', 'by'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.data != '' && image(request.resource.data, 'data', 400000);
+      allow delete: if isStaff() || (isMember() && resource.data.by == request.auth.uid);
+    }
+
     // Drafts are staff only until released.
     match /articles/{id} {
       allow read: if isStaff() || (isMember() && resource.data.released == true);
       allow create, update: if isStaff()
-        && request.resource.data.keys().hasOnly(['paper', 'headline', 'byline', 'date', 'body', 'released', 'changed'])
+        && request.resource.data.keys().hasOnly(['paper', 'headline', 'byline', 'date', 'body', 'released', 'changed', 'source', 'pic', 'caption', 'at'])
         && request.resource.data.released is bool
         && text(request.resource.data, 'headline', 300)
-        && text(request.resource.data, 'body', 100000);
+        && text(request.resource.data, 'body', 100000)
+        && text(request.resource.data, 'source', 100) && text(request.resource.data, 'pic', 100)
+        && text(request.resource.data, 'caption', 300);
       allow delete: if isStaff();
       // GM notes are a separate record because rules can't hide part of one.
       match /gm/{note} {
@@ -53,14 +81,17 @@ service cloud.firestore {
     match /board/{id} {
       function card(d) {
         return d.kind == 'card'
-          && d.keys().hasOnly(['kind', 'title', 'text', 'color', 'x', 'y', 'by', 'who'])
+          && d.keys().hasOnly(['kind', 'title', 'text', 'color', 'x', 'y', 'by', 'who', 'pic', 'art', 'links'])
+          && text(d, 'pic', 100) && text(d, 'art', 100)
+          && d.get('links', []) is list && d.get('links', []).size() <= 12
           && text(d, 'title', 200) && text(d, 'text', 4000) && text(d, 'color', 20)
           && d.x is number && d.y is number
           && d.x >= 0 && d.x <= 10000 && d.y >= 0 && d.y <= 10000;
       }
       function string_(d) {
         return d.kind == 'string'
-          && d.keys().hasOnly(['kind', 'a', 'b', 'by', 'who'])
+          && d.keys().hasOnly(['kind', 'a', 'b', 'c', 'by', 'who'])
+          && text(d, 'c', 20)
           && d.a is string && d.b is string && d.a != d.b
           && d.a.size() <= 100 && d.b.size() <= 100;
       }

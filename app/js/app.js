@@ -1163,5 +1163,5 @@ for(const f of ["600 20px 'Josefin Sans'","500 14px 'Barlow Condensed'","600 14p
 const hot=window.claude&&window.claude.hot; if(hot&&hot.snapshot) hot.snapshot(()=>({tool,draft:draft&&{k:draft.k,p:draft.p}}));
 addEventListener('pagehide',()=>store.save()); addEventListener('error',e=>console.error(e.message));
 M.sheets=freshSheets(); setTool('select'); buttons(); size(); filterBar(); viewer?openViewer():store.start();
-window.__app={setTool,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
+window.__app={setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
 }

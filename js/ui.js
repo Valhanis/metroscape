@@ -31,16 +31,19 @@ export function problem(e) {
   const c = e?.code || '';
   toast(c.includes('permission-denied') ? "Your role doesn't allow that."
     : c.includes('resource-exhausted') ? "Today's free limit is used up. It resets overnight."
+    : c.includes('not-a-picture') ? "That file isn't a picture this browser can read."
     : c.includes('popup-blocked') ? 'Your browser blocked the sign-in window. Allow pop-ups for this site and try again.'
     : c.includes('unauthorized-domain') ? "This site's address isn't on Firebase's list of authorized domains."
     : "That didn't work. Check your connection and try again.");
 }
 
-// fields: [key, label, kind, options]. save(values) may return a promise; the form stays open if it fails.
+// fields: [key, label, kind, options]. A kind can also be a function that makes its own control: value => ({ node, get }).
+// save(values) may return a promise; the form stays open if it fails.
 export function form(title, fields, values, save, extra) {
   const dlg = $('#dlg'), inputs = {};
   const rows = fields.map(([k, label, kind = 'text', opts]) => {
     const v = values[k] ?? '';
+    if (typeof kind === 'function') { const c = kind(v); inputs[k] = c; return el('div', { class: 'field' }, el('span', {}, label), c.node); }
     let i;
     if (kind === 'long') i = el('textarea', { rows: opts || 6, value: v });
     else if (kind === 'pick') { i = el('select', {}, ...opts.map(([o, t]) => el('option', { value: o }, t))); i.value = v || opts[0][0]; }
@@ -55,7 +58,7 @@ export function form(title, fields, values, save, extra) {
   f.onsubmit = async ev => {
     ev.preventDefault();
     const out = {};
-    for (const [k, , kind] of fields) out[k] = kind === 'check' ? inputs[k].checked : inputs[k].value.trim();
+    for (const [k, , kind] of fields) out[k] = typeof kind === 'function' ? inputs[k].get() : kind === 'check' ? inputs[k].checked : inputs[k].value.trim();
     ok.disabled = true;
     try { if (await save(out) !== false) dlg.close(); } catch (e) { problem(e); }
     ok.disabled = false;
@@ -72,4 +75,19 @@ export function deleter(label, run) {
     try { await run(); } catch (e) { problem(e); }
   }, 'line danger');
   return b;
+}
+
+// A picture field: choose, preview, remove. get() gives what is there now.
+export function pictureField(shrink, note) {
+  return start => {
+    let now = start || '';
+    const show = el('div', { class: 'preview' }), pick = el('input', { type: 'file', accept: 'image/*', 'aria-label': note });
+    const draw = () => {
+      show.replaceChildren(...(now ? [typeof now === 'string' ? el('img', { src: now, alt: '' }) : now.node, button('Remove', () => { now = ''; pick.value = ''; draw(); })] : []));
+      show.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    pick.onchange = async () => { if (pick.files[0]) try { now = await shrink(pick.files[0]); draw(); } catch (e) { problem(e); pick.value = ''; } };
+    draw();
+    return { node: el('div', {}, show, pick), get: () => now };
+  };
 }

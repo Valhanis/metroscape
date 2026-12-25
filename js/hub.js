@@ -1,9 +1,11 @@
-import * as fb from '../vendor/firebase.js?v=20261225072648';
-import { config, local } from './config.js?v=20261225072648';
-import { $, el, button, problem } from './ui.js?v=20261225072648';
-import { articles } from './articles.js?v=20261225072648';
-import { board } from './board.js?v=20261225072648';
-import { people } from './people.js?v=20261225072648';
+import * as fb from '../vendor/firebase.js?v=20261225075447';
+import { config, local } from './config.js?v=20261225075447';
+import { $, el, button, toast, problem } from './ui.js?v=20261225075447';
+import { articles } from './articles.js?v=20261225075447';
+import { board } from './board.js?v=20261225075447';
+import { people } from './people.js?v=20261225075447';
+import { makeDesk } from './desk.js?v=20261225075447';
+import { makeWorld } from './world.js?v=20261225075447';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
@@ -14,7 +16,7 @@ if (local) {
   window.hubTest = { fb, auth, db };
 }
 
-let stopMe = null, stopTab = null, shown = null, tabs = [], frame = null;
+let stopMe = null, stopTab = null, shown = null, tabs = [], frame = null, me = null;
 const nav = $('#tabs'), view = $('#view'), here = () => location.hash.slice(1);
 
 function message(...lines) {
@@ -22,20 +24,36 @@ function message(...lines) {
 }
 
 /* The map stays open behind the other tabs, so coming back to it is instant and nothing half-typed is lost. */
+function loadMap(page) {
+  if (frame?.dataset.page === page) return;
+  frame?.remove();
+  frame = el('iframe', { title: 'City map', src: page + version, 'data-page': page, allow: 'clipboard-write' });
+  $('#mapbox').append(frame);
+}
 function openMap(page) {
-  if (frame?.dataset.page !== page) {
-    frame?.remove();
-    frame = el('iframe', { title: 'City map', src: page + version, 'data-page': page, allow: 'clipboard-write' });
-    $('#mapbox').append(frame);
-  }
+  loadMap(page);
   $('#mapbox').hidden = false;
+  $('#mapbox').classList.remove('behind');
   view.hidden = true;
   frame.focus();
+}
+/* The running map, once it has a city. Links need its names, so it can load out of sight behind another tab. */
+async function mapApp(page) {
+  if (!frame) { $('#mapbox').classList.add('behind'); $('#mapbox').hidden = false; }
+  loadMap(page);
+  const f = frame;
+  for (let i = 0; i < 300 && frame === f; i++) {
+    const a = f.contentWindow?.__app;
+    if (a?.store.ready && a.M.items.size) break;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  if ($('#mapbox').classList.contains('behind')) { $('#mapbox').classList.remove('behind'); $('#mapbox').hidden = true; }
+  return frame === f ? f.contentWindow?.__app : null;
 }
 function closeTab() {
   stopTab?.(); stopTab = null;
   if ($('#dlg').open) $('#dlg').close();
-  $('#mapbox').hidden = true;
+  if (!$('#mapbox').classList.contains('behind')) $('#mapbox').hidden = true;
   view.hidden = false;
 }
 function open(name) {
@@ -68,7 +86,7 @@ signIn.onclick = async () => {
 $('#signout').onclick = () => fb.signOut(auth).catch(problem);
 
 fb.onAuthStateChanged(auth, user => {
-  stopMe?.(); stopMe = null; shown = null;
+  stopMe?.(); stopMe = null; shown = null; me?.desk.stop(); me = null;
   $('#signout').hidden = !user;
   signIn.hidden = !!user;
   $('#whoami').textContent = user ? user.email : '';
@@ -78,7 +96,7 @@ fb.onAuthStateChanged(auth, user => {
     if (snap.metadata.hasPendingWrites) return; // Only trust a role the server has confirmed.
     const d = snap.data(), role = d && ROLES[d.role] ? d.role : '', key = role + '|' + (d?.name || '');
     if (key === shown) return;
-    shown = key;
+    shown = key; me?.desk.stop(); me = null;
     if (!role) {
       $('#whoami').textContent = user.email;
       return setTabs([PUBLIC, ['Campaign', box => {
@@ -87,7 +105,18 @@ fb.onAuthStateChanged(auth, user => {
       }]]);
     }
     $('#whoami').textContent = (d.name || user.email) + ', ' + ROLES[role];
-    const staff = role !== 'player', me = { fb, db, uid: user.uid, email, name: d.name || '', role, staff, admin: role === 'admin', ROLES };
+    const staff = role !== 'player', page = staff ? 'app/edit.html' : PUBLIC[1];
+    me = { fb, db, uid: user.uid, email, name: d.name || '', role, staff, admin: role === 'admin', ROLES };
+    me.desk = makeDesk(me);
+    me.world = makeWorld(staff, () => mapApp(page));
+    me.go = tab => { location.hash = tab; };
+    me.show = async id => {
+      me.go('map');
+      const a = await mapApp(page);
+      await new Promise(r => setTimeout(r, 120)); // let it take its full size again first
+      const i = a?.M.items.get(id);
+      if (i) a.goTo(i); else toast("That isn't on this map any more.");
+    };
     setTabs([staff ? ['Map', 'app/edit.html'] : PUBLIC, ['Newsstand', articles, me], ['Corkboard', board, me], ...(staff ? [['People', people, me]] : [])]);
   }, e => { closeTab(); shown = null; nav.hidden = true; message("Couldn't check your role. Reload the page to try again."); problem(e); });
 });

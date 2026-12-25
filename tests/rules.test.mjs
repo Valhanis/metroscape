@@ -11,6 +11,8 @@ const env = await initializeTestEnvironment({
 await env.clearFirestore();
 const art = (o = {}) => ({ paper: 'P', headline: 'H', byline: '', date: '', body: 'B', released: true, changed: 1, ...o });
 const card = (by, who, o = {}) => ({ kind: 'card', title: 'T', text: 't', color: 'paper', x: 10, y: 20, by, who, ...o });
+const PIC = 'data:image/webp;base64,AAAA';
+const source = (o = {}) => ({ name: 'N', look: 'tabloid', color: '#112233', motto: '', price: '', logo: '', shown: true, at: 1, ...o });
 await env.withSecurityRulesDisabled(async c => {
   const d = c.firestore();
   await setDoc(doc(d, 'members/admin@x.test'), { role: 'admin' });
@@ -24,6 +26,10 @@ await env.withSecurityRulesDisabled(async c => {
   for (const p of ['g0', 't0', 'g1', 't1']) await setDoc(doc(d, 'maps/c/parts/' + p), { j: '{}' });
   await setDoc(doc(d, 'public/map'), { v: 'a', n: 1 });
   await setDoc(doc(d, 'board/seed'), card('admin', ''));
+  await setDoc(doc(d, 'sources/open'), source());
+  await setDoc(doc(d, 'sources/secret'), source({ shown: false }));
+  await setDoc(doc(d, 'pictures/seed'), { data: PIC, by: 'admin' });
+  await setDoc(doc(d, 'board/tie'), { kind: 'string', a: 'seed', b: 'x', by: 'admin', who: '' });
 });
 const as = (uid, email, more = {}) => env.authenticatedContext(uid, { email, email_verified: true, ...more }).firestore();
 const db = {
@@ -75,6 +81,26 @@ for (const r of ALL) {
   await t(r + ' changes who made a card', false, () => updateDoc(doc(d, 'board/seed'), { by: 'zz' }));
   await t(r + ' ties string', M, () => setDoc(doc(d, 'board/s' + r), { kind: 'string', a: 'seed', b: 'c' + r, by: r, who: own }));
   await t(r + ' removes string', M, () => deleteDoc(doc(d, 'board/s' + r)));
+  await t(r + ' recolors string', M, () => updateDoc(doc(d, 'board/tie'), { c: 'blue' }));
+  await t(r + ' adds linked photo card', M, () => setDoc(doc(d, 'board/p' + r), card(r, own, { pic: 'seed', links: ['a', 'b'] })));
+  await t(r + ' pins a clipping', M, () => setDoc(doc(d, 'board/a' + r), card(r, own, { art: 'out' })));
+  await t(r + ' adds too many links', false, () => setDoc(doc(d, 'board/q' + r), card(r, own, { links: Array(13).fill('a') })));
+  await t(r + ' reads shown source', M, () => getDoc(doc(d, 'sources/open')));
+  await t(r + ' reads hidden source', S, () => getDoc(doc(d, 'sources/secret')));
+  await t(r + ' lists every source', S, () => getDocs(collection(d, 'sources')));
+  await t(r + ' lists shown sources', M, () => getDocs(query(collection(d, 'sources'), where('shown', '==', true))));
+  await t(r + ' writes source', S, () => setDoc(doc(d, 'sources/by-' + r), source({ logo: PIC })));
+  await t(r + ' gives a source a web address for a logo', false, () => setDoc(doc(d, 'sources/w-' + r), source({ logo: 'https://x.test/a.png' })));
+  await t(r + ' deletes source', S, () => deleteDoc(doc(d, 'sources/by-' + r)));
+  await t(r + ' writes article with picture', S, () => setDoc(doc(d, 'articles/pic-' + r), art({ source: 'open', pic: 'seed', caption: 'c', at: 1 })));
+  await t(r + ' opens picture', M, () => getDoc(doc(d, 'pictures/seed')));
+  await t(r + ' lists pictures', false, () => getDocs(collection(d, 'pictures')));
+  await t(r + ' adds picture', M, () => setDoc(doc(d, 'pictures/' + r), { data: PIC, by: r }));
+  await t(r + ' adds picture as someone else', false, () => setDoc(doc(d, 'pictures/f' + r), { data: PIC, by: 'other' }));
+  await t(r + ' adds something that is not a picture', false, () => setDoc(doc(d, 'pictures/n' + r), { data: 'data:text/html,x', by: r }));
+  await t(r + ' adds a huge picture', false, () => setDoc(doc(d, 'pictures/h' + r), { data: PIC + 'A'.repeat(400000), by: r }));
+  await t(r + ' replaces a picture', false, () => setDoc(doc(d, 'pictures/seed'), { data: PIC, by: r }));
+  await t(r + ' deletes own picture', M, () => deleteDoc(doc(d, 'pictures/' + r)));
   await t(r + ' lists members', S, () => getDocs(collection(d, 'members')));
   await t(r + ' reads another member', S, () => getDoc(doc(d, 'members/admin@x.test')));
   await t(r + ' adds member', A, () => setDoc(doc(d, 'members/new-' + r + '@x.test'), { role: 'player', name: 'N' }));
@@ -83,6 +109,9 @@ for (const r of ALL) {
 }
 await t('player reads own entry', true, () => getDoc(doc(db.play, 'members/play@x.test')));
 await t('stranger checks own entry', true, () => getDoc(doc(db.stranger, 'members/stranger@x.test')));
+await t('player adds a full-size picture', true, () => setDoc(doc(db.play, 'pictures/full'), { data: PIC + 'A'.repeat(379000), by: 'play' }));
+await t('player deletes a picture they did not add', false, () => deleteDoc(doc(db.play, 'pictures/seed')));
+await t('assistant deletes any picture', true, () => deleteDoc(doc(db.asst, 'pictures/full')));
 await t('player promotes self', false, () => setDoc(doc(db.play, 'members/play@x.test'), { role: 'admin', name: 'Play' }));
 await t('assistant promotes self', false, () => setDoc(doc(db.asst, 'members/asst@x.test'), { role: 'admin', name: 'Asst' }));
 await t('stranger adds self', false, () => setDoc(doc(db.stranger, 'members/stranger@x.test'), { role: 'player', name: 'S' }));
