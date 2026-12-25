@@ -120,6 +120,33 @@ const FORMS = {
   stalled:{label:'Abandoned construction', size:[46, 42, 70], c:'#7a7466', c2:'#7a4a36'},
   projects:{label:'Public housing towers', size:[96, 78, 42], c:'#6a4a3e', c2:'#4a4f4f'},
   exchange:{label:'Grand stock exchange', size:[76, 76, 150], c:'#9c927a', c2:'#5a7a70'},
+  bigtop:{label:'Big top', size:[62,48,24], c:'#a8443a', c2:'#3f6f96'},
+  sideshow:{label:'Sideshow tent', size:[30,16,9], c:'#8a4a3a', c2:'#d2a03e'},
+  circuswagons:{label:'Circus wagons', size:[36,28,5], c:'#a8443a', c2:'#8a6f50'},
+  menagerie:{label:'Elephant tent', size:[44,28,9], c:'#3f6f96', c2:'#a8443a'},
+  circushall:{label:'Circus hall', size:[48,50,26], c:'#8a5444', c2:'#4b6a60'},
+  fairgate:{label:'Fairground gate', size:[40,8,15], c:'#3f8a86', c2:'#a8443a', fine:1},
+  midway:{label:'Row of carnival games', size:[52,24,7], c:'#a8443a', c2:'#d2a03e'},
+  helter:{label:'Spiral slide tower', size:[13,13,20], c:'#a8443a', c2:'#3f6f96', fine:1},
+  swings:{label:'Swing carousel', size:[20,20,15], c:'#3f8a86', c2:'#a8443a', fine:1},
+  teacups:{label:'Teacup ride', size:[22,22,5], c:'#b8667c', c2:'#3f6f96', fine:1},
+  fortune:{label:"Fortune teller's caravan", size:[9,11,7], c:'#76588f', c2:'#3f6b5a', fine:1},
+  clownhouse:{label:'Clown funhouse', size:[34,26,20], c:'#a8443a', c2:'#3f6f96'},
+  ferris:{label:'Ferris wheel', size:[38,14,42], c:'#c4bda8', c2:'#a8443a'},
+  coaster:{label:'Wooden roller coaster', size:[112,54,34], c:'#8a4a3a', c2:'#b9b4a4'},
+  loopcoaster:{label:'Looping roller coaster', size:[100,48,42], c:'#a8443a', c2:'#c9c2ae'},
+  carousel:{label:'Carousel', size:[20,20,11], c:'#a8443a', c2:'#d2a03e', fine:1},
+  droptower:{label:'Drop tower', size:[14,14,64], c:'#a8443a', c2:'#3f6f96', fine:1},
+  flume:{label:'Log flume', size:[70,38,20], c:'#6d665a', c2:'#8a6f50'},
+  ghosttrain:{label:'Ghost train', size:[36,26,17], c:'#4a4458', c2:'#3f5a50'},
+  bumpers:{label:'Bumper cars', size:[30,20,8], c:'#3f6f96', c2:'#a8443a'},
+  swingship:{label:'Swinging pirate ship', size:[24,12,18], c:'#7a5236', c2:'#3f8a86', fine:1},
+  fairycastle:{label:'Fairy-tale castle', size:[54,40,46], c:'#a59f94', c2:'#4f6f96'},
+  planks:{label:'Boardwalk', size:[120,16,1.6], c:'#7a654a', c2:'#a59c86', flat:1},
+  boardarcade:{label:'Boardwalk arcade', size:[34,26,15], c:'#7a5a4a', c2:'#3f8a86'},
+  snackrow:{label:'Row of snack stands', size:[34,9,7], c:'#a8443a', c2:'#d6cba8', fine:1},
+  pierhall:{label:'Pier ballroom', size:[46,46,28], c:'#b5ac94', c2:'#4b7a68'},
+  minigolf:{label:'Mini golf', size:[38,28,9], c:'#a8443a', c2:'#3f6f96'},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -430,6 +457,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'elemcity': case 'midcity': case 'highcity': case 'elemsub': case 'midsub': case 'highsub': case 'library': case 'museum': case 'postoffice': case 'bank': case 'market': case 'fishmarket': civicForm(boxed()); break;
     case 'seacathedral': case 'quaychurch': case 'whitechurch': case 'brickchurch': case 'fieldchurch': case 'modchurch': case 'bigchurch': case 'onionchurch': case 'synagogue': case 'mosque': case 'storechapel': faithForm(boxed()); break;
     case 'deadtheater': case 'oldsubway': case 'tankhideout': case 'secretlab': case 'cliffhouse': case 'bosscompound': case 'herohangar': case 'funhouse': case 'searchlight': case 'smugglers': case 'chemworks': case 'gargoyle': noirForm(boxed()); break;
+    case 'bigtop': case 'sideshow': case 'circuswagons': case 'menagerie': case 'circushall': case 'fairgate': case 'midway': case 'helter': case 'swings': case 'teacups': case 'fortune': case 'clownhouse': case 'ferris': case 'coaster': case 'loopcoaster': case 'carousel': case 'droptower': case 'flume': case 'ghosttrain': case 'bumpers': case 'swingship': case 'fairycastle': case 'planks': case 'boardarcade': case 'snackrow': case 'pierhall': case 'minigolf': fairForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
@@ -447,7 +475,7 @@ function inOrder(L,F,soft){ const after=(a,b)=>{ const [p,q]=[a.box,b.box]; for(
 
 /* Landmarks are drawn taller than the blocks around them, the lowest ones most. */
 const liftOf=h=>(h<=60?h*.55:33+(h-60)*.24)/Math.max(h,1);
-const _rgb={}, rgbOf=c=>_rgb[c]||(_rgb[c]=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):[100,95,88]);
+const _rgb={}, rgbOf=c=>_rgb[c]||(_rgb[c]=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):/^rgb\(/.test(c)?c.match(/\d+/g).map(Number):[100,95,88]);
 /* o: {X, Y, s, up: 0 to 1, c, c2} */
 function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(o.up??1)*s, main=rgbOf(o.c||it.c||F.c||INK.placeRoof), trim=rgbOf(o.c2||it.c2||F.c2||'#54504a'), sd=hashStr(it.id||'x');
   const fill=(c,b)=>`rgb(${c.map((v,i)=>Math.round(clamp([10,12,13][i]+(v-10)*b,0,255))).join()})`;
