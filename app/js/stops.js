@@ -83,7 +83,7 @@ function drawStop(g,A,o,low){ const {s}=o, k=.5*(o.up??1)*s, a=clamp((s-.38)/.16
   const strip=(D,off,u0=0,u1=1)=>{ const n=D.P.length-1, l=[stopAt(D,u0,off)]; for(let i=1;i<n;i++) if(i/n>u0+.001&&i/n<u1-.001) l.push(stopAt(D,i/n,off)); l.push(stopAt(D,u1,off)); return l; }, band=(D,a,b,u0,u1)=>[...strip(D,a,u0,u1),...strip(D,b,u0,u1).reverse()];
   const tone=(c,b)=>{ const q=rgbOf(c); return `rgb(${q.map((v,i)=>Math.round(clamp([10,12,13][i]+(v-10)*b,0,255))).join()})`; };
   for(const D of [...A.decks].reverse()){ const L=D.lo-EL_IN-EL_DEEP, H=D.hi+EL_IN+EL_DEEP, plank=PLANK[A.kind];
-    if(low){ if(D.raised){ const m=Math.min(2,s); g.save(); g.translate(5*m,9*m); g.globalAlpha=a*.42; g.fillStyle='#000'; shape(band(D,L-.6,H+.6)); g.fill(); g.restore(); g.globalAlpha=a;
+    if(low){ if(D.raised){ g.save(); g.translate(5*s,9*s); g.globalAlpha=a*.42; g.fillStyle='#000'; shape(band(D,L-.6,H+.6)); g.fill(); g.restore(); g.globalAlpha=a;
         // stairs down to the street, at the ends
         for(const e of [-1,1]) for(const u of [[.03,.16],[.84,.97]]){ const x0=e>0?H:L, x1=x0+2.7*e; g.fillStyle='#3a3f3f'; shape(band(D,x0,x1,...u)); g.fill(); g.strokeStyle='#14191a'; g.lineWidth=Math.max(.6,.25*s); g.stroke(); if(s>1.2){ g.strokeStyle='#8a8d84'; g.lineWidth=Math.max(.5,.16*s); const n=9; for(let i=1;i<n;i++){ const v=lerp(u[0],u[1],i/n); g.globalAlpha=a*(.25+.6*(u[0]<.5?i:n-i)/n); line([stopAt(D,v,x0),stopAt(D,v,x1)]); } g.globalAlpha=a; } } }
       g.fillStyle='#22282a'; shape(band(D,L,H)); g.fill(); g.strokeStyle='#0f1415'; g.lineWidth=Math.max(1,.9*s); g.stroke();
