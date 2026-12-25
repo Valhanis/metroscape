@@ -1,7 +1,7 @@
 /* Portraits. The full picture is kept where only the admin can open it. A tiny one stays on the page itself for lists and
    relationship maps. */
-import { el, button, problem } from '../ui.js?v=20261225093422';
-import { shrink } from '../pictures.js?v=20261225093422';
+import { el, button, problem } from '../ui.js?v=20261225142732';
+import { shrink } from '../pictures.js?v=20261225142732';
 
 const seen = new Map();
 export function portrait(ctx, id) {
@@ -29,20 +29,21 @@ async function useShape(ctx, e, cv = ctx.app()?.snap(e.key)) {
 }
 /* The picture box on an entry: shows it, and takes a new one by click or drop. */
 export function portraitBox(ctx, e, done) {
-  const file = el('input', { type: 'file', accept: 'image/*', hidden: true }), p = e.page, box = el('button', { type: 'button', class: 'portrait' + (p?.pic ? '' : ' none'), title: p?.pic ? 'Change the picture' : 'Add a picture', onclick: () => file.click() });
-  const use = async f => { if (!f) return; box.classList.add('busy'); try { await setPortrait(ctx, e, f); done(); } catch (x) { problem(x); } box.classList.remove('busy'); };
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true }), p = e.own, box = el('button', { type: 'button', class: 'portrait' + (p?.pic ? '' : ' none'), title: p?.pic ? 'Change the picture' : 'Add a picture', onclick: () => file.click() });
+  const change = f => e.hero ? ctx.heroes.setPicture(e.hero.id, f) : setPortrait(ctx, e, f);
+  const use = async f => { if (!f) return; box.classList.add('busy'); try { await change(f); done(); } catch (x) { problem(x); } box.classList.remove('busy'); };
   file.onchange = () => { use(file.files[0]); file.value = ''; };
   box.ondragover = ev => ev.preventDefault();
   box.ondrop = ev => { ev.preventDefault(); use([...ev.dataTransfer.files].find(f => f.type.startsWith('image/'))); };
   const onMap = e.cat === 'place' && e.item, tools = el('div', { class: 'pictools' }), act = (t, f) => button(t, async () => { box.classList.add('busy'); try { await f(); done(); } catch (x) { problem(x); } box.classList.remove('busy'); });
   if (onMap && !p?.shape) tools.append(act(e.item.k === 'building' ? 'Use Its Shape' : 'Use Map View', () => useShape(ctx, e)));
-  if (p?.pic || p?.shape) tools.append(act('Remove', () => setPortrait(ctx, e, null)));
+  if (p?.pic || p?.shape) tools.append(act('Remove', () => change(null)));
   if (onMap && p?.shape) {
     box.classList.remove('none'); box.classList.add('drawn'); box.title = 'Use a photo instead'; if (p.thumb) box.append(el('img', { src: p.thumb, alt: '' }));
     // Let the page appear first, because a whole district takes a moment to draw.
     setTimeout(() => { if (!box.isConnected) return; const cv = ctx.app()?.snap(e.key); if (!cv) return; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', e.name + ' as drawn on the map'); box.replaceChildren(cv); if (looks(e.item) !== p.shape) useShape(ctx, e, cv).catch(problem); }, 30);
-  } else if (p?.pic) { const i = el('img', { alt: 'Picture of ' + e.name, src: p.thumb || null }); portrait(ctx, p.pic).then(s => { if (s) i.src = s; }).catch(x => console.error(x)); box.append(i); }
+  } else if (p?.pic) { const i = el('img', { alt: 'Picture of ' + e.name, src: p.thumb || null }); (e.hero ? ctx.heroes.picture(p) : portrait(ctx, p.pic)).then(s => { if (s) i.src = s; }).catch(x => console.error(x)); box.append(i); }
   else box.append(el('span', {}, 'Add Picture'));
   return el('div', { class: 'picbox' }, box, file, tools);
 }
-export const face = (e, cls = 'face') => e.page?.thumb ? el('img', { class: cls, src: e.page.thumb, alt: '' }) : null;
+export const face = (e, cls = 'face') => e.own?.thumb ? el('img', { class: cls, src: e.own.thumb, alt: '' }) : null;

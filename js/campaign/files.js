@@ -1,14 +1,14 @@
 /* Notes in from Obsidian, and everything back out as plain Markdown files. */
-import { $, el, button, toast, problem } from '../ui.js?v=20261225093422';
-import { cleanTitle, LONGEST } from './pages.js?v=20261225093422';
-import { cleanFolder } from './almanac.js?v=20261225093422';
-import { frontmatter } from './markdown.js?v=20261225093422';
-import { CATS, fieldsOf, catFrom } from './templates.js?v=20261225093422';
-import { outline } from './tree.js?v=20261225093422';
-import { statText } from './stats.js?v=20261225093422';
-import { sayBorn } from './born.js?v=20261225093422';
-import { fighter } from './fights.js?v=20261225093422';
-import { saveFile } from './save.js?v=20261225093422';
+import { $, el, button, toast, problem } from '../ui.js?v=20261225142732';
+import { cleanTitle, LONGEST } from './pages.js?v=20261225142732';
+import { cleanFolder } from './almanac.js?v=20261225142732';
+import { frontmatter } from './markdown.js?v=20261225142732';
+import { CATS, fieldsOf, leftOver, catFrom } from './templates.js?v=20261225142732';
+import { outline } from './tree.js?v=20261225142732';
+import { statText } from './stats.js?v=20261225142732';
+import { sayBorn } from './born.js?v=20261225142732';
+import { fighter } from './fights.js?v=20261225142732';
+import { saveFile } from './save.js?v=20261225142732';
 
 /* What would come in: { add: [{ title, folder, body, map }], had, big, other } */
 export async function plan(ctx, files) {
@@ -62,11 +62,11 @@ export function everything(ctx) {
   const { pages, entries } = ctx, out = [], used = new Set(), part_ = (name, t) => '## ' + name + '\n' + t, link = n => '[[' + (cleanTitle(n) === n ? n : cleanTitle(n) + '|' + n) + ']]';
   const put = (folder, title, text) => { const base = folder + '/' + (cleanTitle(title) || 'Untitled').replace(/[. ]+$/, ''); let p = base; for (let n = 2; used.has(p.toLowerCase()); n++) p = base + ' ' + n; used.add(p.toLowerCase()); out.push([p + '.md', text]); };
   for (const e of entries.all()) {
-    const p = e.page, T = entries.ties(e.key), F = fieldsOf(e.cat).map(f => [f, entries.value(e, f[0])]).filter(x => x[1]);
+    const p = e.page, T = entries.ties(e.key), F = fieldsOf(e).map(f => [f, entries.value(e, f[0])]).filter(x => x[1]);
     if (!p && !e.item?.pn && !e.item?.notes && e.cat === 'place') continue; // a bare name on the map isn't worth a file
     const props = { map: e.item ? e.label : '' }, part = (name, t) => t && '## ' + name + '\n' + t;
     for (const [[, label, kind, opts], v] of F) if (kind !== 'long') props[label] = kind === 'date' ? sayBorn(v) : kind === 'pick' ? opts.find(o => o[0] === v)?.[1] : v;
-    put(CATS[e.cat].many + (p?.folder ? '/' + p.folder : ''), e.name, withProps([p?.body, part('Players See', e.item?.pn), part('Map Notes', e.item?.notes), ...F.filter(x => x[0][2] === 'long').map(([f, v]) => part(f[1], v)), part('Statblock', e.cat === 'person' && statText(p)), part('Ranks', outline(ctx, p?.ranks, link)), part('Family', outline(ctx, p?.kin, link)), part('Ties', T.map(t => '- ' + link(t.e.name) + (t.how ? ': ' + t.how : '') + (t.gm ? ' (secret)' : '')).join('\n'))].filter(Boolean).join('\n\n') + '\n', props));
+    put(CATS[e.cat].many + (p?.folder ? '/' + p.folder : ''), e.name, withProps([p?.body, part('Players See', e.item?.pn), part('Map Notes', e.item?.notes), ...F.filter(x => x[0][2] === 'long').map(([f, v]) => part(f[1], v)), ...leftOver(e).map(([f, v]) => part(f[1] + ' (GM Only)', v)), part(e.hero ? 'Character Sheet' : 'Statblock', e.cat === 'person' && statText(e.own)), part('Ranks', outline(ctx, p?.ranks, link)), part('Family', outline(ctx, p?.kin, link)), part('Ties', T.map(t => '- ' + link(t.e.name) + (t.how ? ': ' + t.how : '') + (t.gm ? ' (secret)' : '')).join('\n'))].filter(Boolean).join('\n\n') + '\n', props));
   }
   for (const p of pages.all('session')) put('Sessions', p.title, withProps([p.body, ...(p.scenes || []).map(c => '## ' + (c.done ? '✓ ' : '') + (c.t || 'Scene') + '\n' + [c.who?.map(w => '- ' + (w.n > 1 ? w.n + ' × ' : '') + (w.t ? link(fighter(ctx, w).name) : w.name)).join('\n'), c.b].filter(Boolean).join('\n\n')), p.plots?.length && part_('Plots in Play', p.plots.map(q => pages.get(q)).filter(Boolean).map(q => '- ' + link(q.title)).join('\n')), p.log && '# Log\n\n' + p.log, p.recap && '# Recap\n\n' + p.recap].filter(Boolean).join('\n\n'), { number: p.no, played: p.date, 'city date': p.city }));
   for (const p of pages.all('plot')) put('Plots', p.title, withProps([p.body, p.steps?.length && part_('Steps Along the Way', p.steps.map(q => '- [' + (q.done ? 'x' : ' ') + '] ' + q.t).join('\n'))].filter(Boolean).join('\n\n'), { stage: p.status, next: p.next, due: p.due }));

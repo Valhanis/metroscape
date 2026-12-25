@@ -1,21 +1,22 @@
 /* The almanac's entries: what is on the map and what is written here, as one list.
    An entry's key is its map id if it is on the map, and its page id if it isn't. */
-import { same, wordsOf } from './pages.js?v=20261225093422';
-import { CATS } from './templates.js?v=20261225093422';
+import { same, wordsOf } from './pages.js?v=20261225142732';
+import { CATS } from './templates.js?v=20261225142732';
+import { HERO_KEYS } from './heroes.js?v=20261225142732';
 
 const SPOTS = new Set(['building', 'pin', 'district', 'hood', 'park', 'land']);
 export const PLACE_KINDS = { district: 'Districts', hood: 'Neighborhoods', land: 'Islands and Land', building: 'Buildings', pin: 'Pins', park: 'Parks', station: 'Stations' };
 const catOf = i => i.k === 'person' || i.k === 'faction' ? i.k : 'place';
 
 export function makeEntries(ctx) {
-  const { pages, me } = ctx;
+  const { pages, heroes, me } = ctx;
   let list = [], byKey = new Map(), byName = new Map();
   const E = {
     /* call when the map or the pages have changed */
     build() {
       list = []; byKey = new Map(); byName = new Map();
       const mapped = new Map(pages.all('entry').filter(p => p.map).map(p => [p.map, p])), done = new Set();
-      const put = e => { list.push(e); byKey.set(e.key, e); if (!byName.has(e.name.toLowerCase())) byName.set(e.name.toLowerCase(), e); if (e.page) byKey.set(e.page.id, e); };
+      const put = e => { e.hero = heroes.get(e.item ? e.key : e.page?.map); e.own = e.hero || e.page; /* whichever holds its stat block and picture */ list.push(e); byKey.set(e.key, e); if (!byName.has(e.name.toLowerCase())) byName.set(e.name.toLowerCase(), e); if (e.page) byKey.set(e.page.id, e); };
       for (const w of me.world.list()) {
         const item = ctx.item(w.id), page = mapped.get(w.id);
         if (!item || !(page || w.sort !== 'place' || SPOTS.has(item.k) || item.notes || item.pn)) continue;
@@ -27,19 +28,20 @@ export function makeEntries(ctx) {
     all: cat => list.filter(e => !cat || e.cat === cat),
     get: key => byKey.get(key),
     find: name => { const n = name.trim().toLowerCase(); return byName.get(n) || list.find(e => same(e.label, n)); },
-    line: e => (e.cat === 'person' ? e.item ? e.item.r : e.page?.f?.['@r'] : e.page?.f?.line) || '',
-    text: e => [E.line(e), e.item?.pn, e.item?.notes, ...(e.page ? wordsOf(e.page) : [])].filter(Boolean).join('\n'),
+    line: e => E.value(e, e.cat === 'person' ? '@r' : 'line'),
+    text: e => [E.line(e), e.item?.pn, e.item?.notes, ...(e.page ? wordsOf(e.page) : []), ...(e.hero ? wordsOf(e.hero) : [])].filter(Boolean).join('\n'),
     /* one template field, from wherever it lives */
-    value: (e, k) => (k[0] === '@' && e.item ? e.item[k.slice(1)] : e.page?.f?.[k]) || '',
+    value: (e, k) => (k[0] === '@' && e.item ? e.item[k.slice(1)] : e.hero && HERO_KEYS.has(k) ? e.hero.f?.[k] : e.page?.f?.[k]) || '',
     /* the page behind an entry, made the first time something is written on it */
     async page(e) {
       if (e.page) return e.page.id;
       const old = pages.forMap(e.key);
       if (old) return old.id;
-      return pages.add({ title: e.label, cat: e.cat, map: e.key, f: {} });
+      return pages.add({ title: e.label, cat: e.cat, map: e.key, f: {}, folder: e.hero ? 'Player Characters' : '' });
     },
-    async put(e, k, v) {
+    async put(e, k, v, was) {
       if (k[0] === '@' && e.item) { if (!ctx.app()?.edit(e.key, { [k.slice(1)]: v || undefined })) throw new Error('the map refused the change'); return; }
+      if (e.hero && HERO_KEYS.has(k)) return heroes.put(e.hero.id, k, v, was);
       const id = await E.page(e), f = { ...pages.get(id)?.f, [k]: v };
       if (!v) delete f[k];
       await pages.save(id, pages.get(id)?.stub ? { f, stub: 0 } : { f });

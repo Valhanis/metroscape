@@ -84,7 +84,7 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasOnly(['kind', 'title', 'folder', 'body', 'map', 'no', 'date', 'city', 'log', 'recap', 'status', 'next', 'due', 'end',
           'cat', 'f', 'pic', 'thumb', 'rel', 'ranks', 'kin', 'web', 'off', 'today', 'at', 'changed',
-          'sb', 'shape', 'scenes', 'plots', 'steps', 'pin', 'clues', 'plot', 'found', 'stub'])
+          'sb', 'shape', 'scenes', 'plots', 'steps', 'pin', 'clues', 'plot', 'found', 'stub', 'hero'])
         && request.resource.data.kind in ['entry', 'session', 'plot', 'event', 'foe', 'idea', 'clue', 'settings']
         && text(request.resource.data, 'title', 200) && text(request.resource.data, 'folder', 300)
         && image(request.resource.data, 'thumb', 20000)
@@ -97,6 +97,49 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
       allow create: if isAdmin() && request.resource.data.keys().hasOnly(['data'])
         && request.resource.data.data != '' && image(request.resource.data, 'data', 400000);
+    }
+
+    // Players' characters. Only the players an admin assigned one to can open or change it, and only the admin
+    // decides who that is. Anything the GM keeps to themselves about a character is in campaign, not here.
+    function plays(id) {
+      return isMember() && exists(/databases/$(db)/documents/heroes/$(id))
+        && myEmail() in get(/databases/$(db)/documents/heroes/$(id)).data.owners;
+    }
+    match /heroes/{id} {
+      function hero(d) {
+        return d.keys().hasOnly(['owners', 'shown', 'today', 'name', 'f', 'sb', 'pic', 'thumb', 'at', 'changed'])
+          && d.owners is list && d.owners.size() <= 12 && d.shown is bool
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 150
+          && d.f is map && d.f.size() <= 60 && d.get('sb', {}) is map
+          && text(d, 'pic', 40) && text(d, 'today', 20) && image(d, 'thumb', 20000);
+      }
+      function mine() { return isMember() && myEmail() in resource.data.owners; }
+      allow read: if mine() || isAdmin();
+      allow create: if isAdmin() && hero(request.resource.data);
+      allow update: if hero(request.resource.data) && (isAdmin() || (mine()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'f', 'sb', 'pic', 'thumb', 'changed'])));
+      allow delete: if isAdmin();
+      match /pics/{pic} {
+        allow read: if isAdmin() || plays(id);
+        allow create, update: if (isAdmin() || plays(id)) && pic == 'main'
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data != '' && image(request.resource.data, 'data', 400000);
+        allow delete: if isAdmin() || plays(id);
+      }
+    }
+
+    // What the other players may see of a character. It is a separate record because rules can't hide part of one.
+    match /party/{id} {
+      function card(d) {
+        return d.keys().hasOnly(['name', 'role', 'status', 'about', 'thumb', 'shown']) && d.shown is bool
+          && text(d, 'name', 150) && text(d, 'role', 400) && text(d, 'status', 20) && text(d, 'about', 20000)
+          && image(d, 'thumb', 20000);
+      }
+      allow read: if (isMember() && resource.data.shown == true) || isAdmin() || plays(id);
+      allow create: if isAdmin() && card(request.resource.data);
+      allow update: if card(request.resource.data) && (isAdmin()
+        || (plays(id) && request.resource.data.shown == resource.data.shown));
+      allow delete: if isAdmin();
     }
 
     // The recaps players can read. Each is a separate copy with the hidden links taken out.

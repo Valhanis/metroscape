@@ -1,4 +1,5 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225093422';
+import { extras } from './config.js?v=20261225142732';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225142732';
 
 export function people(box, me) {
   const { fb, db } = me, col = fb.collection(db, 'members'), rows = el('div', { class: 'people' });
@@ -17,10 +18,17 @@ export function people(box, me) {
       await fb.setDoc(fb.doc(col, id), { name: v.name, role: v.role });
     }, p && deleter('Remove', async () => { await fb.deleteDoc(fb.doc(col, p.id)); $('#dlg').close(); }));
   }
-  return fb.onSnapshot(col, s => {
+  // Characters belong to the campaign manager, so they load only if it's on, and the list works without them.
+  let heroes = null, assign = null, gone = false, last = null;
+  if (extras.campaign && me.admin) Promise.all([import('./campaign/heroes.js' + new URL(import.meta.url).search), import('./campaign/assign.js' + new URL(import.meta.url).search)]).then(([h, a]) => { if (gone) return; assign = a; heroes = h.makeHeroes(me); heroes.listen(() => last && draw(last)); }).catch(e => console.error(e));
+  const cast = p => heroes?.ready && p.id !== me.email && el('div', { class: 'casting' }, ...heroes.all().filter(h => h.owners.includes(p.id)).map(h => button(h.name, () => window.openLore?.(h.id), 'chip')), button('Add Character', () => assign.addFor(me, heroes, [p.id, p.name || p.id])));
+  const draw = s => {
+    last = s;
     known = new Set(s.docs.map(d => d.id));
     rows.replaceChildren(...s.docs.map(d => ({ id: d.id, ...d.data() })).map(p => el('div', { class: 'person' },
       el('b', {}, p.name || p.id), el('span', { class: 'dim' }, p.id), el('span', {}, me.ROLES[p.role] || 'No role'),
-      p.id === me.email ? el('span', { class: 'dim' }, 'You') : me.admin && button('Edit', () => edit(p)))));
-  }, problem);
+      p.id === me.email ? el('span', { class: 'dim' }, 'You') : me.admin && button('Edit', () => edit(p)), cast(p))));
+  };
+  const stop = fb.onSnapshot(col, draw, problem);
+  return () => { gone = true; stop(); heroes?.stop(); };
 }

@@ -1,5 +1,5 @@
 /* A relationship map, drawn from the ties. Click someone to put them in the middle, or drag them where you want them. */
-import { el, button, problem } from '../ui.js?v=20261225093422';
+import { el, button, problem } from '../ui.js?v=20261225142732';
 
 const NS = 'http://www.w3.org/2000/svg', COLOR = { person: '#e0a96d', place: '#7fbdb7', thing: '#c9b6dd', faction: '#d5695f', lore: '#a9b7c0' };
 const s = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) if (at[k] != null) n.setAttribute(k, at[k]); n.append(...kids); return n; };
@@ -52,7 +52,7 @@ export function web(ctx, start, o = {}) {
     for (const n of g.N.values()) {
       const r = n.d === 0 ? 32 : n.d === 1 ? 22 : 13, G = s('g', { transform: `translate(${n.x} ${n.y})`, class: 'who' + (n.d ? '' : ' mid'), tabindex: 0, role: 'button', 'aria-label': n.e.name }), c = colorOf(n.e), id = 'clip' + (++spin), name = s('text', { y: r + 17 });
       name.textContent = n.e.name.length > 28 ? n.e.name.slice(0, 27).trim() + '…' : n.e.name;
-      if (n.e.page?.thumb) { const cl = s('clipPath', { id }, s('circle', { r })), im = s('image', { x: -r, y: -r, width: r * 2, height: r * 2, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${id})` }); im.setAttribute('href', n.e.page.thumb); G.append(cl, im, s('circle', { r, fill: 'none', stroke: c, 'stroke-width': 3 })); }
+      if (n.e.own?.thumb) { const cl = s('clipPath', { id }, s('circle', { r })), im = s('image', { x: -r, y: -r, width: r * 2, height: r * 2, preserveAspectRatio: 'xMidYMid slice', 'clip-path': `url(#${id})` }); im.setAttribute('href', n.e.own.thumb); G.append(cl, im, s('circle', { r, fill: 'none', stroke: c, 'stroke-width': 3 })); }
       else { const l = s('text', { class: 'letter', y: r * .35, 'font-size': r * .95 }); l.textContent = (n.e.name.match(/[\p{L}\p{N}]/u) || ['?'])[0]; G.append(n.e.cat === 'place' ? s('rect', { x: -r * .85, y: -r * .85, width: r * 1.7, height: r * 1.7, rx: 3, fill: c }) : n.e.cat === 'faction' ? s('path', { d: `M0 ${-r}L${r * .92} ${-r * .5}V${r * .5}L0 ${r}L${-r * .92} ${r * .5}V${-r * .5}Z`, fill: c }) : s('circle', { r, fill: c }), l); }
       G.append(name);
       const act = () => { if (n.d === 0) return ctx.open({ sort: 'entry', id: n.e.key }); o.pick ? o.pick(n.e.key) : recenter(n.e.key); };

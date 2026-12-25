@@ -30,7 +30,20 @@ export const CATS = {
   lore: { one: 'Lore', many: 'Lore', tabs: [
     ['profile', 'Profile', [['line', 'In a Few Words', 'line'], ['type', 'Kind of Lore', 'line', 'Event, legend, law, custom'], ['when', 'When', 'line'], ['known', 'Who Knows', 'line'], ['tale', 'What People Believe', 'long'], ['secret', 'The Truth', 'long']]]] },
 };
+/* A player's character. The player fills this in as well as the GM, so nothing here is private from them. The stat block's place is
+   taken by the character sheet, which uses the same layout (see stats.js) until there is an edition to build it for. */
+const from = (tab, ...keys) => CATS.person.tabs.find(t => t[0] === tab)[2].filter(f => !keys.length || keys.includes(f[0]));
+export const HERO = [
+  ['profile', 'Profile', [...from('profile'), ['@pn', 'What Everyone Knows', 'long', 'What the rest of the party, or anyone in the city, might know']]],
+  ['body', 'Physical', from('body')],
+  ['sheet', 'Character Sheet'],
+  ['story', 'Story', [['past', 'Backstory', 'long'], ['wants', 'Goals', 'long'], ['fears', 'Fears and Complications', 'long'], ['folk', 'People Who Matter', 'long'], ['now', 'What They’re Up To', 'long']]],
+  ['mine', 'Player Notes', [['mine', 'Player Notes', 'long', 'Session notes, plans, things to remember']]],
+];
 export const COMMON = [['ties', 'Ties'], ['notes', 'Notes'], ['players', 'Players See']];
-export const fieldsOf = cat => CATS[cat].tabs.flatMap(t => t[2] || []);
+export const tabsOf = e => e.hero ? HERO : CATS[e.cat].tabs;
+export const fieldsOf = e => tabsOf(e).flatMap(t => t[2] || []);
+/* What the GM wrote about somebody before they became a player's character, and didn't hand over. Only the GM sees it. */
+export const leftOver = e => e.hero ? CATS.person.tabs.flatMap(t => t[2] || []).filter(f => f[0][0] !== '@' && e.page?.f?.[f[0]]).map(f => [f, e.page.f[f[0]]]) : [];
 /* Where an imported note goes, judged by the folder it was in. */
 export const catFrom = folder => { const t = folder.toLowerCase(); return /\b(people|persons?|npcs?|characters?|cast|villains?|heroes)\b/.test(t) ? 'person' : /\b(places?|locations?|districts?|neighbou?rhoods?|buildings?)\b/.test(t) ? 'place' : /\b(factions?|organi[sz]ations?|groups?|gangs?|families|companies)\b/.test(t) ? 'faction' : /\b(things?|items?|objects?|artifacts?|gear|equipment|vehicles?)\b/.test(t) ? 'thing' : 'lore'; };

@@ -1,33 +1,34 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225093422';
-import { mark } from '../paper.js?v=20261225093422';
-import { makePages, wordsOf, nameOf } from './pages.js?v=20261225093422';
-import { makeEntries } from './entries.js?v=20261225093422';
-import { CATS } from './templates.js?v=20261225093422';
-import { excerpt } from './parts.js?v=20261225093422';
-import { almanac, startOn } from './almanac.js?v=20261225093422';
-import { connections } from './web.js?v=20261225093422';
-import { calendar, say } from './calendar.js?v=20261225093422';
-import { sessions } from './sessions.js?v=20261225093422';
-import { plots } from './plots.js?v=20261225093422';
-import { foes } from './foes.js?v=20261225093422';
-import { clues } from './clues.js?v=20261225093422';
-import { capture } from './capture.js?v=20261225093422';
-import { ideas } from './ideas.js?v=20261225093422';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225142732';
+import { mark } from '../paper.js?v=20261225142732';
+import { makePages, wordsOf, nameOf } from './pages.js?v=20261225142732';
+import { makeHeroes, mirror } from './heroes.js?v=20261225142732';
+import { makeEntries } from './entries.js?v=20261225142732';
+import { CATS } from './templates.js?v=20261225142732';
+import { excerpt } from './parts.js?v=20261225142732';
+import { almanac, startOn } from './almanac.js?v=20261225142732';
+import { connections } from './web.js?v=20261225142732';
+import { calendar, say } from './calendar.js?v=20261225142732';
+import { sessions } from './sessions.js?v=20261225142732';
+import { plots } from './plots.js?v=20261225142732';
+import { foes } from './foes.js?v=20261225142732';
+import { clues } from './clues.js?v=20261225142732';
+import { capture } from './capture.js?v=20261225142732';
+import { ideas } from './ideas.js?v=20261225142732';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
 const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
 
 export function campaign(box, me) {
-  const pages = makePages(me), bar = el('div', { class: 'row bar campbar' }), rail = el('div', { class: 'rail' }), page = el('div', { class: 'pagebox' });
+  const pages = makePages(me), heroes = makeHeroes(me), bar = el('div', { class: 'row bar campbar' }), rail = el('div', { class: 'rail' }), page = el('div', { class: 'pagebox' });
   let live = null, app = null, sig = null, asked = null;
   box.className = 'camp';
   box.append(bar, el('div', { class: 'campmain' }, rail, page));
 
-  const ctx = { me, pages, HOME, WHAT, go,
+  const ctx = { me, pages, heroes, HOME, WHAT, go,
     app: () => app,
     has: id => !pages.off.includes(id),
     item: id => app?.M.items.get(id),
@@ -149,7 +150,7 @@ export function campaign(box, me) {
   document.addEventListener('keydown', keys);
 
   function heard() {
-    if (!pages.ready) return;
+    if (!pages.ready || !heroes.ready) return;
     ctx.entries.build();
     // Names decide what is a link, so everything is drawn again only when one of them changed.
     const now = [pages.off, pages.today, ctx.entries.all().map(e => e.key + e.name), pages.all().map(p => p.id + p.title)].join('|'), names = now !== sig;
@@ -157,6 +158,7 @@ export function campaign(box, me) {
     if (!live || pages.off.includes(live.id)) show(mem.mod, mem.id);
     else { if (names) drawBar(); live.refresh(names); }
     answer();
+    mirror(ctx);
   }
   /* The Lore button on the map's panel. It may have to wait for the names to load. */
   me.openLore = id => { asked = id; me.world.refresh().then(heard); };
@@ -169,10 +171,11 @@ export function campaign(box, me) {
   }
   if (me.lore) { asked = me.lore; me.lore = null; }
 
-  const stop = [pages.listen(heard), me.world.listen(heard)];
+  pages.renamed.add(heroes.relink);
+  const stop = [pages.listen(heard), heroes.listen(heard), me.world.listen(heard)];
   page.append(el('p', { class: 'note' }, 'Loading.'));
   drawBar();
   me.city().then(a => { app = a; return me.world.refresh(); }).then(heard);
   if (mem.beside && innerWidth >= WIDE) me.dock(true);
-  return () => { stop.forEach(f => f()); live?.stop(); pages.stop(); document.removeEventListener('keydown', keys); me.openLore = null; me.dock(false); };
+  return () => { stop.forEach(f => f()); live?.stop(); pages.stop(); heroes.stop(); document.removeEventListener('keydown', keys); me.openLore = null; me.dock(false); };
 }

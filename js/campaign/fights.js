@@ -1,13 +1,13 @@
 /* Fights are run on the table, so all this does is put everyone's stat blocks on the screen at once.
    A fight is a scene of a session's plan with who: [{ id, t: the key of a person or generic foe, or '' for a bare name, name, n: how many }] */
-import { el, button, problem } from '../ui.js?v=20261225093422';
-import { statView, hasBlock } from './stats.js?v=20261225093422';
-import { face } from './portrait.js?v=20261225093422';
+import { el, button, problem } from '../ui.js?v=20261225142732';
+import { statView, hasBlock } from './stats.js?v=20261225142732';
+import { face } from './portrait.js?v=20261225142732';
 
 export const makeId = () => Math.random().toString(36).slice(2, 9);
 /* what a fighter points at: { name, page, e } */
 export function fighter(ctx, w) {
-  const e = w.t && ctx.entries.get(w.t), p = e ? e.page : w.t ? ctx.pages.get(w.t) : null;
+  const e = w.t && ctx.entries.get(w.t), p = e ? e.own : w.t ? ctx.pages.get(w.t) : null;
   return { name: e ? e.name : p?.title || w.name, page: p, e };
 }
 export const sizeOf = who => (who || []).reduce((n, w) => n + (w.n || 1), 0);
@@ -18,7 +18,7 @@ let lists = 0;
 export function adder(ctx, change) {
   const id = 'fighters' + ++lists, names = el('datalist', { id }), name = el('input', { list: id, placeholder: 'A foe or a person', 'aria-label': 'Who to add', maxlength: 120 }), n = el('input', { type: 'number', min: 1, max: 99, value: 1, 'aria-label': 'How many', class: 'howmany' });
   // Those with a stat block come first.
-  name.onfocus = () => { const P = ctx.entries.all('person').sort((a, b) => hasBlock(b.page) - hasBlock(a.page)); names.replaceChildren(...ctx.pages.all('foe').map(p => el('option', { value: p.title }, 'Generic')), ...P.map(e => el('option', { value: e.name }, hasBlock(e.page) ? 'Person, has a stat block' : 'Person'))); };
+  name.onfocus = () => { const P = ctx.entries.all('person').sort((a, b) => hasBlock(b.own) - hasBlock(a.own)); names.replaceChildren(...ctx.pages.all('foe').map(p => el('option', { value: p.title }, 'Generic')), ...P.map(e => el('option', { value: e.name }, hasBlock(e.own) ? 'Person, has a stat block' : 'Person'))); };
   const add = async () => {
     const t = name.value.trim(); if (!t) return name.focus();
     const r = ctx.resolve(t), key = r && (r.sort === 'foe' || (r.sort === 'entry' && r.e.cat === 'person')) ? r.id : '', k = many(n.value);

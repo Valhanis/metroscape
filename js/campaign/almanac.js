@@ -1,17 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225093422';
-import { writing, linkHelp } from './editor.js?v=20261225093422';
-import { render, tagsIn } from './markdown.js?v=20261225093422';
-import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225093422';
-import { CATS, COMMON, STATUS } from './templates.js?v=20261225093422';
-import { PLACE_KINDS } from './entries.js?v=20261225093422';
-import { portraitBox, face } from './portrait.js?v=20261225093422';
-import { web, colorOf } from './web.js?v=20261225093422';
-import { tree } from './tree.js?v=20261225093422';
-import { bringIn, takeOut } from './files.js?v=20261225093422';
-import { cleanTitle } from './pages.js?v=20261225093422';
-import { ageOf, sayBorn, dateBox } from './born.js?v=20261225093422';
-import { statView, statEdit, hasBlock, blockOf } from './stats.js?v=20261225093422';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225142732';
+import { writing } from './editor.js?v=20261225142732';
+import { render, tagsIn } from './markdown.js?v=20261225142732';
+import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225142732';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225142732';
+import { PLACE_KINDS } from './entries.js?v=20261225142732';
+import { portraitBox, face } from './portrait.js?v=20261225142732';
+import { web, colorOf } from './web.js?v=20261225142732';
+import { tree } from './tree.js?v=20261225142732';
+import { bringIn, takeOut } from './files.js?v=20261225142732';
+import { cleanTitle } from './pages.js?v=20261225142732';
+import { HERO_KEYS } from './heroes.js?v=20261225142732';
+import { ageOf } from './born.js?v=20261225142732';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261225142732';
+import { shareWith } from './assign.js?v=20261225142732';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225142732';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -20,7 +23,7 @@ const opened = new Set(), last = { cat: 'person', tab: 'profile' };
 const sorter = t => t.replace(/^[^\p{L}\p{N}]+/u, '').replace(/^the /i, '');
 
 export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places, things, factions and lore, joined to your map', make(ctx, rail, box) {
-  const { pages, entries, me } = ctx;
+  const { pages, entries, heroes, me } = ctx;
   let key = null, editing = false, live = [], waiting = null, drawn = '';
   const search = el('input', { type: 'search', placeholder: 'Search, or #tag', 'aria-label': 'Search the almanac' }), cats = el('div', { class: 'cats', role: 'group', 'aria-label': 'Category' }), list = el('div', { class: 'tree' }), fresh = button('New', () => add(last.cat), 'main');
   search.oninput = drawList;
@@ -90,7 +93,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       await pages.save(id, d);
       if (e.item && v.name !== e.item.n) await me.world.refresh();
       if (w) ctx.go('almanac', w.id);
-    }, e.page && button(e.item ? 'Clear Everything Written Here' : 'Delete', async ev => {
+    }, e.page && button(e.hero ? 'Clear My Own Notes' : e.item ? 'Clear Everything Written Here' : 'Delete', async ev => {
       const b = ev.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click Again to Confirm'; return; }
       try { await pages.remove(e.page.id); $('#dlg').close(); if (!e.item) ctx.go('almanac'); } catch (x) { problem(x); }
     }, 'line danger'));
@@ -121,74 +124,67 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
   }
   function draw(focus) {
     live.forEach(f => f()); live = [];
-    const e = now(), C = CATS[e.cat], tabs = [...C.tabs, ...COMMON.filter(t => t[0] !== 'players' || e.item)], p = e.page;
+    const e = now(), C = CATS[e.cat], tabs = [...tabsOf(e), ...COMMON.filter(t => t[0] !== 'players' || e.item).map(t => e.hero && t[0] === 'notes' ? ['notes', 'GM Notes'] : t)], p = e.page;
+    if (last.tab === 'stats' && e.hero) last.tab = 'sheet'; else if (last.tab === 'sheet' && !e.hero) last.tab = 'stats';
     if (!tabs.some(t => t[0] === last.tab)) last.tab = 'profile';
     drawn = sigOf(e);
     const tab = tabs.find(t => t[0] === last.tab), body = el('div', { class: 'tabbody' });
     const line = entries.line(e), st = entries.value(e, '@stt'), spot = e.cat === 'place' ? (e.item && e.key) : entries.ties(e.key).find(t => t.e.cat === 'place' && t.e.item)?.e.key;
     const strip = el('div', { class: 'tabs strip', role: 'group', 'aria-label': 'Parts of this entry' }, ...tabs.map(([k, t]) => { const b = button(t, async () => { await leave(); last.tab = k; draw(); }); b.setAttribute('aria-pressed', String(k === last.tab)); return b; }));
     box.replaceChildren(el('div', { class: 'leaf entry' + (['ties', 'ranks', 'kin'].includes(last.tab) ? ' broad' : '') },
-      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, () => {}), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), line && el('p', {}, ...inlineOf(line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
-        el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now()))))),
+      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, () => {}), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
+        el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now())), e.cat === 'person' && e.item && button(e.hero ? 'Players' : 'Assign to a Player', () => share(now()))), e.hero && el('p', { class: 'lent' }, whose(e.hero)))),
       strip, body));
     live.push(() => leave(true));
     if (tab[2]) fields(e, tab, body, focus);
     else if (tab[0] === 'notes') {
-      const put = () => { const w = writing(ctx, now().page.id, { name: 'Notes', empty: 'Anything that doesn’t fit the template. Only you can read this.' }); live.push(() => w.stop()); parts.notes = w; body.replaceChildren(w.node); return w; };
-      if (p) put(); else body.replaceChildren(el('p', { class: 'dim' }, 'Anything that doesn’t fit the template. Only you can read this.'), button('Write Notes', async () => { try { await entries.page(now()); drawn = ''; parts.startNotes = true; refresh(true); } catch (x) { problem(x); } }));
+      const only = e.hero ? 'Your own notes on this character. The player can’t open them, and neither can anyone else.' : 'Anything that doesn’t fit the template. Only you can read this.';
+      const put = () => { const w = writing(ctx, now().page.id, { name: 'Notes', empty: only }); live.push(() => w.stop()); parts.notes = w; body.replaceChildren(w.node); return w; };
+      if (p) put(); else body.replaceChildren(el('p', { class: 'dim' }, only), button('Write Notes', async () => { try { await entries.page(now()); drawn = ''; parts.startNotes = true; refresh(true); } catch (x) { problem(x); } }));
       if (parts.startNotes && p) { parts.startNotes = false; parts.notes.set(true); }
+      if (e.hero) body.append(...[e.item?.notes && el('div', { class: 'fromMap' }, el('h4', {}, 'GM Notes from the Map'), el('p', {}, e.item.notes)), ...leftOver(e).map(([[k, label], t]) => el('section', { class: 'part private' }, el('h3', {}, label), el('div', { class: 'prose' }, ...render(t, { link: ctx.link, tag: ctx.tag })), HERO_KEYS.has(k) && button('Move to the Shared Entry', () => hand(e, k, t)))), hasBlock({ sb: p?.sb }) && el('section', { class: 'part private' }, el('h3', {}, 'Your Stat Block from Before'), statView(ctx, p))].filter(Boolean));
       const m = mentions(ctx, [e.name, e.label], p?.id); if (m) body.append(m);
     } else if (tab[0] === 'ties') tiesTab(e, body);
     else if (tab[0] === 'players') playersTab(e, body);
-    else if (tab[0] === 'stats') statsTab(e, body);
+    else if (tab[0] === 'stats' || tab[0] === 'sheet') statsTab(e, body);
     else { const t = tree(ctx, e.key, tab[0]); parts.tree = t; body.append(t.node); }
   }
+  /* ---- players' characters ---- */
+  const whose = h => { const L = heroes.owners(h); return L.length ? 'Shared with ' + L.join(' and ') + '. Ties, GM Notes and Players See stay with you.' : 'A player character nobody plays right now. Only you can open it.'; };
+  const share = e => shareWith(me, heroes, { item: e.item, hero: e.hero, page: e.page, release: e.hero && (async () => { const id = await entries.page(e); await heroes.release(e.key, pages.get(id), d => pages.save(id, d), statText); entries.build(); draw(); }) });
+  async function hand(e, k, t) { try { await heroes.put(e.key, k, [entries.value(e, k), t].filter(Boolean).join('\n\n')); await pages.change(e.page.id, p => ({ f: Object.fromEntries(Object.entries(p.f).filter(q => q[0] !== k)) })); entries.build(); draw(); } catch (x) { problem(x); } }
   const parts = {}, age = e => ageOf(entries.value(e, 'born'), entries.value(e, 'died'), pages.today, entries.value(e, '@stt'));
-  const inlineOf = t => { const n = render(t, { link: ctx.link, tag: ctx.tag })[0]; return n?.tagName === 'P' ? [...n.childNodes] : [t]; };
-  const sigOf = e => JSON.stringify([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
+  const sigOf = e => JSON.stringify([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], e.hero && [e.hero, whose(e.hero)], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
   /* save whatever is still being typed */
   let boxes = [];
   const leave = quiet => { const all = Promise.all(boxes.map(b => b())); if (quiet) { boxes = []; } return all; };
 
   function fields(e, tab, body, focus) {
     boxes = [];
-    const F = tab[2], filled = F.filter(f => entries.value(e, f[0])), fromMap = tab[0] === 'profile' && [e.item?.notes].filter(Boolean);
-    const bar = el('div', { class: 'row inkbar' }, button(editing ? 'Done' : 'Edit', async () => { await leave(); editing = !editing; draw(editing); }, editing ? 'main' : 'line'), editing && el('span', { class: 'dim saved' }, 'Saves as you go. Type [[ to link a name.'));
+    const F = tab[2], fromMap = tab[0] === 'profile' && !e.hero && [e.item?.notes].filter(Boolean);
+    const bar = el('div', { class: 'row inkbar' }, button(editing ? 'Done' : 'Edit', async () => { await leave(); editing = !editing; draw(editing); }, editing ? 'main' : 'line'), editing && el('span', { class: 'dim saved' }, 'Saves as you go. Type [[ to link a name.' + (e.hero ? ' The player reads this too.' : '')));
     body.replaceChildren(bar);
     if (!editing) {
       if (fromMap?.length) body.append(el('div', { class: 'fromMap' }, el('h4', {}, 'GM Notes from the Map'), ...fromMap.map(t => el('p', {}, t))));
-      const facts = filled.filter(f => f[2] !== 'long' && !(f[0] === '@r' || f[0] === 'line')), long = filled.filter(f => f[2] === 'long');
-      if (facts.length) body.append(el('dl', { class: 'facts' }, ...facts.flatMap(([k, label, kind, opts]) => [el('dt', {}, label), el('dd', {}, ...(kind === 'date' ? [sayBorn(entries.value(e, k)) + (k === 'born' && age(e) ? ' (' + age(e) + ')' : '')] : kind === 'pick' ? [opts.find(o => o[0] === entries.value(e, k))?.[1] || ''] : inlineOf(entries.value(e, k))))])));
-      for (const [k, label] of long) body.append(el('section', { class: 'part' + (k === 'secret' ? ' private' : '') }, el('h3', {}, label), el('div', { class: 'prose' }, ...render(entries.value(e, k), { link: ctx.link, tag: ctx.tag }))));
-      if (!facts.length && !long.length && !fromMap?.length) body.append(el('p', { class: 'dim' }, 'Nothing here yet. Edit to fill in ' + F.filter(f => f[0] !== 'line').slice(0, 3).map(f => f[1].toLowerCase()).join(', ') + ' and more.'));
+      const all = readFields(ctx, F, k => entries.value(e, k), pages.today); body.append(...all);
+      if (!all.length && !fromMap?.length) body.append(el('p', { class: 'dim' }, 'Nothing here yet. Edit to fill in ' + F.filter(f => f[0] !== 'line').slice(0, 3).map(f => f[1].toLowerCase()).join(', ') + ' and more.'));
       return;
     }
-    for (const [k, label, kind, hint] of F) {
-      let was = entries.value(e, k), i, help = null;
-      const put = async v => { if (v === was) return; const old = was; was = v; try { queue = queue.catch(() => {}).then(() => entries.put(entries.get(e.key) || e, k, v)); await queue; } catch (x) { was = old; problem(x); } };
-      if (kind === 'date') { const d = dateBox('f-' + k, was, put, pages.today, k === 'born'); let start = true; boxes.push(() => start && !d.node.contains(document.activeElement) ? null : d.keep()); d.node.addEventListener('input', () => { start = false; }); body.append(el('div', { class: 'ask' }, el('label', { for: 'f-' + k }, label), d.node)); continue; }
-      if (kind === 'pick') { i = el('select', {}, ...hint.map(([v, t]) => el('option', { value: v }, t))); i.value = was || hint[0][0]; if (k === '@ft' && !was) i.value = 'other'; }
-      else if (kind === 'long') { i = el('textarea', { rows: 3, placeholder: hint || '', maxlength: 20000, value: was }); const grow = () => { i.style.height = 'auto'; i.style.height = Math.max(84, i.scrollHeight + 3) + 'px'; }; i.addEventListener('input', grow); requestAnimationFrame(grow); }
-      else i = el('input', { placeholder: hint || '', maxlength: 400, value: was });
-      if (kind !== 'pick') { help = linkHelp(ctx, i); i.addEventListener('input', help.look); i.addEventListener('keydown', ev => { help.key(ev); }); }
-      const keep = () => put(i.value.trim());
-      i.addEventListener('change', keep); boxes.push(keep);
-      const note = k[0] === '@' && e.item && el('small', { class: 'dim' }, 'Kept on the map, so players see it if ' + (e.cat === 'person' ? 'this person isn’t' : 'this faction isn’t') + ' hidden');
-      const id = 'f-' + k.replace('@', 'm-'); i.id = id;
-      body.append(el('div', { class: 'ask' }, el('div', { class: 'row' }, el('label', { for: id }, label), note), help?.node, i));
-    }
+    const onMap = 'Kept on the map, so players see it if ' + (e.cat === 'person' ? 'this person isn’t' : 'this faction isn’t') + ' hidden';
+    const ask = askFields(ctx, F, k => entries.value(e, k), (k, v, was) => entries.put(entries.get(e.key) || e, k, v, was), { today: pages.today, note: k => k[0] === '@' && e.item && onMap });
+    boxes.push(...ask.keeps); body.append(...ask.nodes);
     if (focus) requestAnimationFrame(() => body.querySelector('.ask input, .ask textarea')?.focus({ preventScroll: true }));
   }
-  let queue = Promise.resolve();
 
+  const blockNow = p => { const b = blockOf(p); return { v: b.v, more: b.more.map(([k, t]) => ({ k, t })) }; };
   /* The same kind of block a generic foe has, so either can be dropped into a fight. */
   function statsTab(e, body) {
     boxes = [];
-    const save = async sb => { const id = await entries.page(entries.get(e.key) || e); await pages.save(id, { sb, f: (({ stats, ...f }) => f)(pages.get(id)?.f || {}) }); }, box_ = editing && statEdit(ctx, e.page, save);
+    let was = blockNow(e.own); const save = async sb => { if (e.hero) { await heroes.sheet(e.key, sb, was); was = sb; return; } const id = await entries.page(entries.get(e.key) || e); await pages.save(id, { sb, f: (({ stats, ...f }) => f)(pages.get(id)?.f || {}) }); }, box_ = editing && statEdit(ctx, e.own, save);
     if (box_) boxes.push(box_.flush);
-    const from = [...pages.all('foe').map(p => [p.id, p.title, p]), ...entries.all('person').filter(q => q !== e && hasBlock(q.page)).map(q => [q.key, q.name, q.page])], copy = el('select', { 'aria-label': 'Start from another stat block' }, el('option', { value: '' }, 'Copy From…'), ...from.map(q => el('option', { value: q[0] }, q[1])));
+    const from = [...pages.all('foe').map(p => [p.id, p.title, p]), ...entries.all('person').filter(q => q !== e && hasBlock(q.own)).map(q => [q.key, q.name, q.own])], copy = el('select', { 'aria-label': 'Start from another stat block' }, el('option', { value: '' }, 'Copy From…'), ...from.map(q => el('option', { value: q[0] }, q[1])));
     copy.onchange = async () => { const q = from.find(q => q[0] === copy.value); if (!q) return; const b = blockOf(q[2]); try { await save({ v: b.v, more: b.more.map(([k, t]) => ({ k, t })) }); boxes = []; entries.build(); draw(); } catch (x) { problem(x); } };
-    body.append(el('div', { class: 'row inkbar' }, button(editing ? 'Done' : 'Edit', async () => { await leave(); editing = !editing; entries.build(); draw(); }, editing ? 'main' : 'line'), !hasBlock(e.page) && from.length > 0 && copy, editing && el('span', { class: 'dim saved' }, 'Saves as you go.')), box_ ? box_.node : statView(ctx, e.page) || el('p', { class: 'dim' }, 'No stat block yet. Edit to fill it in, or copy one to start from.'));
+    body.append(el('div', { class: 'row inkbar' }, button(editing ? 'Done' : 'Edit', async () => { await leave(); editing = !editing; entries.build(); draw(); }, editing ? 'main' : 'line'), !hasBlock(e.own) && from.length > 0 && copy, editing && el('span', { class: 'dim saved' }, 'Saves as you go.')), box_ ? box_.node : statView(ctx, e.own) || el('p', { class: 'dim' }, e.hero ? 'Nothing here yet. This is a simple sheet for now. The full one comes once you pick an edition.' : 'No stat block yet. Edit to fill it in, or copy one to start from.'));
   }
 
   /* The fields the map already shows players. They are changed here and there alike, because there is only one copy. */
@@ -202,7 +198,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     const seen = [e.cat === 'person' && ['Role', i.r], e.cat === 'person' && ['Status', STATUS.find(s => s[0] === (i.stt || ''))?.[1]], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => t.e.item.n + (t.how ? ' (' + t.how + ')' : '')).join(', ')]].filter(q => q && q[1]);
     body.append(el('div', { class: 'seen' }, el('label', { class: 'tick' }, el('span', {}, 'Hidden from players'), hide), el('div', { class: 'ask' }, el('label', {}, 'Players Can See'), text),
       seen.length > 0 && el('p', { class: 'dim' }, i.gm ? 'Once shown, they will also see:' : 'They can also see:'), el('dl', { class: 'facts' }, ...seen.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])),
-      el('p', { class: 'dim' }, 'These are the map’s own fields. Players get changes when you update the players’ map. Everything else in this entry is only yours.')));
+      el('p', { class: 'dim' }, 'These are the map’s own fields. Players get changes when you update the players’ map. ' + (e.hero ? 'The rest of the party sees the name, picture, role, status and this text on the Characters tab right away, unless this character is hidden.' : 'Everything else in this entry is only yours.'))));
   }
   function tiesTab(e, body) {
     const T = entries.ties(e.key), who = el('input', { list: 'everyone', placeholder: 'Who or what', 'aria-label': 'Tie to' }), how = el('input', { placeholder: 'Sister, rival, owes them money', 'aria-label': 'How they’re tied', maxlength: 80 }), gm = el('input', { type: 'checkbox' });

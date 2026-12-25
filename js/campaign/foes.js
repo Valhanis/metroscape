@@ -1,9 +1,9 @@
 /* Stat blocks for people who don't need an almanac entry: gangsters, guards, robots by the dozen. */
-import { el, button, problem } from '../ui.js?v=20261225093422';
-import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261225093422';
-import { hasBlock, statView, statEdit } from './stats.js?v=20261225093422';
-import { cleanFolder } from './almanac.js?v=20261225093422';
-import { face } from './portrait.js?v=20261225093422';
+import { el, button, problem } from '../ui.js?v=20261225142732';
+import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261225142732';
+import { hasBlock, statView, statEdit } from './stats.js?v=20261225142732';
+import { cleanFolder } from './almanac.js?v=20261225142732';
+import { face } from './portrait.js?v=20261225142732';
 
 export const foes = { id: 'foes', name: 'Stat Blocks', about: 'generic foes to use in as many fights as you like', make(ctx, rail, box) {
   const { pages, entries } = ctx;
@@ -14,9 +14,9 @@ export const foes = { id: 'foes', name: 'Stat Blocks', about: 'generic foes to u
   async function add(d) { try { const n = await pages.add({ kind: 'foe', folder: '', sb: { v: {}, more: [] }, ...d }); editing = true; ctx.go('foes', n, true); } catch (e) { problem(e); } }
   const lineOf = p => [p.sb?.v?.pl && 'PL ' + p.sb.v.pl, p.sb?.v?.tough && 'Toughness ' + p.sb.v.tough].filter(Boolean).join(', ');
   function drawList() {
-    const q = search.value.trim().toLowerCase(), fits = t => t.toLowerCase().includes(q), all = pages.all('foe').filter(p => fits(p.title + ' ' + (p.folder || ''))).sort((a, b) => (a.folder || '').localeCompare(b.folder || '') || a.title.localeCompare(b.title, undefined, { numeric: true })), known = entries.all('person').filter(e => hasBlock(e.page) && fits(e.name)).sort((a, b) => a.name.localeCompare(b.name));
+    const q = search.value.trim().toLowerCase(), fits = t => t.toLowerCase().includes(q), all = pages.all('foe').filter(p => fits(p.title + ' ' + (p.folder || ''))).sort((a, b) => (a.folder || '').localeCompare(b.folder || '') || a.title.localeCompare(b.title, undefined, { numeric: true })), known = entries.all('person').filter(e => hasBlock(e.own) && fits(e.name)).sort((a, b) => a.name.localeCompare(b.name));
     const groups = new Map(); for (const p of all) { const f = p.folder || ''; groups.has(f) ? groups.get(f).push(p) : groups.set(f, [p]); }
-    list.replaceChildren(...[...groups].flatMap(([f, L]) => [f && el('h4', {}, f), ...L.map(p => openRow(p.title, lineOf(p), p.id === id, () => ctx.go('foes', p.id)))].filter(Boolean)), ...(known.length ? [el('h4', {}, 'People with Stat Blocks'), ...known.map(e => openRow(e.name, lineOf(e.page), false, () => ctx.openStats(e.key), face(e)))] : []), ...(all.length || known.length ? [] : [el('p', { class: 'dim' }, q ? 'Nothing matches.' : 'Nothing here yet.')]));
+    list.replaceChildren(...[...groups].flatMap(([f, L]) => [f && el('h4', {}, f), ...L.map(p => openRow(p.title, lineOf(p), p.id === id, () => ctx.go('foes', p.id)))].filter(Boolean)), ...(known.length ? [el('h4', {}, 'People with Stat Blocks'), ...known.map(e => openRow(e.name, lineOf(e.own), false, () => ctx.openStats(e.key), face(e)))] : []), ...(all.length || known.length ? [] : [el('p', { class: 'dim' }, q ? 'Nothing matches.' : 'Nothing here yet.')]));
   }
   function show(what, start) {
     leave(); parts = [];

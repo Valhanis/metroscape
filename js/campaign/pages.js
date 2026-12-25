@@ -8,15 +8,17 @@
      rel     ties kept here, not on the map: [{ t: key, r: words, gm: 1 if secret }]
      ranks, kin   a faction's ladder and its family tree (see tree.js)
      sb      a stat block (see stats.js)          shape   set when its picture is drawn from the map (see portrait.js)
+     hero    set on a player's character: what the map and the character last agreed on (see heroes.js)
      scenes, plots   a session's plan (see sessions.js)      steps   what a plot does next (see plots.js) */
-import { toast, problem } from '../ui.js?v=20261225093422';
-import { linksIn } from './markdown.js?v=20261225093422';
+import { toast, problem } from '../ui.js?v=20261225142732';
+import { linksIn } from './markdown.js?v=20261225142732';
 
 export const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 export const TEXTS = ['body', 'log', 'recap'], LONGEST = 200000;
 /* fields that hold text further in */
 const DEEP = ['f', 'sb', 'scenes', 'steps'];
-const IDS = new Set(['id', 'who', 'plot', 'ses', 'day']), deep = (v, fn) => typeof v === 'string' ? fn(v) : Array.isArray(v) ? v.map(q => deep(q, fn)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, IDS.has(k) ? q : deep(q, fn)])) : v;
+const IDS = new Set(['id', 'who', 'plot', 'ses', 'day']);
+export const deep = (v, fn) => typeof v === 'string' ? fn(v) : Array.isArray(v) ? v.map(q => deep(q, fn)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, IDS.has(k) ? q : deep(q, fn)])) : v;
 /* every piece of text on a page */
 export const wordsOf = p => { const out = [...TEXTS.map(f => p[f]), p.next]; for (const f of DEEP) deep(p[f], t => { out.push(t); return t; }); return out.filter(Boolean); };
 /* what to call a page with no title: its first words */
@@ -34,6 +36,7 @@ export function makePages(me) {
   let byId = new Map(), settings = {};
   const pages = {
     ready: false,
+    renamed: new Set(), // told when a title changes
     get off() { return settings.off || []; },
     get today() { return settings.today || ''; },
     set: d => fb.setDoc(ref('settings'), { off: [], today: '', ...settings, ...d, kind: 'settings', changed: Date.now() }),
@@ -93,6 +96,7 @@ export function makePages(me) {
         if (q.id === id) b.update(ref(id), { ...d, title: next, changed: Date.now() });
       }
       await b.commit();
+      for (const f of pages.renamed) await f(old, re, () => '[[' + next);
       if (n) toast('Links updated on ' + n + (n === 1 ? ' page.' : ' pages.'));
       return next;
     },

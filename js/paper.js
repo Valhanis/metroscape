@@ -1,6 +1,6 @@
 /* How the news and its links look, wherever they appear. */
-import { el } from './ui.js?v=20261225093422';
-import { picture } from './pictures.js?v=20261225093422';
+import { el } from './ui.js?v=20261225142732';
+import { picture } from './pictures.js?v=20261225142732';
 
 export const LOOKS = [['broadsheet', 'Broadsheet'], ['tabloid', 'Tabloid'], ['bulletin', 'TV or radio bulletin'], ['typed', 'Underground sheet']];
 export const lookOf = s => 'look ' + (LOOKS.some(l => l[0] === s.look) ? s.look : 'broadsheet');

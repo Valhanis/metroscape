@@ -1,7 +1,7 @@
 // Signs in as each role and tries what it should and shouldn't be able to do.
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, setLogLevel } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, query, where, writeBatch, setLogLevel } from 'firebase/firestore';
 
 setLogLevel('silent');
 const env = await initializeTestEnvironment({
@@ -13,6 +13,8 @@ const art = (o = {}) => ({ paper: 'P', headline: 'H', byline: '', date: '', body
 const card = (by, who, o = {}) => ({ kind: 'card', title: 'T', text: 't', color: 'paper', x: 10, y: 20, by, who, ...o });
 const PIC = 'data:image/webp;base64,AAAA';
 const source = (o = {}) => ({ name: 'N', look: 'tabloid', color: '#112233', motto: '', price: '', logo: '', shown: true, at: 1, ...o });
+const hero = (o = {}) => ({ owners: [], shown: true, name: 'H', f: { past: 'p' }, changed: 1, ...o });
+const hcard = (o = {}) => ({ name: 'H', role: '', status: '', about: '', thumb: '', shown: true, ...o });
 await env.withSecurityRulesDisabled(async c => {
   const d = c.firestore();
   await setDoc(doc(d, 'members/admin@x.test'), { role: 'admin' });
@@ -31,6 +33,11 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(d, 'pictures/seed'), { data: PIC, by: 'admin' });
   await setDoc(doc(d, 'campaign/n'), { kind: 'entry', title: 'N', body: 'secret' });
   await setDoc(doc(d, 'portraits/p'), { data: PIC });
+  await setDoc(doc(d, 'members/two@x.test'), { role: 'player', name: 'Two' });
+  await setDoc(doc(d, 'heroes/mine'), hero({ owners: ['play@x.test', 'gone@x.test'] }));
+  await setDoc(doc(d, 'heroes/theirs'), hero({ owners: ['two@x.test'] }));
+  await setDoc(doc(d, 'heroes/nobodys'), hero({ owners: [] }));
+  for (const h of ['mine', 'theirs', 'nobodys']) { await setDoc(doc(d, 'heroes/' + h + '/pics/main'), { data: PIC }); await setDoc(doc(d, 'party/' + h), hcard({ shown: h === 'theirs' })); }
   await setDoc(doc(d, 'recaps/r'), { title: 'R', body: 'told' });
   await setDoc(doc(d, 'board/tie'), { kind: 'string', a: 'seed', b: 'x', by: 'admin', who: '' });
 });
@@ -38,6 +45,7 @@ const as = (uid, email, more = {}) => env.authenticatedContext(uid, { email, ema
 const db = {
   admin: as('admin', 'admin@x.test'), asst: as('asst', 'asst@x.test'), play: as('play', 'Play@X.test'),
   odd: as('odd', 'odd@x.test'), stranger: as('s', 'stranger@x.test'),
+  two: as('two', 'two@x.test'), gone: as('gone', 'gone@x.test'),
   unverified: as('u', 'admin@x.test', { email_verified: false }), out: env.unauthenticatedContext().firestore(),
 };
 let n = 0, bad = 0;
@@ -46,9 +54,9 @@ async function t(name, allowed, run) {
   try { await (allowed ? assertSucceeds : assertFails)(run()); }
   catch (e) { bad++; console.log('FAIL', name, '-', String(e.message).split('\n')[0]); }
 }
-const ALL = Object.keys(db), staff = ['admin', 'asst'], members = [...staff, 'play'];
+const ALL = Object.keys(db), staff = ['admin', 'asst'], members = [...staff, 'play', 'two'];
 for (const r of ALL) {
-  const d = db[r], S = staff.includes(r), M = members.includes(r), A = r === 'admin', own = { admin: '', asst: 'Asst', play: 'Play' }[r] ?? '';
+  const d = db[r], S = staff.includes(r), M = members.includes(r), A = r === 'admin', own = { admin: '', asst: 'Asst', play: 'Play', two: 'Two' }[r] ?? '';
   await t(r + ' reads released', M, () => getDoc(doc(d, 'articles/out')));
   await t(r + ' reads draft', S, () => getDoc(doc(d, 'articles/draft')));
   await t(r + ' lists every article', S, () => getDocs(collection(d, 'articles')));
@@ -121,6 +129,35 @@ for (const r of ALL) {
   await t(r + ' saves a stat block', A, () => setDoc(doc(d, 'campaign/f' + r), { kind: 'foe', title: 'F', sb: { v: { pl: '6' }, more: [{ k: 'a', t: 'b' }] } }));
   await t(r + ' saves a loose note', A, () => setDoc(doc(d, 'campaign/i' + r), { kind: 'idea', title: '', body: 'b', pin: 1 }));
   await t(r + ' saves a clue', A, () => setDoc(doc(d, 'campaign/c' + r), { kind: 'clue', title: '', body: 'b', plot: 'p', found: { ses: 's', day: '' } }));
+  // Characters: 'mine' is assigned to play, 'theirs' to two. 'gone' is assigned one but is no longer a member.
+  for (const [h, who] of [['mine', 'play'], ['theirs', 'two'], ['nobodys', '']]) {
+    const O = A || r === who, at = h_ => doc(d, 'heroes/' + h + (h_ || '')), n_ = r + ' and ' + h + ': ';
+    await t(n_ + 'opens it', O, () => getDoc(at()));
+    await t(n_ + 'edits it', O, () => updateDoc(at(), { name: 'New', f: { past: 'q', '@r': 'x' }, sb: { v: { pl: '8' }, more: [] }, changed: 2 }));
+    await t(n_ + 'edits it with its card, in one go', O, () => writeBatch(d).update(at(), { name: 'Newer' }).update(doc(d, 'party/' + h), { name: 'Newer' }).commit());
+    await t(n_ + 'changes who has it', A, () => updateDoc(at(), { owners: [...(who ? [who + '@x.test'] : []), 'gone@x.test', r + '-friend@x.test'] }));
+    await t(n_ + 'takes it over', false, () => updateDoc(at(), { owners: r + '@x.test' }));
+    await t(n_ + 'shows it to the others', A, () => updateDoc(at(), { shown: h !== 'mine', today: '2026-01-0' + (1 + ALL.indexOf(r)) }));
+    await t(n_ + 'adds a stray field', false, () => updateDoc(at(), { role: 'admin' }));
+    await t(n_ + 'empties its name', false, () => updateDoc(at(), { name: '' }));
+    await t(n_ + 'opens its picture', O, () => getDoc(at('/pics/main')));
+    await t(n_ + 'changes its picture', O, () => setDoc(at('/pics/main'), { data: PIC + 'A' }));
+    await t(n_ + 'saves something else as its picture', false, () => setDoc(at('/pics/main'), { data: 'data:text/html,x' }));
+    await t(n_ + 'adds a second picture', false, () => setDoc(at('/pics/other'), { data: PIC }));
+    await t(n_ + 'edits its card', O, () => updateDoc(doc(d, 'party/' + h), { about: 'a' }));
+    await t(n_ + 'flips its card', A, () => updateDoc(doc(d, 'party/' + h), { shown: h !== 'theirs' }));
+    if (A) await updateDoc(doc(d, 'party/' + h), { shown: h === 'theirs' });
+    await t(n_ + 'reads its card', O || (M && h === 'theirs'), () => getDoc(doc(d, 'party/' + h)));
+  }
+  await t(r + ' lists every character', A, () => getDocs(collection(d, 'heroes')));
+  await t(r + ' lists their own characters', M, () => getDocs(query(collection(d, 'heroes'), where('owners', 'array-contains', r + '@x.test'))));
+  await t(r + ' lists somebody else’s characters', A, () => getDocs(query(collection(d, 'heroes'), where('owners', 'array-contains', 'somebody@x.test'))));
+  await t(r + ' lists the party', M, () => getDocs(query(collection(d, 'party'), where('shown', '==', true))));
+  await t(r + ' lists hidden cards too', A, () => getDocs(collection(d, 'party')));
+  await t(r + ' makes a character', A, () => setDoc(doc(d, 'heroes/by-' + r), hero({ owners: [r + '@x.test'] })));
+  await t(r + ' makes a card', A, () => setDoc(doc(d, 'party/by-' + r), hcard()));
+  await t(r + ' deletes a character', A, () => deleteDoc(doc(d, 'heroes/' + (A ? 'by-admin' : 'mine'))));
+  await t(r + ' deletes a card', A, () => deleteDoc(doc(d, 'party/' + (A ? 'by-admin' : 'mine'))));
   await t(r + ' reads a clue', A, () => getDoc(doc(d, 'campaign/cadmin')));
   await t(r + ' reads a stat block', A, () => getDoc(doc(d, 'campaign/fadmin')));
   await t(r + ' reads recaps', M, () => getDocs(collection(d, 'recaps')));
