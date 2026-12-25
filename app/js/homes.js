@@ -144,13 +144,13 @@ function furnishShop(kind,t){ const {w,D,ground,put,box4,tree,row,cars,pick,line
   const verge=()=>{ ground('#28362b',box4(0,0,w,1.4)); for(let x=9;x<w-6;x+=13) if(R()<.6) tree(x,1.5,1.5); };
   switch(kind){
     case 'pump': put('pump',5,5,24,14,5.5,'#6a6458',c2); put('store',8,D-12,w-16,10,4.6,c,'#565b59'); cars(w-9,8,6,12); sign(w-7); rear(); break;
-    case 'burger': verge(); put('burger',w/2-9,D-22,18,14,6,c,pick(['#a0483a','#a08a45','#8a4a3a'])); cars(3,4,w-14,5); cars(3,D-6,w-6,4.8); sign(w-8); break;
+    case 'burger': verge(); if(t.cup) put('cafe',w/2-8,D-23,16,16,8,FORMS.cafe.c,t.cup); else put('burger',w/2-9,D-22,18,14,6,c,pick(['#a0483a','#a08a45','#8a4a3a'])); cars(3,4,w-14,5); cars(3,D-6,w-6,4.8); sign(w-8); break;
     case 'diner': put('diner',5,8,24,8,5,'#9aa0a0',c2); put('block',9,16,16,6,4,'#77756a','#565b59'); cars(3,D-10,w-6,8); cars(31,6,6,12); sign(w-7,12); break;
     case 'strip': verge(); put('strip',3,D-21,w-6,17,6.5,c,'#565b59'); cars(4,4,w-8,D-28); sign(w/2-2); break;
     case 'office': verge(); put(R()<.5?'ell':'block',5,D-24,w-10,18,7+Math.floor(R()*3)*3.4,pick(['#6b4a3c','#75705f','#5f676a']),'#4d5355'); cars(4,4,w-8,D-30); rear(); break;
     case 'clinic': verge(); put('block',4,D-22,w*.56,18,8,'#85806f','#5c6361'); put('block',w*.6,D-17,w*.34,13,5,'#7f7c70','#4d5355'); cars(4,4,w-8,D-28); sign(4,6); break;
     case 'autoshop': put('autoshop',4,D-16,26,13,6,c,'#4d5355'); cars(3,3,w-10,D-21); put('heap',w-7,D-9,5,5,1.5,'#1d1e1f','#26282a'); sign(w-7,8); break;
-    case 'bank': verge(); ground('#28362b',box4(2,2,w-4,8)); put('temple',5,11,18,15,8,'#a39a80','#6d6a5c'); cars(26,10,9,D-14); rear(6); break;
+    case 'bank': verge(); ground('#28362b',box4(2,2,w-4,8)); put('bank',5,10,17,21,13,'#a39a80',FORMS.bank.c2); cars(26,10,9,D-14); rear(6); break;
     case 'grocer': verge(); put('grocer',12,D-44,56,38,10,c,'#6f7a7a'); cars(4,4,w-8,D-50); sign(4,12); break;
     case 'depart': verge(); put('depart',22,D-60,82,52,17,pick(['#8d7d64','#7f7c70','#7a5a4a']),'#4d5a60'); cars(5,4,w-10,D-68); cars(4,D-56,14,48); cars(w-19,D-56,14,48); for(let y=14;y<D-70;y+=16) for(let x=16;x<w-8;x+=27) tree(x,y,1.7); sign(4,14); rear(9); break;
     case 'cinema': put('cinema',18,D-58,36,50,17,pick(['#7a5a4a','#8d7d64','#5f5a60']),pick(['#a0483a','#3f6a7a','#a08a45'])); cars(4,4,w-8,D-68); cars(3,D-54,11,46); sign(4,13); break;

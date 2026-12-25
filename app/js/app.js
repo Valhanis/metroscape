@@ -654,7 +654,7 @@ function tuneSection(it){ const id=it.id, cur=()=>M.items.get(id), F=FABRICS[it.
     out.push(h('p',{},L.length?`${F.label} fill the other ${Math.max(0,100-used)}%.`:`Every street here is ${F.label.toLowerCase()}. Add a second or third kind to break it up.`),...L.map(k=>slide('mx-'+k,FABRICS[k].label,mx[k],90,v=>v?v+'%':'Remove',v=>put(k,v))),
       fPick('mxadd','Add a Building Type',[['','Choose…'],...Object.entries(FABRICS).filter(([k,f])=>!f.none&&k!==it.fab&&!L.includes(k)).map(([k,f])=>[k,f.label])],'',v=>{ if(v){ put(v,20); panel(); } })); }
   if(!Q&&isHome(it.fab)) out.push(slide('rs','Shops on Main Roads',it.rs??SHOPS_SHARE[it.fab]??0,100,v=>v?v+'%':'None',v=>edit(id,{rs:v===SHOPS_SHARE[it.fab]?undefined:v},'rs')));
-  if(!Q&&AMONG[it.fab]) out.push(slide('cv','Churches, Schools, Parks and Lots',it.cv??100,300,v=>v?v+'%':'None',v=>edit(id,{cv:v===100?undefined:v},'cv')));
+  if(!Q&&AMONG[it.fab]) out.push(slide('cv','Churches, Schools, Corner Shops and Parks',it.cv??100,300,v=>v?v+'%':'None',v=>edit(id,{cv:v===100?undefined:v},'cv')));
   if(CHARACTERS[districtKind(it)].si&&it.si) out.push(fTick('si','Fill Whole Blocks',1,()=>{ edit(id,{si:undefined},'si'); panel(); }));
   return out; }
 /* picking a kind sets everything it is made of; streets that are already there stay as they are */

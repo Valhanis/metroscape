@@ -133,7 +133,7 @@ class Lookup {
     this.terrain.sort(o); this.districts.sort(o); this.hoods.sort(o);
     const eq=(a,b)=>a.length===b.length&&a.every((q,i)=>q===b[i]), W=was&&was.sea===this.sea?was:null, sameLines=!!W&&eq(lines,W.lines), sameAreas=!!W&&eq(this.districts,W.districts)&&eq(this.hoods,W.hoods)&&eq(this.parks,W.parks); this.lines=lines;
     if(sameLines) this.cells=W.cells; else for(const it of lines) this.addLine(it);
-    if(sameAreas){ this.spots=W.spots; this.edges=W.edges; this.rims=W.rims; if(sameLines) this.among=W.among; }
+    if(sameAreas){ this.spots=W.spots; this.edges=W.edges; this.rims=W.rims; if(sameLines){ this.among=W.among; this.corners=W.corners; } }
     const T=this.terrain, C_=_coast; if(C_.sea===this.sea&&C_.list.length===T.length&&T.every((t,i)=>t===C_.list[i])){ this.shore=C_.shore; this.known=C_.known; } else { _coast={list:T,sea:this.sea,shore:this.shore,known:this.known};
     for(const t of this.terrain){ const p=path(t); for(let i=0,j=p.length-1;i<p.length;j=i++){ const n=Math.max(1,Math.ceil(dist(p[i],p[j])/this.C)); for(let q=0;q<n;q++){ const a=[lerp(p[j][0],p[i][0],q/n),lerp(p[j][1],p[i][1],q/n)],b=[lerp(p[j][0],p[i][0],(q+1)/n),lerp(p[j][1],p[i][1],(q+1)/n)]; this.each(boxOf([a,b]),1,k=>this.shore.add(k)); } } } }
     if(W&&sameLines&&W.shore===this.shore&&eq(this.rails,W.rails)&&eq(this.parks,W.parks)) this.nets=W.nets;
