@@ -1,4 +1,4 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225071508';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225072648';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const NS = 'http://www.w3.org/2000/svg', W = 2600, H = 1700;
