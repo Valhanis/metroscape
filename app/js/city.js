@@ -144,7 +144,7 @@ class Lookup {
   }
   put(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
   each(b,m,f){ const C=this.C; for(let i=Math.floor((b[0]-m)/C);i<=Math.floor((b[2]+m)/C);i++) for(let j=Math.floor((b[1]-m)/C);j<=Math.floor((b[3]+m)/C);j++) f(i*100003+j); }
-  addLine(it){ let l=_bits.get(it); if(!l){ l=[]; const p=path(it), info={id:it.id,k:it.k,st:it.st,rp:it.rp,wl:it.wl,hw:(it.w||KINDS[it.k].w)/2,rank:(KINDS[it.k].rank||9)+hashStr(it.id)/4294967296};
+  addLine(it){ let l=_bits.get(it); if(!l){ l=[]; const p=path(it), info={id:it.id,nb:it.nb,k:it.k,st:it.st,rp:it.rp,wl:it.wl,hw:(it.w||KINDS[it.k].w)/2,rank:(KINDS[it.k].rank||9)+hashStr(it.id)/4294967296};
       for(let i=1;i<p.length;i++){ const a=p[i-1],b=p[i],n=Math.max(1,Math.ceil(dist(a,b)/this.C));
         for(let q=0;q<n;q++){ const s=[lerp(a[0],b[0],q/n),lerp(a[1],b[1],q/n),lerp(a[0],b[0],(q+1)/n),lerp(a[1],b[1],(q+1)/n),info,0]; // the last is a mark for around()
           this.each([Math.min(s[0],s[2]),Math.min(s[1],s[3]),Math.max(s[0],s[2]),Math.max(s[1],s[3])],0,k=>l.push(k,s)); } } _bits.set(it,l); }
@@ -237,13 +237,15 @@ function onLine(c,segs,own){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const q of c
     if(in1===0||in1===4||in2===0||in2===4) return true; } // a piece wholly inside
   return false; }
 const SLIM=6.5, TALL=60; // the most a building over TALL metres rises for each metre of its narrower side
+/* whether two footprints lie over each other by more than e metres */
+function clash(a,b,e=.35){ for(const p of [a,b]) for(let i=0;i<p.length;i++){ const j=(i+1)%p.length, x=p[j][1]-p[i][1], y=p[i][0]-p[j][0], l=Math.hypot(x,y); if(l<.01) continue; let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9; for(const q of a){ const t=(q[0]*x+q[1]*y)/l; if(t<a0) a0=t; if(t>a1) a1=t; } for(const q of b){ const t=(q[0]*x+q[1]*y)/l; if(t<b0) b0=t; if(t>b1) b1=t; } if(a1-b0<e||b1-a0<e) return false; } return true; }
 function buildingsAlong(road, look){
   const out=[]; if(road.nb||road.st||road.k==='highway'||!isRoad(road.k)) return out;
   const p=path(road), hw=(road.w||KINDS[road.k].w)/2, rank=KINDS[road.k].rank+hashStr(road.id)/4294967296;
   const age={worn:[.05,.35],dead:[.28,1]}; // for each condition: lots left empty, buildings gone dark
   const seg=[]; let L=0; for(let i=1;i<p.length;i++){ const l=dist(p[i-1],p[i]); if(l>.01){ seg.push([L,l,p[i-1],p[i]]); L+=l; } }
   const at=(t)=>{ let lo=0; while(lo<seg.length-1&&t>seg[lo][0]+seg[lo][1]) lo++; const s=seg[lo],f=clamp((t-s[0])/s[1],0,1); return [lerp(s[2][0],s[3][0],f),lerp(s[2][1],s[3][1],f)]; };
-  const among=out.among=road.k==='alley'?null:amongAlong(road,look,at,L,hw,rank); if(road.wl&&among) wallAlong(road,look,at,L,hw,among); const mark=hashStr(road.id)%9973; // a church here, a gas station there
+  const among=out.among=road.k==='alley'?null:amongAlong(road,look,at,L,hw,rank); const kept=[...look.tipsOn(road).map(t=>t.lot),...among?among.plots:[]].map(p=>({c:p,m:centroid(p),r:Math.max(...p.map(q=>dist(q,centroid(p))))})); if(road.wl&&among) wallAlong(road,look,at,L,hw,among); const mark=hashStr(road.id)%9973; // a church here, a gas station there
   let segs=[], SB=null, hx=0, hy=0, hr=-1; // the roads near by, looked up afresh every so often along the way
   for(const side of [1,-1]){ const held=among?among.held[side]:[];
     const rnd=rng(hashStr(road.id)+side); let t=1, miss=0;
@@ -269,10 +271,11 @@ function buildingsAlong(road, look){
           const lim=Math.max(reserve,need,depth+D,8)+1; for(const g of by){ const o=g[4], z=lim+o.hw; if((g[0]<g[2]?g[0]:g[2])-x>z||x-(g[0]>g[2]?g[0]:g[2])>z||(g[1]<g[3]?g[1]:g[3])-y>z||y-(g[1]>g[3]?g[1]:g[3])>z) continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw;
             if(share&&o.id!==road.id&&isRoad(o.k)&&!o.rp&&(o.k!=='alley'||road.k==='alley')&&e<depth+.1&&Math.abs((g[2]-g[0])*ux+(g[3]-g[1])*uy)>.8*Math.hypot(g[2]-g[0],g[3]-g[1])){ ok=false; break; } if(o.id===road.id?e<(second?depth*.93:(back?D*.85:0)+F.set-1.2):o.k==='metro'?e<.5:o.k==='river'||o.k==='rail'||o.k==='highway'?e<6:o.rp?e<2:o.k==='alley'&&road.k!=='alley'?e<.8:e<(second&&!(stall&&front)?need:o.rank>rank?reserve:F.set*.8)){ ok=false; break; } }
           if(ok&&(look.wet(x,y)||look.inPark(x,y))) ok=false; }
+        if(ok){ const m=q(0,D/2), z=Math.hypot(h,D/2); for(const o of kept) if(Math.abs(o.m[0]-m[0])+Math.abs(o.m[1]-m[1])<(z+o.r)*1.42&&clash(c,o.c)){ ok=false; break; } for(let i=out.length-1;i>=0&&ok;i--){ const o=out[i]; if(Math.abs(o.x-m[0])+Math.abs(o.y-m[1])<(z+o.r)*1.42&&clash(c,o.c)) ok=false; } } // on the inside of a bend a street would build over itself
         if(ok&&onLine(c,by,road.id)) ok=false; // a wide building can straddle a street that passes between two test points
         if(ok){ const m=q(0,D/2), a=look.bcell.get(Math.floor(m[0]/look.C)*100003+Math.floor(m[1]/look.C));
           if(a) for(const b of a) if(inPoly(m[0],m[1],path(b))||c.some(v=>inPoly(v[0],v[1],path(b)))||path(b).some(v=>inPoly(v[0],v[1],c))){ ok=false; break; } }
-        if(ok){ inner=D; out.push({c, x:q(0,D/2)[0], y:q(0,D/2)[1], h:Math.min(ht*(second?.7:1),SLIM*Math.max(TALL/SLIM,Math.min(h*2,D))), t:F.tint?F.tint[Math.floor(r[second?3:5]*F.tint.length)%F.tint.length]:Math.floor(r[second?3:5]*3.99), sd:Math.floor(r[5]*1e6)+(second?1:0)}); const b=out[out.length-1], key=d&&DRESS[d.fab]&&!isHome(d.fab)&&{factory:'loft',shed:'loft',slab:'flats',campus:'flats'}[F.key]||F.key, Q=DRESS[key]; if(Q){ b.f=key; b.m=[t0,t0+w,side,second]; const run=Q.run?hash2(Math.floor((t0+(mark%7)*5)/Q.run),side+mark,76):hash2(b.sd%9973,2,76); b.w=Math.floor(run*9973); if(Q.roofs) b.t=Q.roofs[Math.floor((Q.run?run*.8+r[3]/5:r[3])*31)%Q.roofs.length]; if(Q.run&&!second) b.h=Math.round((lerp(F.h[0],F.h[1],run)+(r[4]-.5)*.5)*(d&&d.ht?d.ht:1)*10)/10; }
+        if(ok){ inner=D; out.push({c, r:Math.hypot(h,D/2), x:q(0,D/2)[0], y:q(0,D/2)[1], h:Math.min(ht*(second?.7:1),SLIM*Math.max(TALL/SLIM,Math.min(h*2,D))), t:F.tint?F.tint[Math.floor(r[second?3:5]*F.tint.length)%F.tint.length]:Math.floor(r[second?3:5]*3.99), sd:Math.floor(r[5]*1e6)+(second?1:0)}); const b=out[out.length-1], key=d&&DRESS[d.fab]&&!isHome(d.fab)&&{factory:'loft',shed:'loft',slab:'flats',campus:'flats'}[F.key]||F.key, Q=DRESS[key]; if(Q){ b.f=key; b.m=[t0,t0+w,side,second]; const run=Q.run?hash2(Math.floor((t0+(mark%7)*5)/Q.run),side+mark,76):hash2(b.sd%9973,2,76); b.w=Math.floor(run*9973); if(Q.roofs) b.t=Q.roofs[Math.floor((Q.run?run*.8+r[3]/5:r[3])*31)%Q.roofs.length]; if(Q.run&&!second) b.h=Math.round((lerp(F.h[0],F.h[1],run)+(r[4]-.5)*.5)*(d&&d.ht?d.ht:1)*10)/10; }
           if(old&&hash2(out.length,road.p.length,79)<old[1]){ b.dk=1; b.t=8+(b.t%4); } }
       }
       if(inner) miss=0; else { miss=1; t=t0+Math.min(6,F.w[0]); }
