@@ -1,7 +1,7 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225150509';
-import { shrink, picture, addPicture } from './pictures.js?v=20261225150509';
-import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261225150509';
-import { nameList } from './articles.js?v=20261225150509';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261225152230';
+import { shrink, picture, addPicture } from './pictures.js?v=20261225152230';
+import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261225152230';
+import { nameList } from './articles.js?v=20261225152230';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const STRINGS = [['red', '#c4281f'], ['white', '#eee7d6'], ['yellow', '#e2b92f'], ['blue', '#2f78b5'], ['green', '#3d8f4e'], ['black', '#17191a'], ['purple', '#8a4fa3']];

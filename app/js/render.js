@@ -150,7 +150,7 @@ class Renderer {
   /* the filled blocks in view */
   sites(m,view){ const out=[]; if(this.scache.size) for(const [id,q] of this.scache){ const it=m.items.get(id); if(it&&siteKind(it)&&boxHit(q.box,view,30)) out.push(q); } return out; }
   /* every building on screen, the one in front last: for finding what was clicked */
-  get hits(){ const c=this.seen; if(!c) return []; const {m,view,lift,s}=c, out=[]; if(s<=.6||!c.on) return out; for(const it of m.items.values()){ if(it.un||it.gm&&c.player) continue; const b=isRoad(it.k)&&boxHit(box(it),view,150)&&this.bcache.get(it.id); if(!b) continue; for(const q of b) if(q.x>view[0]-70&&q.x<view[2]+70&&q.y>view[1]-70&&q.y<view[3]+110) out.push(q); if(b.among) for(const q of b.among.parts) if(boxHit(box(q.it),view,60)) out.push({c:q.c,x:q.x,y:q.y,h:q.h,t:0,sd:q.sd,as:q.it}); }
+  get hits(){ const c=this.seen; if(!c) return []; const {m,view,lift,s}=c, out=[]; if(s<=.6||!c.on) return out; for(const it of m.items.values()){ if(it.un||it.gm&&c.player) continue; const b=isRoad(it.k)&&boxHit(box(it),view,150)&&this.bcache.get(it.id); if(!b) continue; for(const q of b) if(q.x>view[0]-70&&q.x<view[2]+70&&q.y>view[1]-70&&q.y<view[3]+110&&!this.taken(m,c,q)) out.push(q); if(b.among) for(const q of b.among.parts) if(boxHit(box(q.it),view,60)&&!this.taken(m,c,q)) out.push({lot:1,c:q.c,x:q.x,y:q.y,h:q.h,t:0,sd:q.sd,as:q.it}); }
     for(const S of this.sites(m,view)) for(const q of S.parts) if(boxHit(box(q.it),view,60)) out.push({c:q.c,x:q.x,y:q.y,h:q.h,t:0,sd:q.sd,as:q.it});
     for(const it of m.items.values()) if(it.k==='building'&&!it.un&&!(it.gm&&c.player)&&boxHit(box(it),view,330)){ const p=path(it), q=centroid(p); out.push({c:p,x:q[0],y:q[1],h:it.h||20,t:0,sd:hashStr(it.id),it}); } return lift?out.sort((a,b)=>layerOf(a.it)-layerOf(b.it)||a.y-b.y):out; }
   /* in a quiet moment, get the surroundings ready; true while there is more to do */
@@ -347,7 +347,9 @@ class Renderer {
   /* what lies flat under everything that stands: airfields as a whole, the rest one by one */
   flats(g,m,v,list,up){ const air=this.airy&&!v.only; if(air) drawAirfield(g,this.airy,{X:this.X,Y:this.Y,s:v.s,view:this.view,up}); this.forms(g,m,v,list.filter(i=>FORMS[i.bf].flat&&!(air&&AIR_FLAT[i.bf])),up); }
   forms(g,m,v,list,up){ g.lineJoin='round'; for(const it of cranesOver(list.sort((a,b)=>layerOf(a)-layerOf(b)||centroid(a.p)[1]-centroid(b.p)[1]))) this.form(g,m,v,it,up); }
-  roof(m,it,v){ const q=this.F&&filterLook(m,it,v.player); return q?q.c:it.c||(FORMS[it.bf]||{}).c||INK.placeRoof; }
+  /* a lot whose building is a place of its own, drawn by itself. Where players can't see that, the street's own building stands there */
+  taken(m,v,q){ const it=q.own&&m.items.get(q.own); return !!it&&!(it.gm&&v.player); }
+  roof(m,it,v){ const q=this.F&&filterLook(m,it,v.player); return q?q.c:it.c||(FORMS[it.bf]||{}).c||it.rl&&INK.roof[it.rl.t]||INK.placeRoof; }
 
   /* where two lines run along the same track, both colours show in turn */
   shared(list){ const thin=it=>it.tm==='bus'?.5:it.tm==='tram'?.7:1; list.sort((a,b)=>thin(a)-thin(b)||(a.id<b.id?-1:1)); if(this.sh&&this.sh.k.length===list.length&&this.sh.k.every((q,i)=>q===list[i])) return this.sh.v; const v=[]; list.forEach((b,i)=>{ if(!i) return; const p=path(b); let run=[], on=null; const end=()=>{ if(run.length>1) v.push([run,on.c||'#b99a4a',on]); run=[]; };
@@ -382,14 +384,14 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
     for(const k of ['alley','street','avenue']) for(const it of by[k]){ let b=this.bcache.get(it.id);
       if(!b||look&&this.old.has(it.id)){ if(!look) continue; b=buildingsAlong(it,look); this.bcache.set(it.id,b); }
       if(small){ if(b.length||b.among&&b.among.parts.length) plain.push(b); continue; }
-      if(b.among) for(const q of b.among.parts) if(boxHit(box(q.it),view,q.h+20)) list.push(q);
-      for(const q of b) if(q.x>view[0]-70&&q.x<view[2]+70&&q.y>view[1]-70&&q.y<view[3]+110) list.push(q); }
+      if(b.among) for(const q of b.among.parts) if(boxHit(box(q.it),view,q.h+20)&&!this.taken(m,v,q)) list.push(q);
+      for(const q of b) if(q.x>view[0]-70&&q.x<view[2]+70&&q.y>view[1]-70&&q.y<view[3]+110&&!this.taken(m,v,q)) list.push(q); }
     if(!v.only) for(const S of this.sites(m,view)) for(const q of S.parts) if(boxHit(box(q.it),view,q.h+20)) list.push(q);
-    for(const it of by.building){ const p=path(it), c=centroid(p); list.push({c:p,x:c[0],y:c[1],h:it.h||20,t:0,sd:hashStr(it.id),it,...(DRESS[it.rf]&&!it.bf&&p.length===4?{f:it.rf,w:hashStr(it.id)%97,dk:it.dk}:{})}); }
+    for(const it of by.building){ const p=path(it), c=centroid(p); list.push({c:p,x:c[0],y:c[1],h:it.h||20,sd:hashStr(it.id),it,...(DRESS[it.rf]&&!it.bf&&p.length===4?{f:it.rf,w:hashStr(it.id)%97,dk:it.dk,...it.rl}:{}),t:0}); }
     const ways=v.board?[]:this.stopsSeen(m,v,view).flatMap(A=>A.blds.filter(b=>b!==A.head)); for(const it of ways){ const c=centroid(it.p); list.push({c:it.p,x:c[0],y:c[1],h:it.h,t:0,sd:hashStr(it.id),it}); }
     const lift=v.show.height?.24*clamp((s-.8)/1.1,0,1):0, poly=(c,dy)=>{ for(let i=0;i<c.length;i++){ const x=X(c[i][0]),y=Y(c[i][1])-dy; i?g.lineTo(x,y):g.moveTo(x,y); } g.closePath(); };
     if(small){ // far out: each road's buildings are one ready-made shape
-      g.save(); g.transform(s,0,0,s,X(0),Y(0)); for(const b of plain){ if(!b.shape){ b.shape=INK.roof.map(()=>new Path2D()); for(const q of b.among?[...b,...b.among.parts.filter(q=>!FORMS[q.it.bf].flat)]:b){ const p=b.shape[q.t]; (q.far||q.c).forEach((c,i)=>i?p.lineTo(c[0],c[1]):p.moveTo(c[0],c[1])); p.closePath(); } } b.shape.forEach((p,i)=>{ g.fillStyle=INK.roof[i]; g.fill(p); }); } g.restore(); }
+      g.save(); g.transform(s,0,0,s,X(0),Y(0)); for(const b of plain){ if(!b.shape){ b.shape=INK.roof.map(()=>new Path2D()); for(const q of b.among?[...b,...b.among.parts.filter(q=>!FORMS[q.it.bf].flat)]:b){ if(q.own) continue; const p=b.shape[q.t]; (q.far||q.c).forEach((c,i)=>i?p.lineTo(c[0],c[1]):p.moveTo(c[0],c[1])); p.closePath(); } } b.shape.forEach((p,i)=>{ g.fillStyle=INK.roof[i]; g.fill(p); }); } g.restore(); }
     if(!lift){ // flat footprints, drawn in a few big batches
       if(s>.6){ g.beginPath(); const e=1.5*s; for(const q of list){ if(q.it&&(q.it.make||FORMS[q.it.bf])) continue; for(let i=0;i<q.c.length;i++){ const x=X(q.c[i][0])+e,y=Y(q.c[i][1])+e; i?g.lineTo(x,y):g.moveTo(x,y); } g.closePath(); } g.fillStyle=INK.casing; g.fill('nonzero'); }
       for(let t=0;t<INK.roof.length;t++){ g.beginPath(); for(const q of list) if(q.t===t&&!q.it) poly(q.c,0); g.fillStyle=INK.roof[t]; g.fill('nonzero'); }

@@ -418,7 +418,7 @@ const squared=p=>{ if(p.length===4) { const f=frameOf(p); return boxAt(f.c,f.w,f
 /* Solids: a base outline lofted to a top outline. Local metres, x across the
    front, y from the front (-) to the back (+). m: 0 walls, 1 trim, 2 lit, or a colour. */
 const _form=new WeakMap();
-function solidsOf(it){ let r=_form.get(it); if(r) return r;
+function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){ const {rl,...o}=it; o.id=rl.as; if(rl.tar) o.tar=1; _form.set(it,r=solidsOf(o)); return r; } // small details go by the id it had on the street
   const F=frameOf(it.p), w=F.w, d=F.d, H=it.h||20, M_=[]; let mass;
   const put=q=>[F.c[0]+F.u[0]*q[0]+F.v[0]*q[1],F.c[1]+F.u[1]*q[0]+F.v[1]*q[1]];
   const group=()=>{ mass=[]; M_.push(mass); };
@@ -618,7 +618,7 @@ function inOrder(L,F,soft){ const after=(a,b)=>{ const [p,q]=[a.box,b.box]; for(
 const liftOf=h=>(h<=60?h*.55:33+(h-60)*.24)/Math.max(h,1);
 const _rgb={}, rgbOf=c=>_rgb[c]||(_rgb[c]=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):/^rgb\(/.test(c)?c.match(/\d+/g).map(Number):[100,95,88]);
 /* o: {X, Y, s, up: 0 to 1, c, c2} */
-function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(o.up??1)*s, main=rgbOf(o.c||it.c||F.c||INK.placeRoof), trim=rgbOf(o.c2||it.c2||F.c2||'#54504a'), sd=hashStr(it.id||'x');
+function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(o.up??1)*s, main=rgbOf(o.c||it.c||F.c||INK.placeRoof), trim=rgbOf(o.c2||it.c2||F.c2||'#54504a'), sd=hashStr(it.rl&&it.rl.as||it.id||'x');
   const fill=(c,b)=>`rgb(${c.map((v,i)=>Math.round(clamp([10,12,13][i]+(v-10)*b,0,255))).join()})`;
   for(const mass of solidsOf(it)) for(const q of mass){ if(q.art){ drawArt(g,q,o,k,fill); continue; } const n=q.b.length, lit=q.m===2, col=q.m===0?main:q.m===1?trim:lit?rgbOf('#e9d9a0'):rgbOf(q.m), z=i=>Array.isArray(q.z1)?q.z1[i]:q.z1, B=q.b.map(p=>[o.X(p[0]),o.Y(p[1])-q.z0*k]), T=q.t.map((p,i)=>[o.X(p[0]),o.Y(p[1])-z(i)*k]);
     const wide=Math.max(...B.map(p=>p[0]))-Math.min(...B.map(p=>p[0])); if(wide<.35) continue; const edge=wide>9&&!lit&&!q.dull;

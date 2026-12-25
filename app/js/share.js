@@ -3,7 +3,7 @@
 'use strict';
 
 /* fields that draw the map or that Player view already shows */
-const SHARED = new Set('id k n p o pr tn tf cg ye ya tk tv tl tp c c2 s w h bf ht ang ch fab pat seed sp mx tr sb ns nb rp st ex z0 z1 lx ly lsz ls f fs rot cr lane ln lp sg rn ow tm ev kph pt pn ad un v fl ft r stt no on ix at bs grow pl pk pc si sf sc sm dk cv rf rs ez wl cl sy en gt pd nl pf gs fu rt bt bk'.split(' '));
+const SHARED = new Set('id k n p o pr tn tf cg ye ya tk tv tl tp c c2 s w h bf ht ang ch fab pat seed sp mx tr sb ns nb rp st ex z0 z1 lx ly lsz ls f fs rot cr lane ln lp sg rn ow tm ev kph pt pn ad un v fl ft r stt no on ix at bs grow pl pk pc si sf sc sm dk cv rf rs ez wl cl sy en gt pd nl pf gs fu rt bt bk rl'.split(' '));
 
 /* The city as players may have it: {meta, items}. Works on copies. */
 function playerCopy(meta, all){
@@ -11,7 +11,7 @@ function playerCopy(meta, all){
   const sheets={}; for(const k in meta.sheets||{}) sheets[k]=meta.sheets[k].filter(f=>!f.gm).map(f=>({id:f.id,n:f.n}));
   const byId=new Map(all.map(i=>[i.id,i])), hidden=i=>{ const s=i.ses&&byId.get(i.ses); return i.gm||s&&s.gm||i.un&&!isBook(i.k)&&i.k!=='event'||i.k==='zone'&&!(choices.has(i.fl)&&choices.get(i.fl).has(i.v)); };
   const kept=all.filter(i=>!hidden(i)), there=new Set(kept.filter(i=>!i.gp).map(i=>i.id));
-  const items=kept.map(i=>{ const o={}; if(i.gp){ for(const k of ['id','k','p','o','pr','c','c2','s','w','h','bf']) if(i[k]!==undefined) o[k]=i[k]; return o; } // a secret place is just a building to them
+  const items=kept.map(i=>{ const o={}; if(i.gp){ for(const k of ['id','k','p','o','pr','c','c2','s','w','h','bf','rf','rl','dk']) if(i[k]!==undefined) o[k]=i[k]; return o; } // a secret place is just a building to them
     for(const k in i) if(SHARED.has(k)) o[k]=i[k];
     if(i.by&&i.by.split('|').every(q=>q[0]==='~'||!byId.has(q)||there.has(q))) o.by=i.by;
     if(i.bj) o.bj=Object.fromEntries(Object.entries(i.bj).filter(([k])=>!byId.has(k)||there.has(k)));
