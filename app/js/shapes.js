@@ -44,6 +44,13 @@ const FORMS = {
   vaude:  {label:'Vaudeville theater', g:'Shops and Services', size:[30,50,20], c:'#7a4636', c2:'#5f7f73'},
   vaudegym:{label:'Gym in an old theater', g:'Shops and Services', size:[30,50,20], c:'#7a4636', c2:'#5f7f73'},
   gym:    {label:'Garage gym', g:'Shops and Services', size:[28,36,10], c:'#74463a', c2:'#a39a80'},
+  pub:    {label:'Corner pub', g:'Street Corners', size:[18,18,12], c:'#6b4236', c2:'#3f474a'},
+  cafe:   {label:'Coffee shop', g:'Street Corners', size:[16,16,8], c:'#75604a', c2:'#c2603f'},
+  trattoria:{label:'Italian restaurant', g:'Street Corners', size:[26,24,10], c:'#a8916c', c2:'#94503a'},
+  club:   {label:'Nightclub', g:'Street Corners', size:[28,34,13], c:'#3a3b42', c2:'#5b5550'},
+  funeral:{label:'Funeral home', g:'Street Corners', size:[28,24,12], c:'#a7a292', c2:'#3b4246'},
+  laundry:{label:'Laundromat', g:'Street Corners', size:[16,18,7], c:'#7f8480', c2:'#4f6a72'},
+  pawn:   {label:'Pawn shop', g:'Street Corners', size:[14,20,11], c:'#70483a', c2:'#54504a'},
   wall:  {label:'Brick wall', g:'Everyday', size:[24,1.4,4.6], c:'#6b5a4c', c2:'#8b8370', fine:1},
   drivein:{label:'Drive-in movie screen', g:'Shops and Services', size:[38,7,20], c:'#cfcab8', c2:'#5b5550'},
   bowl:   {label:'Bowling alley', g:'Shops and Services', size:[46,38,11], c:'#6a6458', c2:'#4b6a60'},
@@ -368,7 +375,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'atc': towerForm({S,R,O,group,w,d,H,art,it}); break;
     case 'hangar': hangarForm({F,S,R,O,group,w,d,H,art,it}); break;
     case 'garage': for(let i=0;i<4;i++){ S(R(0,0,w*.97,d*.96),i*.23,i*.23+.13,1,undefined,{plain:1}); S(R(0,0,w,d),i*.23+.13,i*.23+.23,0,undefined,i<3?{plain:1}:{plain:1,deck:{w,d,at:put}}); } S(R(w*.38,d*.3,9,9),.92,1,0,undefined,{plain:1}); break;
-    case 'twist': case 'network': case 'press': case 'commons': case 'bunker': case 'tong': case 'labs': case 'ringhq': case 'vaude': case 'vaudegym': case 'gym': landmarkForm({S,R,O,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,it}); break;
+    case 'twist': case 'network': case 'press': case 'commons': case 'bunker': case 'tong': case 'labs': case 'ringhq': case 'vaude': case 'vaudegym': case 'gym': case 'pub': case 'cafe': case 'trattoria': case 'club': case 'funeral': case 'laundry': case 'pawn': landmarkForm({S,R,O,gable,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,it}); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }
