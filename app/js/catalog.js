@@ -1,0 +1,53 @@
+/* The shape catalog: which group every building shape is filed under, and the words that find it.
+   A new shape needs a line in FORMS (shapes.js) and its key in a group here. A shape may stand in several groups;
+   one that is in none turns up under More. */
+'use strict';
+
+const CATALOG=[
+  ['City Icons',[
+    ['Landmarks','network press twist ringhq union vaude vaudegym commons bunker tong clock observe'],
+    ['Skyscrapers','step spire glass twin twist cross wedge network press'],
+    ['Monuments and Gardens','obelisk clock pavilion green']]],
+  ['Public',[
+    ['Government','dome temple quad wings court postoffice'],
+    ['Law and Emergency','policehq precinct precinct2 court jail fort firehouse guard'],
+    ['Schools','elemcity midcity highcity elemsub midsub highsub'],
+    ['Culture and Learning','library museum bunker opera observe'],
+    ['Science and Media','labs ringhq observe press network mast'],
+    ['Faith and Community','church cathedral hall commons tong']]],
+  ['Homes and Business',[
+    ['Homes and Hotels','manor block ell cross hotel motel'],
+    ['Food and Drink','pub cafe trattoria club diner burger'],
+    ['Shops and Markets','depart store strip grocer market fishmarket pawn'],
+    ['Banks and Services','bank postoffice funeral laundry lockers'],
+    ['Entertainment','cinema vaude opera club drivein bowl arena'],
+    ['Cars and Roadside','pump autoshop dealer garage motel diner burger totem trucks']]],
+  ['Sports',[
+    ['Stadiums and Gyms','football stadium ballpark arena gym vaudegym'],
+    ['Playing Grounds','field track courts']]],
+  ['Industry',[
+    ['Factories and Mills','factory mill boiler furnace stack shell heap'],
+    ['Storage and Freight','depot silos tank water stacks lockers trucks hall'],
+    ['Electric Power','power powerhouse cooling switchyard pylon powerline coal conveyor stack'],
+    ['Nuclear Power','reactors reactor casks intake guard cooling'],
+    ['Water Treatment','clarifier basin digester intake water'],
+    ['Fuel and Gas','gasholder opentank tank sphere bullets loadrack pipes']]],
+  ['Travel',[
+    ['Docks and Shore','crane stacks slip light'],
+    ['Ships and Boats','boxship freighter ferryboat railbarge tug trawler patrol'],
+    ['Railroad','union engine wagons roundhouse engshed sigbox gantry flood'],
+    ['Airport','terminal concourse atc hangar jet runway taxi apron pad garage']]],
+  ['Basics',[
+    ['Simple Buildings',' block ell cross hall wall']]],
+];
+/* other words people look a shape up by */
+const SHAPE_WORDS={ '':'plain block box ordinary simple', pump:'petrol fuel service station', cafe:'coffee donut bakery', pub:'bar tavern saloon irish', trattoria:'pizza restaurant food', club:'disco dance bar', diner:'restaurant food', burger:'fast food restaurant', laundry:'laundromat wash', pawn:'loan shop', funeral:'mortuary undertaker', bank:'money vault', postoffice:'mail', library:'books', museum:'gallery art dinosaur', grocer:'groceries supermarket', market:'farmers produce', fishmarket:'seafood dock',
+  depart:'mall shopping', strip:'mall shops', store:'warehouse shop', cinema:'movies film', vaude:'playhouse stage', opera:'playhouse stage', vaudegym:'boxing fitness gym', gym:'boxing fitness weights', commons:'youth center rec', policehq:'cops headquarters', precinct:'cops station', precinct2:'cops station', court:'judge law', jail:'prison lockup', fort:'prison asylum', wings:'clinic asylum hospital', firehouse:'fire station', dome:'city hall capitol', temple:'city hall capitol bank', quad:'college university', labs:'science university research', ringhq:'tech headquarters office', bunker:'gallery art theater', tong:'chinatown temple', observe:'telescope planetarium',
+  step:'art deco office skyscraper', spire:'art deco office', glass:'office modern', twin:'office', wedge:'triangle', press:'daily paper globe', network:'tv television station', mast:'antenna', manor:'estate mansion house', hotel:'inn', hall:'house barn', block:'apartment office flats', ell:'apartment office flats', cross:'apartment projects housing', arena:'basketball hockey', stadium:'soccer', football:'gridiron', ballpark:'baseball', courts:'tennis basketball', field:'soccer football', depot:'freight truck', stack:'chimney', shell:'ruin abandoned burned', heap:'junk scrapyard', light:'lighthouse beacon', slip:'shipyard', patrol:'cops harbor', union:'train station', atc:'airport', jet:'airplane plane', garage:'car park', totem:'sign billboard', guard:'watchtower prison' };
+
+const shapeName=k=>k?FORMS[k].label:'Plain Block';
+/* every group in order: [{name, section, keys}] */
+function shapeGroups(){ const out=[], seen=new Set(); for(const [section,L] of CATALOG) for(const [name,list] of L){ const keys=(list[0]===' '?['']:[]).concat(list.split(' ').filter(k=>FORMS[k])); keys.forEach(k=>seen.add(k)); out.push({name,section,keys}); } const more=Object.keys(FORMS).filter(k=>!seen.has(k)); if(more.length) out.push({name:'More',section:'Basics',keys:more}); return out; }
+/* the shapes that answer to some words; each word has to turn up */
+function findShapes(words,groups=shapeGroups()){ const W=words.toLowerCase().split(/\s+/).filter(Boolean); if(!W.length) return []; const text=new Map(); for(const g of groups) for(const k of g.keys) text.set(k,(text.get(k)||[shapeName(k),SHAPE_WORDS[k]||''].join(' '))+' '+g.name);
+  const at=(k,t)=>{ const n=shapeName(k).toLowerCase(); return n.startsWith(W[0])?0:W.every(w=>n.includes(w))?1:2; }; return [...text].filter(([k,t])=>{ const l=' '+t.toLowerCase(); return W.every(w=>l.includes(' '+w)); }).map(([k,t])=>[at(k,t),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]); }

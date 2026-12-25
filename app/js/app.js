@@ -218,7 +218,7 @@ function pinPanel(){ if(!pinSpot) return [h('h1',{},'New Place'),h('p',{},'Click
   const build=k=>{ const F=FORMS[k], S=F?F.size:[18,16,14], key='add'+Date.now(), id=store.newId(store.room()); if(!commit([[id,{id,k:'building',p:standing(F,at,S),h:S[2],pl:1,...(F?{bf:k}:{})}]],key)) return; if(was) absorb(was.id,id,key); setTool('select'); select([id]); const f=$('f-n'); if(f&&!was&&matchMedia('(hover:hover)').matches) f.focus(); };
   const mark=k=>{ const c=h('canvas',{width:52,height:64,class:'pinpic','aria-hidden':'true'}), q=c.getContext('2d'); q.scale(2,2); q.fillStyle=k==='town'?'#a7aaa3':PIN_RED; q.beginPath(); if(k==='town') q.arc(13,16,5,0,7); else { q.moveTo(13,31); q.lineTo(7.500,22); q.arc(13,12.500,11.500,Math.PI*.72,Math.PI*2.28); q.closePath(); } q.fill(); if(k!=='town'){ q.translate(6,5.500); q.scale(.58,.58); q.fillStyle='#fff'; q.fill(pinPath(k),'evenodd'); } return h('button',{class:'shape',onclick(){ add('pin',[at],{pt:k,...(k==='town'?{c:'#a7aaa3',z0:-1,z1:1}:{})}); }},c,h('span',{},PINS[k][0].replace(/ \(.*/,''))); };
   return [h('h1',{},was?`A Building for ${was.n||'This Marker'}`:'What Goes Here?'),was&&h('p',{},'Click a building on the map, or pick a new one.'),park&&h('div',{class:'row'},h('button',{class:'line',onclick(){ const id=park.id; edit(id,{pl:1}); setTool('select'); select([id]); }},'Use the Whole Park')),
-    ...(was?[]:[h('h2',{},'Plain Marker'),h('div',{class:'shapes'},['crime','contact','note','hideout','lair','hq','landmark','bar','town'].map(mark))]),h('h2',{},'Landmark'),...shapePicker(null,build)].filter(Boolean); }
+    ...(was?[]:[h('h2',{},'Plain Marker'),h('div',{class:'shapes'},['crime','contact','note','hideout','lair','hq','landmark','bar','town'].map(mark))]),h('h2',{},'Landmark'),...shapePicker(null,build,{title:'New Place'})].filter(Boolean); }
 
 /* ---------- pointer ---------- */
 const ptr=new Map(); let pinch=null, space=false;
@@ -328,7 +328,7 @@ function openMenu(px,py){ if(demo||helper) return; const at=[r1(wx(px)),r1(wy(py
   const here=()=>[clip&&['Paste Here',()=>paste(at),{key:'Ctrl+V'}],null,['Add a Pin Here',()=>{ setTool('pin'); pinTap(px,py); },{key:'P'}],['Add a Label Here',()=>add('label',[at]),{key:'L'}],['Log an Event Here',()=>add('event',[at]),{key:'E'}]], last=[null,['Measure from Here',measure,{key:'Q'}],['Center Here',center]];
   if(it&&sel.size>1&&sel.has(it.id)){ showMenu([sel.size+' Selected',['Move',()=>{ mode='move'; hint(); }],['Duplicate',duplicate,{key:'Ctrl+D'}],['Copy',()=>copy(),{key:'Ctrl+C'}],['Clear Selection',()=>select([]),{key:'Esc'}],null,['Delete All',removeSel,{key:'Del',danger:1}]],px,py); return; }
   const t=tagTarget(L,it), tag=t?[null,...tagRows(t,px,py),null]:[];
-  if(plain){ showMenu([plain.as?FORMS[plain.as.bf].label:'Ordinary Building',['Make This a Place',()=>{ select([]); pinSpot=null; const q=keepBuilding(plain,'pin'+Date.now()); if(q){ select([q.id]); goField('','f-n'); } }],areaToClear(plain.c)&&['Clear This Spot',()=>clearSpot(plain),{key:'Del'}],ward&&['Select '+(ward.n||word('district')),()=>select([ward.id])],...tag,...here().filter(q=>!q||q[0]!=='Add a Pin Here'),...last],px,py); return; }
+  if(plain){ showMenu([plain.as?FORMS[plain.as.bf].label:'Ordinary Building',['Make This a Place',()=>{ select([]); pinSpot=null; const q=keepBuilding(plain,'pin'+Date.now()); if(q){ select([q.id]); goField('','f-n'); } }],!helper&&['Change Shape',()=>changeGhost(plain)],areaToClear(plain.c)&&['Clear This Spot',()=>clearSpot(plain),{key:'Del'}],ward&&['Select '+(ward.n||word('district')),()=>select([ward.id])],...tag,...here().filter(q=>!q||q[0]!=='Add a Pin Here'),...last],px,py); return; }
   if(!it||['water','land'].includes(it.k)&&!it.n){ if(it) select([it.id]); else select([]); showMenu([...tag,...here(),...last,['Find a Place',findPlace,{key:'\\'}],it&&['Delete '+kindName(it.k,it),removeSel,{danger:1}]],px,py); return; }
   if(!sel.has(it.id)) select([it.id]); const id=it.id, K=KINDS[it.k], road=isRoad(it.k), edge=nodal(it)&&onLine(it,px,py), kinds=['highway','avenue','street','alley'];
   showMenu([...(t===it?tag.slice(1):[it.n||kindName(it.k,it),...(tag.length?[...tag.slice(1)]:[])]),
@@ -336,6 +336,7 @@ function openMenu(px,py){ if(demo||helper) return; const at=[r1(wx(px)),r1(wy(py
     ['Rename',()=>{ if(road&&!it.rp){ const n=nearest(at[0],at[1],path(it)); setTool('naming'); openName(id,[n.x,n.y]); } else goField('','f-n',true); }],
     road&&!it.rp&&['Change Type',()=>showMenu(['Road Type',...kinds.map(k=>[KINDS[k].label,()=>{ edit(id,{k,w:undefined}); panel(); },{on:k===it.k}])],px,py),{more:1}],
     ['Add a Note',()=>goField('notes','f-notes')],
+    it.k==='building'&&!helper&&['Change Shape',()=>changeShape(id)],
     PLACES.includes(it.k)&&it.pt!=='town'&&!isDist(it.k)&&it.k!=='station'&&canHold(it)&&!isPlace(it)&&['Make This a Place',()=>{ edit(id,{pl:1}); goField('','f-n'); }],
     ['Hide from Players',()=>{ edit(id,{gm:it.gm?undefined:1}); panel(); },{on:!!it.gm}],
     edge&&edge.d<14&&['Add a Node Here',()=>putNode(it,px,py)],
@@ -398,7 +399,7 @@ const tall=f=>{ f.style.height='auto'; f.style.height=f.scrollHeight+2+'px'; }; 
 
 function panel(){ fillPanel(); tips($('panel')); const f=document.querySelector('#panel .title'); if(f) tall(f); }
 function fillPanel(){ const P=$('panel'), it=one(); const top=P.scrollTop, page=(it?it.id:book?'b'+book.tab+book.id:sel.size+'')+!!ghost, same=P.dataset.for===page; P.dataset.for=page;
-  if(mode==='name') P.replaceChildren(...namePanel()); else if(mode==='measure') P.replaceChildren(...measurePanel()); else if(it&&it.k==='event') P.replaceChildren(...eventPanel(it)); else if(player&&it) P.replaceChildren(...playerPanel(it)); else if(book&&!it&&!sel.size&&!ghost&&!listing) P.replaceChildren(...bookPanel()); else if(board&&!it&&!sel.size&&!ghost) P.replaceChildren(...boardPanel()); else if(listing) P.replaceChildren(...tagPanel()); else if(ghost&&!player&&!helper) P.replaceChildren(h('h1',{},ghost.as?FORMS[ghost.as.bf].label:'Ordinary Building'),h('p',{},ghost.as?'Part of what fills this block. Turn it into a place to name it, move it, add notes and change how it looks.':`Part of the street, about ${Math.max(1,Math.round(ghost.h/3.6))} floors. Turn it into a place to name it, add notes and change how it looks.`),h('div',{class:'row'},h('button',{class:'main',onclick(){ const q=ghost; ghost=null; add('building',q.c,{h:Math.round(q.h),pl:1,kp:1,...looksOf(q)}); }},'Make This a Place'),areaToClear(ghost.c)&&h('button',{class:'line',id:'clearspot',onclick:()=>ghost&&clearSpot(ghost)},'Clear This Spot')));
+  if(mode==='name') P.replaceChildren(...namePanel()); else if(mode==='measure') P.replaceChildren(...measurePanel()); else if(it&&it.k==='event') P.replaceChildren(...eventPanel(it)); else if(player&&it) P.replaceChildren(...playerPanel(it)); else if(book&&!it&&!sel.size&&!ghost&&!listing) P.replaceChildren(...bookPanel()); else if(board&&!it&&!sel.size&&!ghost) P.replaceChildren(...boardPanel()); else if(listing) P.replaceChildren(...tagPanel()); else if(ghost&&!player&&!helper) P.replaceChildren(h('h1',{},ghost.as?FORMS[ghost.as.bf].label:'Ordinary Building'),h('p',{},ghost.as?'Part of what fills this block. Change its shape, or turn it into a place to name it and add notes.':`Part of the street, about ${Math.max(1,Math.round(ghost.h/3.6))} floors. Change its shape, or turn it into a place to name it and add notes.`),h('div',{class:'row'},h('button',{class:'main',onclick(){ const q=ghost; ghost=null; add('building',q.c,{h:Math.round(q.h),pl:1,kp:1,...looksOf(q)}); }},'Make This a Place'),h('button',{class:'line',id:'ghostshape',onclick:()=>ghost&&changeGhost(ghost)},'Change Shape'),areaToClear(ghost.c)&&h('button',{class:'line',id:'clearspot',onclick:()=>ghost&&clearSpot(ghost)},'Clear This Spot')));
   else if(it) P.replaceChildren(...itemPanel(it)); else if(sel.size) P.replaceChildren(...(helper?[h('h1',{},sel.size+' Things'),h('p',{},'Click one to read or edit it.')]:manyPanel())); else if(tool==='building') P.replaceChildren(...buildPanel()); else if(tool==='pier') P.replaceChildren(...pierPanel()); else if(tool==='pin') P.replaceChildren(...pinPanel()); else P.replaceChildren(...cityPanel()); P.scrollTop=same?top:0; }
 
 /* ---------- several things at once ---------- */
@@ -583,9 +584,44 @@ function standing(F,c,S){ return F===FORMS.jet&&atGate(M.items.values(),c,S[0],S
 /* put a new building's front on the street beside it; turn: line it up as well */
 function faceRoad(p,turn){ const c=frameOf(p).c, n=roadBy(c,turn?220:120); if(!n) return turn?turnTo(p,180):p; if(turn){ let d=Math.atan2(n.x-c[0],-(n.y-c[1]))*180/Math.PI; if(n.d<.5) d=n.ang*180/Math.PI; return turnTo(p,besideRoad(c,d)??d); }
   let b=0,bd=1e9; for(let i=0;i<p.length;i++){ const q=p[(i+1)%p.length], d=Math.hypot((p[i][0]+q[0])/2-n.x,(p[i][1]+q[1])/2-n.y); if(d<bd){ bd=d; b=i; } } return [...p.slice(b),...p.slice(0,b)]; }
-/* pictures of every shape; on is the one in use */
-function shapePicker(on,pick){ const G=[...new Set(Object.values(FORMS).map(f=>f.g))], tile=(k,label)=>{ const cv=k&&h('canvas',{width:168,height:128,'aria-hidden':'true'}); if(cv) formPicture(k,cv,84,64); return h('button',{class:'shape','aria-pressed':on===k,onclick:()=>pick(k)},cv||h('i',{class:'plain'}),h('span',{},label)); };
-  return [h('div',{class:'shapes'},tile('','Plain Block')),...G.flatMap(q=>[h('h3',{},q),h('div',{class:'shapes'},Object.entries(FORMS).filter(f=>f[1].g===q).map(([k,f])=>tile(k,f.label)))])]; }
+/* ---- picking a shape ---- (the groups are in catalog.js) */
+/* the ones used lately, kept in this browser */
+const FIRST_SHAPES=['block','pub','elemcity','church','step','factory'];
+const lateShapes=()=>{ const l=(local.get('shapes')||[]).filter(k=>k===''||FORMS[k]); return [...l,...FIRST_SHAPES.filter(k=>!l.includes(k))].slice(0,6); };
+const usedShape=k=>local.set('shapes',[k,...(local.get('shapes')||[]).filter(q=>q!==k)].slice(0,12));
+
+/* pictures are drawn once each, when they first come into view */
+const _shots=new Map();
+function shapeShot(k,cv){ let s=_shots.get(k); if(!s){ s=document.createElement('canvas'); s.width=288; s.height=208; formPicture(k,s,144,104); _shots.set(k,s); } cv.getContext('2d').drawImage(s,0,0,cv.width,cv.height); }
+function shapeTile(k,on,pick,see,small){ const cv=k&&h('canvas',{width:288,height:208,'aria-hidden':'true'}); if(cv){ if(see){ cv.shape=k; see.observe(cv); } else shapeShot(k,cv); }
+  const F=FORMS[k], n=v=>M.units==='km'?Math.round(v):Math.round(v/.3048); return h('button',{class:'shape','aria-pressed':on===k,onclick:()=>pick(k)},cv||h('i',{class:'plain'}),h('span',{},shapeName(k)),!small&&h('small',{},F?`${n(F.size[0])} × ${n(F.size[1])} ${M.units==='km'?'m':'feet'}`:'Any size')); }
+
+/* what stands in the side panel: the latest shapes, and the way to all the others. o: as for browseShapes */
+function shapePicker(on,pick,o={}){ const go=k=>{ usedShape(k); pick(k); }, l=lateShapes(); if(on!=null&&!l.includes(on)) l.splice(0,0,on), l.length=6;
+  return [h('button',{class:'line browse',onclick:()=>browseShapes({...o,on,pick})},'Browse All Shapes'),h('h3',{},'Recently Used'),h('div',{class:'shapes'},l.map(k=>shapeTile(k,on,go,null,1)))]; }
+
+/* the window. o: {title, on: the shape in use, pick(shape, usual), lot: what is being changed; there the size is a choice, usual: the choice to begin with} */
+let shapesAt='';
+function browseShapes(o){ const groups=shapeGroups(), all=[...new Set(groups.flatMap(g=>g.keys))]; let q='', usual=!!o.usual; if(shapesAt&&!groups.some(g=>g.name===shapesAt)) shapesAt='';
+  const grid=h('div',{class:'shapegrid',id:'shapegrid'}), nav=h('nav',{class:'shapenav','aria-label':'Shape Groups'}), see=new IntersectionObserver(L=>{ for(const e of L) if(e.isIntersecting){ see.unobserve(e.target); shapeShot(e.target.shape,e.target); } },{root:grid,rootMargin:'300px'});
+  const close=()=>{ see.disconnect(); sheet(null); }, pick=k=>{ close(); usedShape(k); o.pick(k,usual); }, tiles=l=>h('div',{class:'shapes'},l.map(k=>shapeTile(k,o.on,pick,see)));
+  const link=(name,n)=>h('button',{'aria-pressed':!q&&shapesAt===name,onclick(){ shapesAt=name; q=find.value=''; show(); }},h('span',{},name||'All Shapes'),h('small',{},n));
+  const show=()=>{ see.disconnect(); nav.replaceChildren(link('',all.length),...CATALOG.flatMap(([s])=>[h('h3',{},s),...groups.filter(g=>g.section===s).map(g=>link(g.name,g.keys.length))])); const seen=new Set();
+    if(q){ const l=findShapes(q,groups); grid.replaceChildren(h('h2',{},l.length?`${l.length} ${l.length===1?'Match':'Matches'}`:'No Matches'),l.length?tiles(l):h('p',{},'Try a plainer word, such as “school” or “dock”.')); }
+    else if(shapesAt) grid.replaceChildren(h('h2',{},shapesAt),tiles(groups.find(g=>g.name===shapesAt).keys)); else grid.replaceChildren(...groups.flatMap(g=>{ const l=g.keys.filter(k=>!seen.has(k)); l.forEach(k=>seen.add(k)); return l.length?[h('h2',{},g.name),tiles(l)]:[]; })); grid.scrollTop=0; };
+  const find=h('input',{type:'search',id:'f-shape',placeholder:'Search shapes','aria-label':'Search Shapes',autocomplete:'off',oninput(){ q=find.value.trim(); show(); },onkeydown(e){ if(e.key==='Enter'){ const l=q?findShapes(q,groups):[]; if(l.length){ e.preventDefault(); pick(l[0]); } } else if(e.key==='Escape'&&q){ e.stopPropagation(); q=find.value=''; show(); } }});
+  const sizes=()=>{ const b=(v,t)=>h('button',{'aria-pressed':usual===v,onclick(){ usual=v; size.replaceChildren(...sizes()); }},t); return [b(true,'Usual Size'),b(false,'Fit This Lot')]; }, size=h('div',{class:'tabs',role:'group','aria-label':'Size'}); if(o.lot) size.append(...sizes());
+  show(); sheet(h('div',{class:'box browser',role:'dialog','aria-label':o.title||'Shapes'},h('div',{class:'shapehead'},h('h1',{},o.title||'Shapes'),o.lot&&size,find,h('button',{class:'line',onclick:close},'Close')),nav,grid),'shapes'); if(matchMedia('(hover:hover)').matches) find.focus(); const now=o.on&&grid.querySelector('[aria-pressed=true]'); if(now) grid.scrollTop=now.offsetTop-grid.offsetTop-grid.clientHeight/2+80; }
+
+/* ---- another shape for a building that stands already ----
+   usual: at the size it was drawn for, its front staying on the same line; otherwise fitted to the lot */
+function reshaped(p,k,usual){ const F=FORMS[k]; if(!F) return p; if(F.free&&!usual) return p; const q=squared(p); if(!usual) return q; const f=frameOf(q), a=dist(q[0],q[1])||1, m=[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2], n=[(q[3][0]+q[2][0])/2-m[0],(q[3][1]+q[2][1])/2-m[1]], l=Math.hypot(...n)||1, u=[(q[1][0]-q[0][0])/a,(q[1][1]-q[0][1])/a], [w,d]=F.size;
+  const at=(x,y)=>[r1(m[0]+u[0]*x+n[0]/l*y),r1(m[1]+u[1]*x+n[1]/l*y)]; return [at(-w/2,0),at(w/2,0),at(w/2,d),at(-w/2,d)]; }
+/* q: one of the ordinary buildings that fill a block. It becomes a building of its own, yet no place: no name, no pin. */
+function changeGhost(q){ if(locked()) return; const was=q.as&&q.as.bf||''; browseShapes({title:'Change Shape',on:was||null,lot:1,usual:true,pick(k,usual){ const F=FORMS[k], key='shape'+Date.now(), id=store.newId(store.room()), p0=q.c.map(v=>[r1(v[0]),r1(v[1])]), p=reshaped(p0,k,usual), look=looksOf(q);
+    const it={id,k:'building',p,kp:1,h:F?usual?F.size[2]:Math.max(3,Math.round(F.size[2]*clamp(Math.sqrt(dist(p[0],p[1])*dist(p[1],p[2])/F.size[0]/F.size[1]),.5,1.8))):Math.round(q.h),...(look.rf?{rf:look.rf}:{}),...(look.dk?{dk:1}:{}),...(F?{bf:k}:{})}; ghost=null; if(commit([[id,it]],key)){ select([id]); toast('Shape changed. It’s still an ordinary building, with no name or pin.'); } else panel(); }}); }
+function changeShape(id){ if(locked()) return; const it=M.items.get(id); browseShapes({title:'Change Shape',on:it.bf||'',lot:1,usual:false,pick(k,usual){ const o=M.items.get(id), F=FORMS[k], was=FORMS[o.bf]; edit(id,F?{bf:k,p:usual?reshaped(o.p,k,true):F.free&&o.p.length<9?o.p:squared(o.p),...(was&&o.c===was.c?{c:undefined}:{}),...(usual||o.h===undefined?{h:F.size[2]}:{})}:{bf:undefined,c2:undefined},'shape'); panel(); }}); }
+
 const pierKinds=(val,on)=>fPick('pr','Pier Type',Object.entries(PIERS).map(([k,v])=>[k,v.label]),val,on);
 function pierPanel(){ return [h('h1',{},'New Pier'),h('p',{},'Start on the shore and draw out over the water.'),pierKinds(pierKind,v=>{ pierKind=v; panel(); })]; }
 /* a pier keeps the width you gave it; one still at its usual width takes the new kind's */
@@ -594,13 +630,11 @@ function pierSection(it){ const id=it.id, cur=()=>M.items.get(id); return [pierK
 function railSection(it){ const id=it.id, out=[fRange(it,'tk','Tracks',1,4,1,1,v=>String(v)),fPick('tv','Train',[['','None'],...Object.entries(TRAINS)],it.tv||'',v=>{ edit(id,{tv:v||undefined},'tv'); panel(); })]; if(it.tv) out.push(fRange(it,'tl','Cars',2,100,1,24,v=>String(v)),fRange(it,'tp','Train Position',0,100,1,50,v=>v+'% along'),h('div',{class:'row'},h('button',{class:'line',onclick(){ const o=M.items.get(id); edit(id,{p:[...o.p].reverse(),tp:100-(o.tp??50)}); panel(); }},'Turn Train Around'))); return out; }
 function yardSection(it){ const Q=yardOf(it), id=it.id, turn=((Math.round(it.ya??Q.ang*180/Math.PI)%180)+180)%180, pick=(k,label,o)=>fPick(k,label,Object.entries(o),it[k]||Object.keys(o)[0],v=>{ edit(id,{[k]:v===Object.keys(o)[0]?undefined:v},k); panel(); });
   return [fRange({...it,tn:Math.min(it.tn??Q.fit,Q.fit)},'tn','Tracks',0,Math.max(2,Q.fit),1,Q.fit,v=>v?String(v):'None, just ground'),pick('cg','Cargo',CARGO),it.cg!=='none'&&fRange(it,'tf','Fullness',0,100,5,55,v=>v+'%'),pick('ye','Lines Enter at',YARD_ENDS),fRange({...it,ya:turn},'ya','Track Direction',0,179,1,turn,v=>v+'°'),fColor(it.c?it:{...it,c:'#2b2a27'},['#2b2a27','#2a2622','#3a3b39','#24282a','#3b352c'],'Ground'),h('p',{},`Holds up to ${Q.fit} tracks. A railway you draw snaps to the point where the tracks come together.`)].filter(Boolean); }
-function buildPanel(){ return [h('h1',{},'New Building'),h('p',{},'Pick a shape, then click the map. It turns to face the nearest street, a ship ties up at the nearest pier, and a train stands on the nearest track.'),...shapePicker(stamp,k=>{ stamp=k; cancelDraft(); panel(); })]; }
-let shapesOpen=false;
+function buildPanel(){ return [h('h1',{},'New Building'),h('p',{},'Pick a shape, then click the map. It turns to face the nearest street, a ship ties up at the nearest pier, and a train stands on the nearest track.'),...shapePicker(stamp,k=>{ stamp=k; cancelDraft(); panel(); hint(); },{title:'New Building'})]; }
 function shapeSection(it){ const id=it.id, F=FORMS[it.bf], f=frameOf(it.p), cur=()=>M.items.get(id), out=[], set=(key,x)=>edit(id,x,key);
   const slide=(k,label,min,max,v,fmt,f)=>{ const b=h('b',{style:'font-weight:500'},fmt(v)); return h('label',{},h('span',{},label,b),h('input',{type:'range',id:'f-'+k,min,max,step:1,value:Math.round(v),oninput(e){ b.textContent=fmt(+e.target.value); f(+e.target.value); }})); };
   const pic=F&&h('canvas',{width:168,height:128,'aria-hidden':'true'}); if(pic) formPicture(it.bf,pic,84,64);
-  out.push(h('button',{class:'line shapebtn','aria-expanded':shapesOpen,onclick(){ shapesOpen=!shapesOpen; panel(); }},pic||h('i',{class:'plain'}),h('span',{},h('small',{},'Shape'),F?F.label:'Plain Block')));
-  if(shapesOpen) out.push(...shapePicker(it.bf||'',k=>{ const o=cur(), G=FORMS[k], was=FORMS[o.bf]; edit(id,G?{bf:k,p:G.free&&o.p.length<9?o.p:squared(o.p),...(was&&o.c===was.c?{c:undefined}:{}),...(o.h===undefined?{h:G.size[2]}:{})}:{bf:undefined,c2:undefined},'shape'); shapesOpen=false; panel(); }));
+  out.push(h('button',{class:'line shapebtn',id:'changeshape',onclick:()=>changeShape(id)},pic||h('i',{class:'plain'}),h('span',{},h('small',{},'Change Shape'),F?F.label:'Plain Block')));
   out.push(fRange(it,'h','Height',4,320,1,20,v=>F&&F.boat?length(v):`${Math.max(1,Math.round(v/3.6))} floors`));
   const DIR=['north','northeast','east','southeast','south','southwest','west','northwest'], say=v=>`${v%360}°, ${DIR[Math.round(v/45)%8]}`;
   out.push(slide('turn',F&&F.boat?'Bow':'Facing',0,359,facing(f),say,v=>set('turn',{p:turnTo(cur().p,v)})));
@@ -1028,6 +1062,7 @@ const TIPS={
   'Lamps':'Lamplight along the paths.',
   'Try Another Layout':'Lays the paths and everything between them out afresh. Undo brings the old layout back.',
   'Station Style':'Automatic picks the building that suits the ward, the ground and the lines that stop here.',
+  'Change Shape':'Swaps this building for any shape in the catalog. It stays an ordinary building unless you make it a place.',
   'Clear This Spot':'Takes this building away and keeps the ground empty. Nothing new is put there.',
   'Shops on Main Roads':'How much of each avenue is lined with gas stations, strip malls, diners, movie theaters and the like. They gather where two avenues meet.',
   'Density':'How much of the land is built on. Lower it for empty lots and gaps.',
