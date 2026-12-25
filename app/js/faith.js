@@ -9,8 +9,9 @@ function drawnAt([w,d,H],T){ const kx=T.w/w, ky=T.d/d, k=P=>P.map(([X,Y])=>[X*kx
   return {...T,w,d,H,S,group:b=>T.group(b&&[b[0]*kx,b[1]*ky,b[2]*kx,b[3]*ky]),art:(side,at,P,look)=>T.art(side,at*(side%2?kx:ky),P.map(([u,z])=>[u*(side%2?ky:kx),z]),look),
     gable:(X,Y,a,b,z0,z1,m=1,along='y')=>S(T.R(X,Y,a,b),z0,z1,m,along==='y'?[[X,Y-b/2],[X,Y-b/2],[X,Y+b/2],[X,Y+b/2]]:[[X-a/2,Y],[X+a/2,Y],[X+a/2,Y],[X-a/2,Y]])}; }
 
-function faithForm(T0){ const T=drawnAt(FAITH_SIZE[T0.it.bf],T0), {S,R,O,gable,w,d,it,floor}=T, {x,p1,both,dead,sd,roofC,dark,warm,m,G,B,glow,near,on,pane,panes,vault,ground,flat,stone,white,gold,circle,lot,trees}=civicKit(T);
-  const wall=it.c||FORMS[it.bf].c, blue=dead?'#2a3238':'#4f86a8', wine=dead?'#2c2324':'#a8504a', all=[0,1,2,3], grass='#2c3a2e';
+/* the builders that churches, old houses and the like are made of, on top of the civic kit */
+function gothicKit(T){ const {S,R,O,gable,it,floor}=T, K=civicKit(T), {x,p1,both,dead,roofC,m,G,B,on,pane,panes,flat,stone,gold}=K, dark=K.dark, warm=K.warm;
+  const wall=it.c||FORMS[it.bf].c, all=[0,1,2,3];
   /* the end wall under a pitched roof: on sides 0 and 2 for a ridge that runs front to back, 1 and 3 for one across */
   const peak=(side,X,Y,a,b,z0,z1,c=wall)=>{ const t=(side%2?b:a)/2; on(side,X,Y,a,b,side%2?Y:X,[[-t,m(z0)],[t,m(z0)],[0,m(z1)]],{c}); };
   /* a long hall with tall windows down its sides under a pitched roof */
@@ -32,6 +33,10 @@ function faithForm(T0){ const T=drawnAt(FAITH_SIZE[T0.it.bf],T0), {S,R,O,gable,w
   const steps=(X,y0,y1,a,z,n=3)=>{ G(X,(y0+y1)/2,a,Math.abs(y1-y0)); for(let i=0;i<n;i++){ const y=lerp(y0,y1,i/n); B(X,(y+y1)/2,a,Math.abs(y1-y),m(z*i/n),m(z*(i+1)/n),i&1?'#9c937c':'#b0a78f'); } };
   const path=(X,Y,a,b,c='#8b8676')=>floor(()=>flat(X,Y,a,b,m(.14),c));
   const pinnacle=(X,Y,a,z0,z1,z2,c=stone)=>{ B(X,Y,a,a,m(z0),m(z1),c); S(R(X,Y,a*1.2,a*1.2),m(z1),m(z2),c,R(X,Y,.12,.12),x); };
+  return {...K,wall,all,peak,hall,round,rose,ledged,bands,spire,cross,star,turned,DOME,door,steps,path,pinnacle,ONION}; }
+
+function faithForm(T0){ const T=drawnAt(FAITH_SIZE[T0.it.bf],T0), {S,R,O,gable,w,d,it,floor}=T, {x,p1,both,dead,sd,roofC,dark,warm,m,G,B,glow,near,on,pane,panes,vault,ground,flat,stone,white,gold,circle,lot,trees,wall,all,peak,hall,round,rose,ledged,bands,spire,cross,star,turned,DOME,door,steps,path,pinnacle,ONION}=gothicKit(T);
+  const blue=dead?'#2a3238':'#4f86a8', wine=dead?'#2c2324':'#a8504a', grass='#2c3a2e';
 
   switch(it.bf){
     /* a cathedral that is also a light for ships: star-strewn blue roofs, a crowned Lady over a great rose window, and a
