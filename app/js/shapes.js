@@ -224,6 +224,22 @@ const FORMS = {
   garment:{label:"Garment loft", size:[26,34,34], c:'#75503f', c2:'#4b6a60'},
   derrick:{label:"Oil derrick", size:[22,20,36], c:'#6b5a4a', c2:'#5d6668'},
   truckstop:{label:"Truck stop", size:[62,44,12], c:'#8b7f6a', c2:'#a0483a'},
+  brownrow:  {label:'Row of brownstones', size:[36,24,15], c:'#6a4536', c2:'#8f7a64', fine:1},
+  paintedrow:{label:'Painted Victorian houses', size:[34,24,15], c:'#8c9160', c2:'#3f484c', fine:1},
+  dumbbell:  {label:'Pair of old tenements', size:[32,32,23], c:'#6b4030', c2:'#4f6a60', fine:1},
+  courttenement:{label:'Tenement around a yard', size:[38,38,20], c:'#6d4a38', c2:'#8f7f64', fine:1},
+  cornerflat:{label:'Corner walk-up with a round tower', size:[22,24,20], c:'#74493a', c2:'#4f7568', fine:1},
+  courtflats:{label:'Courtyard apartments', size:[56,44,24], c:'#6e4a3a', c2:'#b9ae96', fine:1},
+  grandflats:{label:'Grand old apartment house', size:[64,60,44], c:'#8a7450', c2:'#4c6660', fine:1},
+  moderne:   {label:'Streamlined apartments', size:[48,30,28], c:'#b5ab93', c2:'#5f7f78', fine:1},
+  sro:       {label:'Residential hotel', size:[20,28,28], c:'#5f4436', c2:'#8f7f64', fine:1},
+  balconies: {label:'Apartment slab with balconies', size:[56,24,42], c:'#77705f', c2:'#a59f8e', fine:1},
+  condemned: {label:'Condemned tenement', size:[24,26,20], c:'#5c4438', c2:'#3a3834', fine:1},
+  gardenflats:{label:'Garden apartments', size:[72,56,10], c:'#7a4f3e', c2:'#4a5254', fine:1},
+  trailers:  {label:'Trailer park', size:[70,54,5], c:'#a5aba6', c2:'#6b3a30', fine:1},
+  shanty:    {label:'Shantytown', size:[54,42,6], c:'#6b5a42', c2:'#5f6664', fine:1},
+  penthouse: {label:'Apartments with a penthouse', size:[40,34,46], c:'#7d6a55', c2:'#b9ae96', fine:1},
+  mews:      {label:'Mews houses', size:[52,34,8], c:'#7d5a48', c2:'#474c4c', fine:1},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -525,6 +541,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'hotel': case 'motel': case 'depart': case 'strip': case 'grocer': case 'factory': case 'mill': case 'depot': case 'brewery': case 'slaughter': case 'printworks': case 'bottling': case 'foundry': case 'sawmill': case 'cannery': case 'breadworks': case 'drugstore': case 'butcher': case 'barber': case 'toystore': case 'jeweler': case 'bookshop': case 'musicshop': case 'florist': case 'donutshop': case 'hatter': case 'cobbler': case 'optician': case 'refinery': case 'grainelev': case 'icehouse': case 'distillery': case 'cementworks': case 'carbreakers': case 'flophouse': case 'cabins': case 'chemplant': case 'garment': case 'derrick': case 'truckstop': tradeForm(boxed()); break;
     case 'bigtop': case 'sideshow': case 'circuswagons': case 'menagerie': case 'circushall': case 'fairgate': case 'midway': case 'helter': case 'swings': case 'teacups': case 'fortune': case 'clownhouse': case 'ferris': case 'coaster': case 'loopcoaster': case 'carousel': case 'droptower': case 'flume': case 'ghosttrain': case 'bumpers': case 'swingship': case 'fairycastle': case 'planks': case 'boardarcade': case 'snackrow': case 'pierhall': case 'minigolf': fairForm(boxed()); break;
     case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': stageForm(boxed()); break;
+    case 'brownrow': case 'paintedrow': case 'dumbbell': case 'courttenement': case 'cornerflat': case 'courtflats': case 'grandflats': case 'moderne': case 'sro': case 'balconies': case 'condemned': case 'gardenflats': case 'trailers': case 'shanty': case 'penthouse': case 'mews': dwellForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
