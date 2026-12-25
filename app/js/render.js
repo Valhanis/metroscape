@@ -22,6 +22,7 @@ const PINS = { // 24 x 24 outlines
   contact:['Contact','M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM3 21c0-5 4-7.500 9-7.500s9 2.500 9 7.500z'], bar:['Bar or club','M3 4h18l-7.500 8.500V19H17v2H7v-2h3.500v-6.500z'],
   note:['Note','M5 2h10l4 4v16H5zM8 9h8v1.800H8zm0 4h8v1.800H8z'],
   park:['Park or garden','M12 1.500l6 8h-3l4.500 6.500h-6v6h-3v-6h-6L9 9.500H6z'],
+  parking:['Parking','M6 2.500h8a6 6 0 0 1 0 12h-3.500v7H6zM10.500 6.500v4h3.200a2 2 0 0 0 0-4z'],
   church:['Church','M10.300 1.500h3.400v4.200h4.300v3.400h-4.300v3.400l7.300 4.500V22h-6.800v-3.500a2.200 2.200 0 0 0-4.400 0V22H3v-5l7.300-4.500V9.100H6V5.700h4.300z'],
   sport:['Ballpark or arena','M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM5.600 5.200c2.900 4.200 2.900 9.400 0 13.600l1.700 1.200c3.500-5 3.500-11 0-16zM18.400 5.200c-2.900 4.200-2.900 9.400 0 13.600l-1.700 1.200c-3.500-5-3.500-11 0-16z'],
   stage:['Theater or music','M9 4l11-2.500v14a3.200 3.200 0 1 1-2.600-3.100V7l-5.800 1.300v9.900A3.200 3.200 0 1 1 9 15.100z'],
@@ -205,7 +206,7 @@ class Renderer {
     const wash=(it,c,a)=>{ g.beginPath(); trace(path(it),1); g.fillStyle=c; g.globalAlpha=a; g.fill(); g.globalAlpha=1; };
     if(v.show.districts||F) for(const it of [...by.district,...by.hood]){ const q=look(it); if(F){ if(q){ wash(it,q.c,s<.36?.5:.28); if(q.c2) stripes(it,q.c2,s<.36?.55:.3); } else if(it.k==='district') wash(it,'#6d7a80',.1); } else if(it.k==='district'||it.c) wash(it,it.c||'#6d7a80',s<.36?.3:s<1.4?.16:.09); }
     for(const it of by.zone){ const q=look(it); wash(it,q?q.c:it.c||'#6d7a80',s<.36?.42:.22); if(q&&q.c2) stripes(it,q.c2,.4); }
-    for(const it of by.park){ const p=path(it); g.beginPath(); trace(p,1); g.fillStyle=INK.park; g.globalAlpha=F?.55:1; g.fill(); g.globalAlpha=1; g.strokeStyle=INK.parkLine; g.lineWidth=1; g.stroke(); }
+    for(const it of by.park){ const p=path(it); g.beginPath(); trace(p,1); const lot=isLot(it); g.fillStyle=lot?'#2a2e2f':INK.park; g.globalAlpha=F?.55:1; g.fill(); g.globalAlpha=1; g.strokeStyle=lot?'#5c6361':INK.parkLine; g.lineWidth=1; g.stroke(); }
     const track={X,Y,s,view,F,up:v.show.buildings?this.rise(v):0,line:trace}; for(const it of by.yard.sort(o)) drawYard(g,it,track);
     if(v.show.buildings&&s>.16) for(const q of this.sites(m,view)) drawSite(g,q,track,s<=.42||v.rough);
     for(const it of by.hill) this.hill(g,it,X,Y,s);
@@ -350,7 +351,7 @@ class Renderer {
 
   /* what lies inside a park. Water drawn in it shows through, too. */
   park(g,m,v,it,by,s){ const {X,Y,view}=this, W=by.water.filter(q=>boxHit(box(q),box(it))&&((q.o||0)>(it.o||0)||Math.abs(area(path(q)))<Math.abs(area(path(it))))), V=by.river.filter(q=>q.st!=='tunnel'&&boxHit(box(q),box(it),(q.w||80)/2));
-    const z=box(it); if(s*Math.max(z[2]-z[0],z[3]-z[1])>18&&s>.05){ const K=parkPlan(it,v.frozen?this.look||this.last:v.rough&&!this.pcache.has(it.id)?null:this.lookup(m),this.pcache); if(K&&!v.rough){ const up=this.rise(v); drawPark(g,K,{X,Y,s,view,forms:l=>{ if(v.show.buildings) for(const q of l) drawForm(g,q,{X,Y,s,up}); }}); } }
+    const z=box(it); if(s*Math.max(z[2]-z[0],z[3]-z[1])>18&&s>.05){ const K=parkPlan(it,v.frozen?this.look||this.last:v.rough&&!this.pcache.has(it.id)?null:this.lookup(m),this.pcache); if(K&&!v.rough&&isLot(it)) drawLot(g,K,{X,Y,s,view}); else if(K&&!v.rough){ const up=this.rise(v); drawPark(g,K,{X,Y,s,view,forms:l=>{ if(v.show.buildings) for(const q of l) drawForm(g,q,{X,Y,s,up}); }}); } }
     if(W.length||V.length){ const line=(p,c)=>{ g.beginPath(); p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1]))); if(c) g.closePath(); }; g.save(); line(path(it),1); g.clip(); for(const [c,e] of [[s>.35?'#6b6650':'#33545a',s>.35?2.2*s:2.4],['#142a30',0]]){ for(const q of W){ line(path(q),1); g.fillStyle=g.strokeStyle=c; g.lineWidth=e; g.fill(); if(e) g.stroke(); } for(const q of V){ line(path(q)); g.strokeStyle=c; g.lineWidth=Math.max(1.6,(q.w||80)*s)+e; g.stroke(); } } g.restore(); } }
 
   /* high ground: terraces that lighten as they climb, shaded on the side away from the light, with map-maker's ticks running downhill */
@@ -360,14 +361,14 @@ class Renderer {
           for(;l<L;l+=17){ const x=lerp(a[0],b[0],l/L),y=lerp(a[1],b[1],l/L),k=9+hash2(i,l|0,r)*13; c.tick.moveTo(x,y); c.tick.lineTo(x+nx*k,y+ny*k); } l-=L; } } this.hills.set(it,c); }
     g.save(); g.translate(X(0),Y(0)); g.scale(s,s); g.lineCap='round'; for(const z of c.ring){ g.fillStyle='rgba(226,216,186,.035)'; g.fill(z); } g.lineWidth=Math.max(9,3/s); g.strokeStyle='rgba(0,0,0,.26)'; g.stroke(c.dark); g.lineWidth=Math.max(4,1.4/s); g.strokeStyle='rgba(226,216,186,.13)'; g.stroke(c.lit); if(s>.09){ g.lineWidth=Math.max(1,.8/s); g.strokeStyle='rgba(226,216,186,.17)'; g.stroke(c.tick); } g.restore(); }
   /* trees along the streets, and in the yards where houses stand apart (tr: how many, out of 100) */
-  streetTrees(g,m,v,by,view,X,Y,s){ const look=v.cached?null:this.lookup(m), L=[];
+  streetTrees(g,m,v,by,view,X,Y,s){ const look=v.cached?null:this.lookup(m), L=[], W=by.park.flatMap(q=>isLot(q)&&this.pcache.get(q.id)?.plan?.gates||[]);
     for(const k of ['street','avenue']) for(const it of by[k]){ let l=this.tcache.get(it.id); if(!l||look&&this.old.has(it.id)){ if(!look) continue; l=treesAlong(it,look); this.tcache.set(it.id,l); }
-      for(const [x,y,r] of l){ if(x<view[0]-9||x>view[2]+9||y<view[1]-9||y>view[3]+13) continue; L.push([x,y,r,0]); } }
+      for(const [x,y,r] of l){ if(x<view[0]-9||x>view[2]+9||y<view[1]-9||y>view[3]+13||W.some(e=>inDrive(e,x,y))) continue; L.push([x,y,r,0]); } }
     if(!L.length) return; g.save(); g.translate(X(0),Y(0)); g.scale(s,s); drawTrees(g,L.sort(byDepth),pxPerMetre(g,s),.06); g.restore(); }
 
   /* the ground of the lots along the streets */
 pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it of by[k]){ const b=this.bcache.get(it.id); if(b&&b.dr&&(k!=='alley'||b.length)) for(const D of b.dr) if(boxHit(D.box,this.view,0)) L.push(typeof readyPiece==='undefined'?D:readyPiece(D)); } return L; }
-  grounds(g,by,X,Y,s){ const L=this.pieces(by); if(!L.length) return; g.save(); g.transform(s,0,0,s,X(0),Y(0)); g.lineCap='butt'; drawGround(g,L,s,clamp((s-.6)/.2,0,1)); g.restore(); }
+  grounds(g,by,X,Y,s){ const L=this.pieces(by); if(!L.length) return; g.save(); g.transform(s,0,0,s,X(0),Y(0)); g.lineCap='butt'; drawGround(g,L,s,clamp((s-.6)/.2,0,1),this.view); g.restore(); }
   /* light from the shop windows, on the pavement */
   glow(g,by,X,Y,s){ g.save(); g.transform(s,0,0,s,X(0),Y(0)); g.fillStyle=INK.lit; g.globalAlpha=.09; for(const D of this.pieces(by)) if(D.q.glow) g.fill(D.q.glow); g.restore(); }
 
@@ -452,11 +453,11 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
         put(t,X(q[0]),Y(q[1])+d,o); }
       if(v.show.districts) for(const it of by.hood){ if(!it.n||!seen(it)||reach(it)<24) continue; const q=spot(it); put(wrap(it.n,14),X(q[0]),Y(q[1]),{px:clamp(reach(it)*.1,13,21)*(it.lsz||1),f:it.f||'deco',w:400,c:'#d5d2c6',it,force:it.lx!=null}); }
       if(v.show.turf) for(const it of by.turf){ if(!it.n||!seen(it)||reach(it)<30) continue; const q=spot(it); put(wrap(it.n,16),X(q[0]),Y(q[1]),{px:15*(it.lsz||1),f:it.f||'type',c:'#f0b9b1',it,force:it.lx!=null}); }
-      for(const k of ['water','land','park','yard','hill']) for(const it of by[k]){ if(!it.n||pinned.has(it.id)||v.player&&it.gp||!seen(it)||reach(it)<30) continue; const q=spot(it); put(wrap(it.n,14),X(q[0]),Y(q[1]),{px:clamp(reach(it)*.09,13,k==='park'||k==='yard'||k==='hill'?18:26)*(it.lsz||1),f:it.f||(k==='park'||k==='yard'?'street':'serif'),w:k==='park'?500:400,c:k==='water'?'#8fa9ad':k==='park'?'#9db8a4':INK.dim,it}); }
+      for(const k of ['water','land','park','yard','hill']) for(const it of by[k]){ if(!it.n||pinned.has(it.id)||v.player&&it.gp||!seen(it)||reach(it)<30) continue; const q=spot(it); put(wrap(it.n,14),X(q[0]),Y(q[1]),{px:clamp(reach(it)*.09,13,k==='park'||k==='yard'||k==='hill'?18:26)*(it.lsz||1),f:it.f||(k==='park'||k==='yard'?'street':'serif'),w:k==='park'?500:400,c:k==='water'?'#8fa9ad':k==='park'&&!isLot(it)?'#9db8a4':INK.dim,it}); }
       for(const it of by.building){ if(!it.n||pinned.has(it.id)||v.player&&it.gp||!seen(it)||!v.show.buildings) continue; const q=spot(it), dy=FORMS[it.bf]?(it.h||20)*liftOf(it.h||20)*this.rise(v)*s*.5:(this.lift&&s>.8&&v.show.height)?Math.min(it.h||20,260)*.24*clamp((s-.8)/1.1,0,1)*s:0; put(wrap(it.n,16),X(q[0]),Y(q[1])-(it.lx!=null?0:dy),{px:(s>1.4?15:13)*(it.lsz||1),f:it.f||'street',it}); }
       if(v.show.transit) for(const it of by.station) if(it.n&&seen(it)&&s>(v.board?.075:.13)) { const x=X(it.p[0][0]),y=Y(it.p[0][1]); const d=clamp(s*14,3.6,9)+10, sides=past.was('a'+it.id)?[['a',-d],['n',d]]:[['n',d],['a',-d]]; for(const [key,e] of sides) if(put(it.n,x,y+e,{px:13,f:'street',it,key})) break; }
       for(const {it,q,a,x,y0,under} of pins){ if(!it.n||a<.35) continue; const fade=clamp((a-.35)/.65,0,1), hid=it.gm||it.gp;
-        if(it.k==='park'){ const px=clamp(reach(it)*.09,13,18)*(it.lsz||1), t=wrap(it.n,14); put(t,x,y0+px*.7+3+(t.split('\n').length-1)*px*.54,{px,f:it.f||'street',w:500,c:hid?'#f0b9b1':'#9db8a4',a:fade,it}); continue; }
+        if(it.k==='park'){ const px=clamp(reach(it)*.09,13,18)*(it.lsz||1), t=wrap(it.n,14); put(t,x,y0+px*.7+3+(t.split('\n').length-1)*px*.54,{px,f:it.f||'street',w:500,c:hid?'#f0b9b1':isLot(it)?INK.dim:'#9db8a4',a:fade,it}); continue; }
         const at=it.lx!=null, t=it.k==='building'?wrap(it.n,24):it.n, extra=(t.split('\n').length-1)*7.6; put(t,at?X(it.lx):x,at?Y(it.ly):y0+(q.pt==='town'?13:under+extra),{px:14*(it.lsz||1),f:it.f||'street',a:fade,it,c:hid?'#f0b9b1':INK.text}); }
       // no line writes its name across the station it runs through
       if(up) for(const it of tops) if(FORMS[it.bf].hub&&seen(it)){ const f=frameOf(it.p), r=f.w*.42*s; for(let t=-.5;t<=.5;t+=.2){ const x=X(f.c[0]+f.v[0]*f.d*t), y=Y(f.c[1]+f.v[1]*f.d*t); taken.push([x-r,y-r,x+r,y+r]); } }

@@ -58,7 +58,7 @@ Lookup.prototype.spotIn=function(i,j){ const S=185, k=i*100003+j; this.among=thi
   this.among.set(k,r); return r; };
 
 /* Sets those places down along one road. Returns {parts, lots, trees, cars, held:{side:[[from,to]]}}; held stretches get no other buildings. */
-function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],trees:[],cars:[],lines:[],held:{1:[],'-1':[]}}, p=path(road), seen=new Set(); let run=0;
+function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],trees:[],cars:[],marks:[],lamps:[],lines:[],held:{1:[],'-1':[]}}, p=path(road), seen=new Set(); let run=0;
   const spots=[]; for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i], l=dist(a,b), n=Math.max(1,Math.ceil(l/60)); for(let q=0;q<=n;q++){ const x=lerp(a[0],b[0],q/n), y=lerp(a[1],b[1],q/n), i0=Math.floor((x-75)/S), i1=Math.floor((x+75)/S), j0=Math.floor((y-75)/S), j1=Math.floor((y+75)/S); for(let u=i0;u<=i1;u++) for(let v=j0;v<=j1;v++){ const k=u*100003+v; if(seen.has(k)) continue; seen.add(k); const z=look.spotIn(u,v); if(z&&z.road===road.id) spots.push(z); } } }
   for(const z of spots){ if(look.blds.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<75)) continue; // a landmark of yours stands there already
     let best=1e9, t=0, side=1; run=0; for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i], l=dist(a,b); if(l<.01) continue; const f=clamp(((z.x-a[0])*(b[0]-a[0])+(z.y-a[1])*(b[1]-a[1]))/l/l,0,1), e=Math.hypot(z.x-lerp(a[0],b[0],f),z.y-lerp(a[1],b[1],f)); if(e<best){ best=e; t=run+f*l; side=(b[0]-a[0])*(z.y-a[1])-(b[1]-a[1])*(z.x-a[0])>0?1:-1; } run+=l; }
@@ -78,7 +78,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
 function furnish(o,z,w,D,to,lot,ang){ const R=rng(Math.floor(z.u*1e9)), n=o.parts.length, ward=z.d, dead=ward.sc==='dead', ground=(c,q=lot)=>o.lots.push([c,q]), box4=(x,y,a,b)=>[to(x,y),to(x+a,y),to(x+a,y+b),to(x,y+b)];
   const put=(bf,x,y,a,b,h,c,c2)=>{ const p=box4(x,y,a,b).map(q=>[r1(q[0]),r1(q[1])]), m=centroid(p); o.parts.push({c:p,x:m[0],y:m[1],h,t:13,sd:n*7+o.parts.length,it:{id:'~'+Math.floor(z.u*1e9).toString(36)+o.parts.length,k:'building',p,bf,h,c,...(c2?{c2}:{}),...(dead?{dk:1}:{})}}); };
   const tree=(x,y,r=2+R()*1.6)=>o.trees.push([...to(x,y),r,R()<.5?0:1]), row=(x0,y,x1,gap=6)=>{ for(let x=x0;x<=x1;x+=gap) tree(x,y); }, pick=l=>l[Math.floor(R()*l.length)];
-  const cars=(x,y,a,b)=>{ for(let v=y;v+4.6<=y+b+.1;v+=v===y?10.6:5.2+6) for(let u=x;u+2.2<=x+a;u+=2.7) if(R()<(dead?.06:.68)) o.cars.push([box4(u+.35,v+.2,1.9,4.2),Math.floor(R()*7)]); };
+  const cars=(x,y,a,b)=>{ for(let v=y;v+4.6<=y+b+.1;v+=v===y?10.6:5.2+6) for(let u=x;u+2.2<=x+a;u+=2.7) { o.marks.push([to(u,v),to(u,v+4.6)],[to(u+2.7,v),to(u+2.7,v+4.6)]); if(R()<(dead?.06:.68)) o.cars.push([box4(u+.35,v+.2,1.9,4.2),Math.floor(R()*7),z.kind==='drivein']); } if(!dead&&a*b>150) for(let v=y-.4,i=0;v+4.6<=y+b+.1;v+=i++?11.2:10.6) if(i%2===0) for(let u=x+Math.min(a/2,13);u<x+a-4;u+=29) o.lamps.push(to(u,v)); };
   if(z.shop){ furnishShop(z.kind,{w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])}); return; }
   if(isHome(ward.fab)&&SUBURB_LOTS[z.kind]&&furnishHome(z.kind,{w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])})) return;
   switch(z.kind){
@@ -110,14 +110,14 @@ const BASE={square:'#33322d',lawn:'#25312a',grounds:'#25312a',garden:'#2b2e2b',c
 const GROUND_CARS=['#8b8674','#5f6e78','#6b3f36','#3f4648','#77756a','#4b5a52','#9a978a'];
 /* A road's ground is kept in pieces, one for each square of the city it runs through, so that only what is in view gets drawn. Paths come to be when first used. */
 const PIECE=180;
-class Piece { constructor(i,j){ this.box=[i*PIECE-70,j*PIECE-70,i*PIECE+PIECE+70,j*PIECE+PIECE+70]; this.base=new Map(); this.fills=new Map(); this.q={}; this.tr=[]; } path(k){ return this.q[k]||(this.q[k]=new Path2D()); } }
+class Piece { constructor(i,j){ this.box=[i*PIECE-70,j*PIECE-70,i*PIECE+PIECE+70,j*PIECE+PIECE+70]; this.base=new Map(); this.fills=new Map(); this.q={}; this.tr=[]; this.pk=null; } path(k){ return this.q[k]||(this.q[k]=new Path2D()); } }
 for(const k of ['fence','alley','line','shed','stoop','walk','glow']) Object.defineProperty(Piece.prototype,k,{get(){ return this.path(k); }});
 /* how leafy an area is set to be, 1 being usual */
 const trees=d=>d&&d.tr!==undefined?clamp(d.tr/55,0,1.8):.7;
 function dressAlong(road,b,look){ const all=new Map(); let D; const use=(x,y)=>{ const i=Math.floor(x/PIECE), j=Math.floor(y/PIECE), k=i*100003+j; D=all.get(k); if(!D) all.set(k,D=new Piece(i,j)); };
-  const poly=(P,c)=>{ c.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])); P.closePath(); const b=D.box; for(const q of c){ if(q[0]<b[0]) b[0]=q[0]; if(q[0]>b[2]) b[2]=q[0]; if(q[1]<b[1]) b[1]=q[1]; if(q[1]>b[3]) b[3]=q[1]; } }, fill=(c,q,base)=>{ const F=base?D.base:D.fills; let P=F.get(c); if(!P) F.set(c,P=new Path2D()); poly(P,q); }, tree=(x,y,r)=>D.tr.push([x,y,r,0]);
+  const poly=(P,c)=>{ c.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])); P.closePath(); const b=D.box; for(const q of c){ if(q[0]<b[0]) b[0]=q[0]; if(q[0]>b[2]) b[2]=q[0]; if(q[1]<b[1]) b[1]=q[1]; if(q[1]>b[3]) b[3]=q[1]; } }, fill=(c,q,base)=>{ const F=base?D.base:D.fills; let P=F.get(c); if(!P) F.set(c,P=new Path2D()); poly(P,q); }, tree=(x,y,r)=>D.tr.push([x,y,r,0]), bays=()=>D.pk||(D.pk=newBays()), parked=(q,k,still)=>bays().cars.push(streetCar(q,k,still));
   const hw=(road.w||KINDS[road.k].w)/2, rank=KINDS[road.k].rank+hashStr(road.id)/4294967296, L=b.filter(q=>q.m&&DRESSED(q)); let hx=0,hy=0,hr=-1,segs=[],SB=null;
-  const X=b.among; if(X){ for(const [c,q] of X.lots){ use(...q[0]); fill(c,q); } for(const [x,y,r,k] of X.trees){ use(x,y); tree(x,y,r,k); } for(const [q,k] of X.cars){ use(...q[0]); poly(D.path('car'+k),q); } for(const [p,q] of X.lines){ use(...p); D.walk.moveTo(p[0],p[1]); D.walk.lineTo(q[0],q[1]); } }
+  const X=b.among; if(X){ for(const [c,q] of X.lots){ use(...q[0]); fill(c,q); } for(const [x,y,r,k] of X.trees){ use(x,y); tree(x,y,r,k); } for(const [q,k,still] of X.cars){ use(...q[0]); parked(q,k,still); } for(const m of X.marks){ use(...m[0]); bays().stalls.push(m); } for(const l of X.lamps){ use(...l); bays().lights.push(l); } for(const [p,q] of X.lines){ use(...p); D.walk.moveTo(p[0],p[1]); D.walk.lineTo(q[0],q[1]); } }
   const free=(x,y,own,ux,uy,over,cross=1.4)=>{ let min=1e9; if(SB===null) SB=segBoxes(segs); const z=own+28; for(let i=0,k=0;i<segs.length;i++,k+=4){ if(SB[k]-x>z||x-SB[k+2]>z||SB[k+1]-y>z||y-SB[k+3]>z) continue; const g=segs[i], o=g[4]; if(o.id===road.id||o.k==='metro') continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw; if(o.k==='rail'||o.k==='river'||o.k==='highway'||o.rp){ if(e<5) return false; continue; } if(o.k==='alley'){ if(e<.6) return false; continue; }
       const l=Math.hypot(g[2]-g[0],g[3]-g[1])||1, along=Math.abs(((g[2]-g[0])*ux+(g[3]-g[1])*uy)/l)>.75; if(along?e<own-(over?5:0):!over&&e<cross) return false; } return !look.wet(x,y)&&!look.inPark(x,y); };
   // the whole depth of the block, under everything else: a strip to each side, back to the middle
@@ -127,7 +127,7 @@ function dressAlong(road,b,look){ const all=new Map(); let D; const use=(x,y)=>{
         if(Math.abs(x-hx)+Math.abs(y-hy)+75>hr){ hx=x; hy=y; hr=130; segs=roomAround(look,hx,hy,hr); SB=null; } let z=0; const ok=e=>free(x+nx*(hw+e),y+ny*(hw+e),e,ux,uy,1); while(z<63&&ok(z+10.5)) z+=10.5; for(const e of [7,3.5]) if(z<66&&ok(z+e)){ z+=e; break; } const now=[[x+nx*hw,y+ny*hw],[x+nx*(hw+z),y+ny*(hw+z)]]; if(was&&z>0){ use(x,y); fill(d.sc==='dead'?'#272823':BASE[Q.yard],[was[0],now[0],now[1],was[1]],1); } was=now; } } } }
   /* open ground w metres wide put to some use; P(x,y) gives its points, dd how deep it is */
   const useLot=(P,w,dd,set,sd,h)=>{ const lot=[P(1.2,.4-set),P(w-1.2,.4-set),P(w-1.2,dd),P(1.2,dd)], use=h(20); fill(use<.42?'#262a2b':use<.6?'#2b2d27':'#25302a',lot); D.fence.moveTo(...lot[1]); for(const p of [lot[2],lot[3],lot[0]]) D.fence.lineTo(...p);
-    if(use<.42){ for(let y=1;y+4.4<dd;y+=y===1?10:11) for(let x=3;x+2<w-3;x+=2.7) if(hash2(sd+Math.round(x),y,64)<.6) poly(D.path('car'+Math.floor(hash2(sd+Math.round(x),y,65)*7)),[P(x,y),P(x+1.9,y),P(x+1.9,y+4.2),P(x,y+4.2)]); }
+    if(use<.42){ for(let y=1;y+4.4<dd;y+=y===1?10:11) for(let x=3;x+2<w-3;x+=2.7){ bays().stalls.push([P(x-.4,y-.2),P(x-.4,y+4.4)],[P(x+2.3,y-.2),P(x+2.3,y+4.4)]); if(hash2(sd+Math.round(x),y,64)<.6) parked([P(x,y),P(x+1.9,y),P(x+1.9,y+4.2),P(x,y+4.2)],Math.floor(hash2(sd+Math.round(x),y,65)*7)); } if(w>12&&dd>11) bays().lights.push(P(w/2,.4)); }
     else for(let n=0;n<w*dd/(use<.6?70:60);n++){ const p=P(3+hash2(sd,n,66)*(w-6),1+hash2(sd,n,67)*(dd-3)); tree(p[0],p[1],use<.6?.7+hash2(sd,n,68):1.6+hash2(sd,n,68)*1.8,n&1); } };
   for(let i=0;i<L.length;i++){ const q=L[i], Q=DRESSED(q), c=q.c, W=dist(c[0],c[1]), dp=dist(c[1],c[2]); if(W<1||dp<1) continue; use(c[0][0],c[0][1]); const ux=(c[1][0]-c[0][0])/W, uy=(c[1][1]-c[0][1])/W, nx=(c[2][0]-c[1][0])/dp, ny=(c[2][1]-c[1][1])/dp, set=FABRICS[q.f].set, [t0,t1,side,second]=q.m, sd=q.sd%9973, h=k=>hash2(sd,k,61);
     if(Math.abs(q.x-hx)+Math.abs(q.y-hy)+75>hr){ hx=q.x; hy=q.y; hr=130; segs=roomAround(look,hx,hy,hr); SB=null; }
@@ -151,7 +151,7 @@ function dressAlong(road,b,look){ const all=new Map(); let D; const use=(x,y)=>{
     if(deep>6.5&&Q.yard!=='plaza'&&y0<dp+33&&y1<dp+33) poly(D.alley,[at(x0,y0-1.7),at(x1,y1-1.7),at(x1,y1),at(x0,y0)]);
     if(deep>5){ const w=x1-x0, far=dp+deep-3; if(Q.yard==='garden'){ if(h(3)<.5) tree(...at(x0+w*(.25+h(4)*.5),dp+deep*(.35+h(5)*.4)),Math.min(w*.42,1.5+h(6)*1.7),h(7)<.5?0:1); if(h(8)<.28) poly(D.shed,[at(x0+.4,far-2.6),at(x0+3,far-2.6),at(x0+3,far),at(x0+.4,far)]); if(h(9)<.35){ D.line.moveTo(...at(x0+.6,dp+2.2)); D.line.lineTo(...at(x1-.6,dp+deep*.5)); } }
       else if(Q.yard==='court'){ for(let n=0;n<2;n++) if(h(10+n)<.4){ const y=dp+deep*(.25+n*.3); D.line.moveTo(...at(x0+.5,y)); D.line.lineTo(...at(x1-.5,y+(h(12)-.5)*3)); } if(h(13)<.3) tree(...at(x0+w*(.3+h(14)*.4),dp+deep*.6),1.4+h(15)*1.5,1); if(h(16)<.3) poly(D.shed,[at(x1-3.4,far-3),at(x1-.5,far-3),at(x1-.5,far),at(x1-3.4,far)]); }
-      else if(Q.yard==='yard'){ for(let x=x0+1;x+2.2<x1-1;x+=2.8) if(hash2(sd,Math.round(x),62)<.4) poly(D.path('car'+Math.floor(hash2(sd,Math.round(x),63)*7)),[at(x,dp+1),at(x+1.9,dp+1),at(x+1.9,dp+5.2),at(x,dp+5.2)]); } }
+      else if(Q.yard==='yard'){ for(let x=x0+1;x+2.2<x1-1;x+=2.8) if(hash2(sd,Math.round(x),62)<.4) parked([at(x,dp+1),at(x+1.9,dp+1),at(x+1.9,dp+5.2),at(x,dp+5.2)],Math.floor(hash2(sd,Math.round(x),63)*7)); } }
     if(Q.stoop&&!corner&&W<9){ const x=h(17)<.8?.5:W-1.9; poly(D.stoop,[at(x,-set*.75),at(x+1.4,-set*.75),at(x+1.4,0),at(x,0)]); }
     q.co=corner; if(Q.home&&deep>9&&h(21)<.4){ const w=Math.min(3.6,x1-x0-1), a=h(22)<.5?x0+.3:x1-.3-w; q.xt=[{r:[a,y0-7.4,a+w,y0-2.1],z:2.6,roof:'flat',rise:0,kind:'garage'}]; } q.sh=!q.dk&&(Q.shop===1||corner&&h(18)<.72&&W<30||h(19)<(Q.shop||0)*(road.k==='avenue'?2:.45))?1:0; if(q.sh) poly(D.glow,[at(0,0),at(W,0),at(W+1,-set-3.5),at(-1,-set-3.5)]);
     // a wide opening before the next building gets some use of its own
@@ -159,13 +159,14 @@ function dressAlong(road,b,look){ const all=new Map(); let D; const use=(x,y)=>{
     for(const [e,s] of [[e0,-1],[e1,1]]) if(e>13&&!(X&&X.held[side].some(v=>s<0?v[1]<=t0+1&&v[1]>t0-e:v[0]>=t1-1&&v[0]<t1+e))){ const P=s<0?(x,y)=>at(x-e,y):(x,y)=>at(W+x,y); let dd=0; for(;dd<30;dd+=3){ const p=P(e/2,dd+3); if(!free(p[0],p[1],set+dd+3,ux,uy)) break; } if(dd>8) useLot(P,e,dd,set,sd+s,n=>h(n+s*3)); } }
   b.dr=[...all.values()]; return b.dr; }
 /* the pieces in view, one layer at a time */
-function drawGround(g,L,s,near){ g.globalAlpha=near; const each=(k,f)=>{ for(const D of L) if(D.q[k]) f(D.q[k]); }, paint=(k,c)=>{ g.fillStyle=c; each(k,P=>g.fill(P)); };
+function drawGround(g,L,s,near,view){ const seen=(x,y,r)=>x>view[0]-r&&x<view[2]+r&&y>view[1]-r&&y<view[3]+r; g.globalAlpha=near; const each=(k,f)=>{ for(const D of L) if(D.q[k]) f(D.q[k]); }, paint=(k,c)=>{ g.fillStyle=c; each(k,P=>g.fill(P)); };
   for(const m of ['base','fills']){ const by=new Map(); for(const D of L) for(const [c,P] of D[m]) by.has(c)?by.get(c).push(P):by.set(c,[P]); for(const [c,l] of by){ g.fillStyle=c; for(const P of l) g.fill(P,'nonzero'); } }
   paint('alley','#1f2425'); paint('bed','#2d2822'); paint('drive','#42474a'); g.strokeStyle='#4a4b44'; g.lineWidth=4; each('lane',P=>g.stroke(P)); paint('way','#53534a'); paint('deck','#453a2f'); paint('rim','#56574e'); paint('pool','#47808a'); paint('court','#35504a');
   if(s>1){ paint('tramp','#1b2b36'); g.strokeStyle='rgba(200,204,188,.5)'; g.lineWidth=.25; each('mark',P=>g.stroke(P)); } if(s>1.6){ g.strokeStyle='rgba(20,20,18,.5)'; g.lineWidth=.14; each('lamps',P=>g.stroke(P)); paint('bulbs',INK.lit); } paint('hedge','#355a40'); if(s>1.2) paint('bush','#2c4a35'); if(s>1.1){ g.strokeStyle='rgba(170,164,146,.26)'; g.lineWidth=Math.max(.22,.7/s); each('fence',P=>g.stroke(P)); }
   g.strokeStyle='#4f5048'; g.lineWidth=1.8; each('walk',P=>g.stroke(P)); if(s>.9){ g.globalAlpha=near*.75; GROUND_CARS.forEach((c,k)=>paint('car'+k,c)); g.globalAlpha=near; }
+  const lots=s>.8?L.filter(D=>D.pk).map(D=>D.pk):[], in_=clamp((s-.8)/.3,0,1); if(lots.length){ g.globalAlpha=1; for(const f of [lotFloor,lotGlow,lotCars]) for(const B of lots) f(g,B,s,seen,in_); g.globalAlpha=near; }
   if(s>1){ paint('shed','#3b3a34'); paint('stoop','#57534a'); } if(s>1.9){ g.strokeStyle='rgba(214,208,190,.4)'; g.lineWidth=.16; each('line',P=>g.stroke(P)); }
-  const T=[]; for(const D of L) for(const t of D.tr) T.push(t); drawTrees(g,T.sort(byDepth),pxPerMetre(g,s)); }
+  const T=[]; for(const D of L) for(const t of D.tr) T.push(t); drawTrees(g,T.sort(byDepth),pxPerMetre(g,s)); for(const B of lots) lotLamps(g,B,s,seen); }
 
 /* ---- roofs ---- */
 /* tall buildings step back as they rise: [share of the height, how far in] */

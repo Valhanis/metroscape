@@ -11,11 +11,11 @@ const FORM_PIN = { cinema:'stage', drivein:'stage', bowl:'sport', church:'church
   boxship:'dock', freighter:'dock', tug:'dock', railbarge:'dock', ferryboat:'dock', trawler:'dock', patrol:'police' };
 const canHold = i => i.k==='building'||i.k==='park';
 /* what its shape, or a plain word in its name, suggests */
-const guessPin = i => i.k==='park' ? 'park' : /\b(precinct|police)\b/i.test(i.n||'') ? 'police' : /\bhospital\b/i.test(i.n||'') ? 'hospital' : FORM_PIN[i.bf]||'landmark';
+const guessPin = i => isLot(i) ? 'parking' : i.k==='park' ? 'park' : /\b(precinct|police)\b/i.test(i.n||'') ? 'police' : /\bhospital\b/i.test(i.n||'') ? 'hospital' : FORM_PIN[i.bf]||'landmark';
 const isPlace = i => i.k==='pin' || canHold(i)&&!!(i.n||i.pl);
 const _pin = new WeakMap();
 /* the pin something shows: {pt: icon, c: colour}, or null */
-function pinOf(i){ if(i.k==='pin') return i; if(!canHold(i)||i.pk==='none'||!isPlace(i)) return null; let q=_pin.get(i); if(!q) _pin.set(i,q={pt:i.pk||guessPin(i),c:i.pc||(i.k==='park'?PIN_GREEN:PIN_RED)}); return q; }
+function pinOf(i){ if(i.k==='pin') return i; if(!canHold(i)||i.pk==='none'||!isPlace(i)) return null; let q=_pin.get(i); if(!q) _pin.set(i,q={pt:i.pk||guessPin(i),c:i.pc||(isLot(i)?'#5f6e78':i.k==='park'?PIN_GREEN:PIN_RED)}); return q; }
 /* the zoom levels a name or pin shows at */
 const levelsOf = i => { const z=canHold(i)&&pinOf(i)?KINDS.pin.z:KINDS[i.k].z; return [i.z0??z[0],i.z1??z[1]]; };
 /* how much of something is showing (0 to 1) as it comes in at its first level and goes after its last; each keeps its own moment */

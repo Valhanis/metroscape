@@ -46,6 +46,8 @@ const RUNS = { '':'On the ground', bridge:'Bridge', causeway:'Causeway', raised:
 
 const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
 const lerp = (a,b,t) => a + (b-a)*t;
+/* a parking lot is kept as a park of its own type */
+const isLot = it => it.k==='park'&&it.gt==='parking';
 const r1 = v => Math.round(v*10)/10;
 const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
 

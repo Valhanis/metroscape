@@ -1,6 +1,6 @@
 /* The players' map. Anyone can open it, so it asks the database only for the
    public copy and never signs in. */
-import { config, local } from '../../js/config.js?v=20261225012126';
+import { config, local } from '../../js/config.js?v=20261225014856';
 
 const say = t => { document.getElementById('opening').textContent = t; };
 const base = (local ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com') + '/v1/projects/' + config.projectId + '/databases/(default)/documents/public/';
