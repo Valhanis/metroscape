@@ -17,7 +17,7 @@ function shadowForm(T0){ const T=drawnAt(SHADOW_SIZE[T0.it.bf],T0), {S,R,O,w,d,i
   const lamp=(X,Y,z=4.4,c=bulb)=>{ G(X,Y,1,1); Bx(X,Y,.26,.26,0,z,iron); disk(X,Y,1.05,z,z+.9,c,1.05,8,glow); };
   const car=(X,Y,c,up=1)=>{ if(dead) return; const Q=(a,b)=>up?R(X,Y,a,b):R(X,Y,b,a); G(X,Y,up?2:5,up?5:2); S(Q(2,5),m(.3),m(1),c,undefined,x); S(Q(1.8,2.6),m(1),m(1.55),'#161b1d',undefined,x); };
   /* an ambulance or a morgue van, nose to the front */
-  const van=(X,Y,c,stripe)=>{ if(dead) return; G(X,Y,2.4,6); Bx(X,Y+.7,2.3,4.2,.4,2.7,c); Bx(X,Y+.7,2.34,4.24,1.2,1.6,stripe); Bx(X,Y-2.2,2.2,1.6,.4,1.4,c); S(R(X,Y-1.8,2.1,1.2),m(1.4),m(2.3),'#20282b',R(X,Y-1.5,2,.8),x); Bx(X,Y-.9,1.6,.7,2.7,3.1,lit('#ff5a45'),glow); };
+  const van=(X,Y,c,stripe)=>{ if(dead) return; G(X,Y,2.4,6); Bx(X,Y+.7,2.3,4.2,.4,2.7,c); Bx(X,Y+.7,2.34,4.24,1.2,1.6,stripe); flat(X,Y+1.4,1.3,1.3,2.7,stripe); Bx(X,Y-2.2,2.2,1.6,.4,1.4,c); S(R(X,Y-1.8,2.1,1.2),m(1.4),m(2.3),'#20282b',R(X,Y-1.5,2,.8),x); Bx(X,Y-1,1.5,.45,2.7,3,lit('#ff5a45'),glow); };
   const bare=(X,Y,h)=>{ G(X,Y,2,2); Bx(X,Y,.5,.5,0,h,'#3a322b'); for(let i=0;i<6;i++){ const q=i*2.1+X, z=h*(.45+i*.1), l=h*.34; S([[X,Y-.14],[X+Math.cos(q)*l,Y+Math.sin(q)*l-.14],[X+Math.cos(q)*l,Y+Math.sin(q)*l+.14],[X,Y+.14]],m(z),[m(z+.3),m(z+l*.7),m(z+l*.7),m(z+.3)],'#4a4036',undefined,x); } };
   const railing=(X,Y,a,b,z=2.6)=>{ G(X,Y,a,b); S(R(X,Y,a,b),0,m(z),iron,undefined,{dull:1,plain:1,open:1,glass:.4}); Bx(X,Y,a,b,z-.1,z+.1,iron); };
   /* a building with its roof off: far walls, what is inside, then the near walls. put(s,X,Y,a,b) pins things on the inner faces */
