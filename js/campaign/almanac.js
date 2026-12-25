@@ -1,20 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225144341';
-import { writing } from './editor.js?v=20261225144341';
-import { render, tagsIn } from './markdown.js?v=20261225144341';
-import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225144341';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225144341';
-import { PLACE_KINDS } from './entries.js?v=20261225144341';
-import { portraitBox, face } from './portrait.js?v=20261225144341';
-import { web, colorOf } from './web.js?v=20261225144341';
-import { tree } from './tree.js?v=20261225144341';
-import { bringIn, takeOut } from './files.js?v=20261225144341';
-import { cleanTitle } from './pages.js?v=20261225144341';
-import { HERO_KEYS } from './heroes.js?v=20261225144341';
-import { ageOf } from './born.js?v=20261225144341';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261225144341';
-import { shareWith } from './assign.js?v=20261225144341';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225144341';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225150509';
+import { writing } from './editor.js?v=20261225150509';
+import { render, tagsIn } from './markdown.js?v=20261225150509';
+import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225150509';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225150509';
+import { PLACE_KINDS } from './entries.js?v=20261225150509';
+import { portraitBox, face } from './portrait.js?v=20261225150509';
+import { web, colorOf } from './web.js?v=20261225150509';
+import { tree } from './tree.js?v=20261225150509';
+import { bringIn, takeOut } from './files.js?v=20261225150509';
+import { cleanTitle } from './pages.js?v=20261225150509';
+import { HERO_KEYS } from './heroes.js?v=20261225150509';
+import { ageOf } from './born.js?v=20261225150509';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261225150509';
+import { shareWith } from './assign.js?v=20261225150509';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225150509';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
