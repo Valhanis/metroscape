@@ -5,7 +5,7 @@
 
 const CATALOG=[
   ['City Icons',[
-    ['Landmarks','seacathedral network press twist ringhq union vaude vaudegym commons bunker tong clock observe'],
+    ['Landmarks','seacathedral network press twist ringhq union grandopera moviepalace vaude vaudegym commons bunker tong clock observe'],
     ['Monuments and Gardens','obelisk clock pavilion green herostatue vinehouse mausoleum']]],
   ['Towers',[
     ['Grand Old Towers','step spire decoround sunburst coppertop banktower wedge press exchange'],
@@ -27,16 +27,17 @@ const CATALOG=[
     ['Government','dome temple quad wings court postoffice subcontrol embassy records goldvault'],
     ['Law and Emergency','policehq precinct precinct2 court jail fort firehouse guard cityhosp morgue asylum crimescene impound'],
     ['Schools','elemcity midcity highcity elemsub midsub highsub'],
-    ['Culture and Learning','library museum bunker opera observe waxworks records'],
+    ['Culture and Learning','library museum bunker grandopera opera musichall observe waxworks records'],
     ['Science and Media','labs ringhq observe press network mast radiodeco newsstand'],
     ['Cathedrals and Churches','cathedral seacathedral church quaychurch onionchurch storechapel whitechurch brickchurch fieldchurch modchurch bigchurch'],
     ['Temples and Community','synagogue mosque tong commons hall lodge']]],
   ['Homes and Business',[
-    ['Homes and Hotels','manor block ell cross hotel motel'],
+    ['Homes and Hotels','manor block ell cross hotel roofhotel motel'],
     ['Food and Drink','pub cafe trattoria club diner burger'],
     ['Shops and Markets','depart store strip grocer market fishmarket pawn newsstand'],
     ['Banks and Services','bank exchange banktower postoffice funeral laundry lockers goldvault'],
-    ['Entertainment','cinema vaude opera club drivein bowl boardarcade minigolf circushall arena waxworks'],
+    ['Theaters and Music','grandopera opera musichall vaude moviepalace cinema jazzclub deadtheater'],
+    ['Nightlife and Fun','club jazzclub casino roofhotel bowl drivein boardarcade minigolf circushall arena waxworks fightclub'],
     ['Cars and Roadside','pump autoshop dealer garage motel diner burger totem trucks chopshop busterminal impound']]],
   ['Sports',[
     ['Stadiums and Gyms','football stadium ballpark arena gym vaudegym fightclub'],
@@ -59,7 +60,8 @@ const CATALOG=[
 /* other words people look a shape up by */
 const SHAPE_WORDS={ church:'chapel parish catholic', cathedral:'church catholic bishop', seacathedral:'church catholic basilica star sea mary', quaychurch:'chapel parish catholic seamen sailors harbor', whitechurch:'protestant chapel suburban village baptist methodist', brickchurch:'protestant suburban colonial presbyterian baptist methodist', fieldchurch:'protestant suburban episcopal lutheran gothic', modchurch:'protestant suburban lutheran sixties', bigchurch:'protestant suburban megachurch baptist', onionchurch:'orthodox russian greek ukrainian', synagogue:'jewish temple shul', mosque:'muslim islamic', storechapel:'church protestant baptist pentecostal shop', '':'plain block box ordinary simple', pump:'petrol fuel service station', cafe:'coffee donut bakery', pub:'bar tavern saloon irish', trattoria:'pizza restaurant food', club:'disco dance bar', diner:'restaurant food', burger:'fast food restaurant', laundry:'laundromat wash', pawn:'loan shop', funeral:'mortuary undertaker', bank:'money vault', postoffice:'mail', library:'books', museum:'gallery art dinosaur', grocer:'groceries supermarket', market:'farmers produce', fishmarket:'seafood dock',
   deadtheater:'abandoned cinema movies derelict villain gang', oldsubway:'abandoned station metro tunnel underground', tankhideout:'secret base lair rooftop apartment', secretlab:'hidden science mad scientist villain base', cliffhouse:'mansion manor cave gothic house', bosscompound:'mob mafia villa mansion gang', herohangar:'superhero jet headquarters base airplane', funhouse:'clown carnival amusement derelict villain', searchlight:'signal police light hero beacon', smugglers:'boat dock warehouse contraband harbor', chemworks:'factory toxic acid vats abandoned plant', gargoyle:'gothic skyscraper office statue',
-  depart:'mall shopping', strip:'mall shops', store:'warehouse shop', cinema:'movies film', vaude:'playhouse stage', opera:'playhouse stage', vaudegym:'boxing fitness gym', gym:'boxing fitness weights', commons:'youth center rec', policehq:'cops headquarters', precinct:'cops station', precinct2:'cops station', court:'judge law', jail:'prison lockup', fort:'prison asylum', wings:'clinic asylum hospital', firehouse:'fire station', dome:'city hall capitol', temple:'city hall capitol bank', quad:'college university', labs:'science university research', ringhq:'tech headquarters office', bunker:'gallery art theater', tong:'chinatown temple', observe:'telescope planetarium',
+  depart:'mall shopping', strip:'mall shops', store:'warehouse shop', cinema:'movies film', vaude:'playhouse stage', opera:'playhouse stage music ballet', vaudegym:'boxing fitness gym', gym:'boxing fitness weights', commons:'youth center rec', policehq:'cops headquarters', precinct:'cops station', precinct2:'cops station', court:'judge law', jail:'prison lockup', fort:'prison asylum', wings:'clinic asylum hospital', firehouse:'fire station', dome:'city hall capitol', temple:'city hall capitol bank', quad:'college university', labs:'science university research', ringhq:'tech headquarters office', bunker:'gallery art theater', tong:'chinatown temple', observe:'telescope planetarium',
+  grandopera:'music ballet theater dome stage', musichall:'concert theater art deco stage', moviepalace:'cinema film theater moorish', jazzclub:'music bar nightclub saxophone blues', casino:'gambling cards roulette poker mob', roofhotel:'inn pool terrace nightlife',
   asylum:'madhouse sanatorium mental hospital abandoned gothic villain', fightclub:'boxing ring warehouse underground brawl gang', wreck:'shipwreck boat sunk villain lair base harbor', waxworks:'candle horror figures museum villain', cityhosp:'emergency room clinic ambulance doctor helipad medical', morgue:'coroner medical examiner dead bodies mortuary', radiodeco:'radio station broadcast studio art deco microphone', gumshoe:'private eye investigator noir office', newsstand:'newspaper magazines kiosk paper', subcontrol:'metro train dispatch transit operations center',
   chopshop:'stolen cars garage gang mechanic', crimescene:'murder police chalk outline tape detective', toylair:'toys clown jack in the box villain derelict', icelair:'ice frost freezer villain warehouse', vinehouse:'greenhouse plants vines villain garden', rocketpad:'missile launch villain base space', herostatue:'monument superhero memorial bronze', lodge:'cult masonic temple pyramid eye club', busterminal:'coach station depot', embassy:'consulate diplomat spy mansion flags',
   goldvault:'bullion bank vault heist fort treasury', mausoleum:'crypt tomb cemetery graveyard graves', clocklair:'gears villain steampunk time', airshipdock:'zeppelin blimp dirigible mast', subpen:'submarine base villain bunker navy dock', stormengine:'weather lightning coil villain science', outfall:'sewer pipe tunnel secret lair', records:'archive files city clerk library', pumphouse:'waterworks victorian water engine', impound:'tow yard police cars lot',

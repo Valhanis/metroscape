@@ -6,7 +6,7 @@
 self.Path2D=class { constructor(){ this.l=[]; }
   moveTo(x,y){ this.l.push(0,x,y); } lineTo(x,y){ this.l.push(1,x,y); } closePath(){ this.l.push(2); } arc(x,y,r,a,b){ this.l.push(3,x,y,r,a,b); } ellipse(x,y,u,v,q,a,b){ this.l.push(4,x,y,u,v,q,a,b); }
   rect(x,y,w,h){ this.l.push(5,x,y,w,h); } quadraticCurveTo(a,b,x,y){ this.l.push(6,a,b,x,y); } bezierCurveTo(a,b,c,d,x,y){ this.l.push(7,a,b,c,d,x,y); } };
-if(!self.LAYOUT_READY) importScripts(...['geo.js','city.js','links.js','roads.js','names.js','numbers.js','transit.js','campaign.js','render.js','shapes.js','harbor.js','yards.js','plots.js','sites.js','dress.js','homes.js','stops.js','tracks.js','ends.js','tunnels.js','parks.js','lots.js','airfield.js','landmarks.js','civic.js','faith.js','noir.js','towers.js','fair.js','shadows.js'].map(f=>f+location.search));
+if(!self.LAYOUT_READY) importScripts(...['geo.js','city.js','links.js','roads.js','names.js','numbers.js','transit.js','campaign.js','render.js','shapes.js','harbor.js','yards.js','plots.js','sites.js','dress.js','homes.js','stops.js','tracks.js','ends.js','tunnels.js','parks.js','lots.js','airfield.js','landmarks.js','civic.js','faith.js','noir.js','towers.js','fair.js','stage.js','shadows.js'].map(f=>f+location.search));
 
 const ITEMS=new Map(); let ground='land', look=null, last=null;
 onmessage=({data:q})=>{
