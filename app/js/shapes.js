@@ -292,6 +292,22 @@ const FORMS = {
   weddingchapel:{label:'Wedding chapel', size:[18,32,20], c:'#d8d2be', c2:'#7a5a68'},
   radiotheater:{label:'Radio theater', size:[26,36,22], c:'#7a4f30', c2:'#a58a52'},
   fortuneparlor:{label:'Fortune teller\u2019s parlor', size:[14,22,18], c:'#5a4660', c2:'#c9a54a'},
+  conservatory:{label:'Glass conservatory', size:[70,34,24], c:'#8f8672', c2:'#5f8a78', fine:1},
+  bigfountain:{label:'Grand fountain', size:[40,40,10], c:'#a39d8a', c2:'#b8b09a', fine:1},
+  triumph:   {label:'Triumphal arch', size:[36,18,32], c:'#a39a80', c2:'#8a8169', fine:1},
+  horseman:  {label:'Statue of a rider', size:[26,26,16], c:'#8f8872', c2:'#5f8a78', fine:1},
+  hedgemaze: {label:'Hedge maze', size:[56,56,5], c:'#3f6a48', c2:'#a39d8a', fine:1},
+  boathouse: {label:'Boathouse on a lake', size:[34,26,11], c:'#a58d66', c2:'#4f6f5a', fine:1},
+  yachtclub: {label:'Yacht club', size:[46,38,17], c:'#c9c3b1', c2:'#3f5560', fine:1},
+  liner:     {label:'Ocean liner', size:[30,220,52], c:'#23282b', c2:'#a5502f', fine:1, boat:1},
+  fishharbor:{label:'Fishing harbor', size:[70,46,12], c:'#74463a', c2:'#6b4436', fine:1},
+  lido:      {label:'Outdoor swimming pool', size:[70,50,10], c:'#b5ac94', c2:'#8a5a44', fine:1},
+  playpark:  {label:'Playground', size:[44,36,7], c:'#a0483a', c2:'#3f6f86', fine:1},
+  warmemorial:{label:'War memorial', size:[50,44,24], c:'#3a3f41', c2:'#5f8a78', fine:1},
+  windmill:  {label:'Old windmill', size:[18,18,22], c:'#a39a86', c2:'#54443a', fine:1},
+  farmyard:  {label:'Farm', size:[70,56,16], c:'#7d3a30', c2:'#454d50', fine:1},
+  gravegate: {label:'Cemetery with a chapel', size:[70,64,18], c:'#77705f', c2:'#3f474a', fine:1},
+  zoogarden: {label:'Zoo', size:[96,80,12], c:'#8f8672', c2:'#4f6f45', fine:1},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -582,6 +598,8 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': stageForm(boxed()); break;
     case 'brownrow': case 'paintedrow': case 'dumbbell': case 'courttenement': case 'cornerflat': case 'courtflats': case 'grandflats': case 'moderne': case 'sro': case 'balconies': case 'condemned': case 'gardenflats': case 'trailers': case 'shanty': case 'penthouse': case 'mews': dwellForm(boxed()); break;
     case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': case 'millcabaret': case 'pianobar': case 'rollerrink': case 'icerink': case 'tikibar': case 'filmstudio': case 'speakeasy': case 'racetrack': case 'rockclub': case 'ballroom': case 'puppettheater': case 'chessclub': case 'karaoke': case 'bingohall': case 'wrestling': case 'dogtrack': case 'videoarcade': case 'weddingchapel': case 'radiotheater': case 'fortuneparlor': stageForm(boxed()); break;
+    case 'conservatory': case 'bigfountain': case 'triumph': case 'horseman': case 'hedgemaze': case 'boathouse': case 'yachtclub': case 'liner': case 'fishharbor': case 'lido': case 'playpark': case 'warmemorial': case 'windmill': case 'farmyard': case 'gravegate': case 'zoogarden': parkForm(boxed()); break;
+    case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': case 'millcabaret': case 'pianobar': case 'rollerrink': case 'icerink': case 'tikibar': case 'filmstudio': case 'speakeasy': case 'racetrack': case 'rockclub': case 'ballroom': stageForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
