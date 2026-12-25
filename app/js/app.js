@@ -71,7 +71,7 @@ const cityItems=()=>{ const all=[...M.items.values()].filter(i=>i.k==='district'
 let past=[], future=[];
 const locked=()=>{ if(viewer) return true; if(player){ toast('Turn off Player View to make changes.'); return true; } if(demo){ toast('Start your own city, or open the sample, before drawing.'); return true; } if(!store.ready&&store.db){ toast('Still loading your city.'); return true; } return false; };
 /* a new name, colour or note moves nothing, so the buildings around can stay */
-const PLAIN=new Set(['dk','n','c','c2','notes','pn','tg','lk','sh','by','z0','z1','lx','ly','lsz','f','fo','bj','ln','ch','o','lp','ex','sg','rn','pl','pk','pc','gp','ad','pt']), INNER=new Set(['gs','fu','rt','pf','gt','pd','nl','tr','seed']), onlyLooks=(a,b)=>{ if(!a||!b||a.o!==b.o) return false; for(const k of new Set([...Object.keys(a),...Object.keys(b)])) if(!PLAIN.has(k)&&a[k]!==b[k]&&!(a.k==='park'&&INNER.has(k))) return false; return true; };
+const PLAIN=new Set(['bt','bk','dk','n','c','c2','notes','pn','tg','lk','sh','by','z0','z1','lx','ly','lsz','f','fo','bj','ln','ch','o','lp','ex','sg','rn','pl','pk','pc','gp','ad','pt']), INNER=new Set(['gs','fu','rt','pf','gt','pd','nl','tr','seed']), onlyLooks=(a,b)=>{ if(!a||!b||a.o!==b.o) return false; for(const k of new Set([...Object.keys(a),...Object.keys(b)])) if(!PLAIN.has(k)&&a[k]!==b[k]&&!(a.k==='park'&&INNER.has(k))) return false; return true; };
 let rev=0;
 function apply(list){ rev++; const boxes=[], spots=new Set(list.filter(([id,v])=>clearedOnly(M.items.get(id),v)).map(q=>q[0])); for(const [id,v] of list){ const was=M.items.get(id); v?M.items.set(id,v):M.items.delete(id); if(!R.held.has(id)&&!onlyLooks(was,v)) for(const q of clearedOnly(was,v)||[was,v]) if(q&&(['terrain','district','building'].includes(KINDS[q.k].group)||isRoad(q.k)||q.k==='rail')) boxes.push(box(q)); else if(q&&!spots.has(id)&&(q.k==='station'||q.k==='metro'&&isTrain(q))) for(const z of q.k==='station'?[q]:M.items.values()) if(z.k==='station'&&!z.un&&(z===q||boxHit(box(z),box(q),REACH)&&along(path(q),...z.p[0]).d<=REACH)){ const [x,y]=z.p[0]; boxes.push([x-60,y-60,x+60,y+60]); } if(!v) sel.delete(id); if(drive&&[was,v].some(q=>q&&isRoad(q.k))) drive=null; }
   /* a soft edge follows what lies across it, so the areas beside a changed one are done again along that side */
@@ -519,7 +519,8 @@ function itemPanel(it){ const K=KINDS[it.k], id=it.id, out=[], cur=()=>M.items.g
   if(helper){ add_(canHold(it)||it.k==='station'||it.k==='pin'&&it.pt!=='town'?addressField(it):null,sec('notes','Notes',it.pn||it.notes?(it.pn||it.notes).slice(0,60):'None yet',()=>[fText(it,'pn','Players Can See',3),fText(it,'notes','GM Only',3)],true),...tieSections(it)); return out; }
   if(isDist(it.k)) add_(...districtPanel(it));
   if(isRoad(it.k)) add_(fPick('kind','Road Type',['highway','avenue','street','alley'].map(k=>[k,KINDS[k].label]),it.k,v=>{ edit(id,{k:v,w:undefined}); panel(); }));
-  if(isRoad(it.k)||it.k==='rail'||it.k==='metro') add_(fPick('st','Level',Object.entries(RUNS),it.st||'',v=>{ const key='st'+Date.now(); edit(id,{st:v||undefined},key); if(isRoad(it.k)){ tidy(id+key); if(it.ex) layExits(id,id+key); panel(); } }));
+  if(isRoad(it.k)||it.k==='rail'||it.k==='metro') add_(fPick('st','Level',Object.entries(RUNS),it.st||'',v=>{ const key='st'+Date.now(); edit(id,{st:v||undefined},key); if(isRoad(it.k)){ tidy(id+key); if(it.ex) layExits(id,id+key); } panel(); }));
+  if(it.st==='bridge'&&!it.rp&&(isRoad(it.k)||it.k==='rail'||it.k==='metro')) add_(fPick('bt','Bridge Style',Object.entries(BRIDGES).map(([k,b])=>[k,b.label]),it.bt||'',v=>{ edit(id,{bt:v||undefined,bk:undefined}); panel(); }),it.bt&&fColor({...it,bk:it.bk||BRIDGES[it.bt].c},BRIDGE_COLORS,'Bridge Color','bk'));
   if(isRoad(it.k)) add_(endFields(it));
   if(it.k==='highway'&&!isCrossing(it)){ const n=rampsOf(id).length; add_(fPick('ex','Exits',Object.entries(EXITS),it.ex||'none',v=>{ const key='ex'+Date.now(); edit(id,{ex:v==='none'?undefined:v},key); layExits(id,id+key); panel(); if(v!=='none'&&!rampsOf(id).length) toast('No main road crosses it with room for an exit.'); }),it.ex&&h('p',{},n?`${n} ramp${n===1?'':'s'}.`:'No room for ramps yet.')); }
   if(isRoad(it.k)&&['highway','avenue'].includes(it.k)&&!it.rp) add_(h('div',{class:'pair'},fPick('sg','Route Sign',Object.entries(SIGNS),it.sg||'',v=>{ edit(id,{sg:v||undefined},'sg'); panel(); }),it.sg!=='none'&&h('label',{},h('span',{},'Route Number'),h('input',{id:'f-rn',maxLength:4,value:it.rn||'',placeholder:(signOf({...it,rn:undefined})||{}).n||'76',oninput(e){ edit(id,{rn:e.target.value.trim()||undefined},'rn'); }}))));
@@ -1094,6 +1095,7 @@ const TIPS={
   'Scale with Map':'The text grows as you zoom in, instead of staying one size on screen.',
   'Exits':'Adds ramps where main roads cross it or end at it, where it meets another highway, and where it runs out. A ramp you change becomes yours and stays put.',
   'Level':'On the ground, on a bridge, raised or underground.',
+  'Bridge Style':'What holds the bridge up. A double-decker has a road and a second deck; tracks along the same line take the other deck.',
   'Hub':'Where suggested lines cross.',
   'Frequency':'How long between one departure and the next.',
   'Stop Spacing':'Moving this lays the suggested stops out again.',
