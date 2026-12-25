@@ -19,7 +19,7 @@ const FORMS = {
   temple: {label:'Columned hall', size:[62,46,26], c:'#a39a80', c2:'#6d6a5c'},
   quad:   {label:'Around a courtyard', size:[80,64,26], c:'#7a5a4a', c2:'#4d5a60'},
   wings:  {label:'Hospital or ministry', size:[110,70,48], c:'#8b8674', c2:'#5c6361'},
-  fort:   {label:'Prison in an old fort', size:[190,160,30], c:'#6f6b5f', c2:'#7a4a3c'},
+  fort:   {label:'Prison in an old fort', size:[430,405,25], c:'#8a5644', c2:'#5d6668'},
   policehq:{label:'Police headquarters', size:[60,50,66], c:'#7d7462', c2:'#4d5a5e'},
   precinct:{label:'Brick station house', size:[34,26,20], c:'#74463a', c2:'#3b4a52'},
   precinct2:{label:'Postwar precinct', size:[34,26,15], c:'#7c7a70', c2:'#34567a'},
@@ -443,20 +443,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'mast': { const k=.18; S(R(0,0,w,d),0,k); S(R(0,d*.12,w*.5,d*.4),k,k+.05,1); S(R(0,d*.12,w*.2,w*.2),k+.05,.97,1,R(0,d*.12,.7,.7),{lattice:1}); S(O(0,d*.12,2.4,undefined,6),.97,1,'#ff5a45'); break; }
     case 'dome': { const b=.36; S(R(0,0,w,d),0,b*.82); for(const i of [-1,1]) S(R(i*w*.4,0,w*.2,d*1.02),0,b*.95); S(R(0,0,w*.5,d*.86),b*.82,b); const k=Math.min(w*.42,d*.74); S(O(0,0,k),b,.55); S(O(0,0,k*1.08),.55,.57,0); dome(0,0,k*.98,.57,.89); S(O(0,0,k*.18,undefined,8),.89,.95); S(O(0,0,k*.18,undefined,8),.95,1,1,O(0,0,.3,undefined,8)); group(); S(R(0,-d*.5-2,w*.36,5),0,.03); columns(-d*.5-2,w*.32,6,.03,b*.62); gable(0,-d*.5-1.5,w*.36,6,b*.62,b*.9,0); break; }
     case 'temple': S(R(0,0,w,d),0,.1); S(R(0,d*.06,w*.84,d*.78),.1,.68); group(); columns(-d*.42,w*.86,8,.1,.68); group(); S(R(0,0,w*.94,d*.94),.68,.76); gable(0,0,w*.94,d*.94,.76,1); break;
-    case 'fort': { const t=Math.min(w,d)*.085, X=w*.4, Y=d*.4, B=Math.min(w,d)*.2, dull={plain:1}, gun='#1b1d1c';
-      // the old fort: thick low walls, pointed bastions at the corners, gun ports, a yard inside
-      S(R(0,0,X*2,Y*2),0,.03,'#4c4c42',undefined,{dull:1,plain:1}); mass.low=1;
-      const wall=(x,y,a,b)=>{ group(); S(R(x,y,a,b),0,.4,0,R(x,y,a*.985,b*.985),dull); S(R(x,y,a*.96,b*.96),.4,.44,'#55564a',undefined,dull); }, long=X*2-B*.7, tall=Y*2-B*.7;
-      wall(0,Y,long,t); wall(-X,0,t,tall); wall(X,0,t,tall); for(const i of [-1,1]) wall(i*(long/4+t*.55),-Y,long/2-t*1.1,t);
-      for(const i of [-1,1]) for(let n=0;n<5;n++){ group(); S(R(i*long*(.1+n*.09),-Y-t*.5,2.6,.8),.16,.27,gun,undefined,{dull:1,plain:1}); }
-      for(const i of [-1,1]) for(const j of [-1,1]){ const c=[i*X,j*Y], P=[[c[0]-i*B*.62,c[1]+j*B*.12],[c[0]-i*B*.3,c[1]+j*B*.5],[c[0]+i*B*.72,c[1]+j*B*.72],[c[0]+i*B*.5,c[1]-j*B*.3],[c[0]+i*B*.12,c[1]-j*B*.62]], n=k=>P.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k]);
-        group(); S(P,0,.44,0,n(.96),dull); S(n(.96),.44,.5,0,n(.94),dull); S(n(.78),.5,.52,'#55564a',undefined,{dull:1,plain:1}); S(R(c[0]+i*B*.18,c[1]+j*B*.18,5.5,5.5),.5,.84,1,R(c[0]+i*B*.18,c[1]+j*B*.18,4.4,4.4),dull); S(R(c[0]+i*B*.18,c[1]+j*B*.18,7,7),.84,.95,2); S(R(c[0]+i*B*.18,c[1]+j*B*.18,8,8),.95,1.04,'#33393a',R(c[0]+i*B*.18,c[1]+j*B*.18,1,1),dull); }
-      // the gatehouse
-      group(); for(const i of [-1,1]) S(O(i*t*.95,-Y-t*.1,t*1.15,undefined,10),0,.62,0,undefined,dull); S(R(0,-Y,t*1.4,t*1.1),0,.55,0,undefined,dull); S(R(0,-Y-t*.56,t*.8,.8),0,.34,gun,undefined,{dull:1,plain:1}); for(const i of [-1,1]) S(O(i*t*.95,-Y-t*.1,t*1.25,undefined,10),.62,.68,'#55564a',undefined,dull);
-      // the prison: cell blocks reaching out from a round hall
-      const Lx=X-t*1.7, Ly=Y-t*1.7, a=Math.min(Lx,Ly)*.36, r=a*2, block=(x,y,p,q)=>{ group(); S(R(x,y,p,q),.03,.72,1); hip(x,y,p,q,.72,.92,'#3b4246',.7); };
-      block(0,(Ly+a*.6)/2,a,Ly-a*.6); for(const i of [-1,1]) block(i*(Lx+a*.6)/2,0,Lx-a*.6,a); block(0,-(Ly*.8+a*.6)/2,a,Ly*.8-a*.6);
-      group(); S(O(0,0,r,undefined,12),.03,.98,1); S(O(0,0,r*1.05,undefined,12),.98,1.05,2); S(O(0,0,r*1.05,undefined,12),1.05,1.42,'#3b4246',O(0,0,r*.18,undefined,12)); S(O(0,0,r*.18,undefined,8),1.42,1.56,2); break; }
+    case 'fort': fortForm(boxed()); break;
     case 'quad': { const t=Math.min(w,d)*.27; for(const [x,y,a,b,l] of [[0,d/2-t/2,w,t,'x'],[-w/2+t/2,0,t,d-t*1.9,'y'],[w/2-t/2,0,t,d-t*1.9,'y'],[0,-d/2+t/2,w,t,'x']]){ group(); S(R(x,y,a,b),0,.66); hip(x,y,a,b,.66,.82,1,.62); } group(); S(R(0,-d/2+t/2,t*.8,t*.9),0,.86); S(R(0,-d/2+t/2,t*.8,t*.9),.86,1,1,R(0,-d/2+t/2,.4,.4)); break; }
     case 'wings': S(R(0,d*.3,w*.96,d*.3),0,.72); group(); S(R(-w*.36,-d*.06,w*.2,d*.8),0,.6); group(); S(R(w*.36,-d*.06,w*.2,d*.8),0,.6); group(); S(R(0,d*.04,w*.26,d*.72),0,.86); S(R(0,d*.1,w*.16,d*.4),.86,1,1); break;
     case 'observe': S(R(0,0,w,d),0,.42); { const k=Math.min(w*.62,d*.96); S(O(0,0,k),.42,.56); dome(0,0,k,.56,1); S(R(0,-k*.24,k*.09,k*.5),.8,.93,'#15181a'); } break;
