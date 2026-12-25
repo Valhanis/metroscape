@@ -3,7 +3,8 @@
    be put in order from the back whichever way the building faces. */
 'use strict';
 
-function landmarkForm({S,R,O,group,gable,F,w,d,H,art,it}){
+/* what every one of these buildings is put together from */
+function landmarkKit({S,R,O,group,gable,F,w,d,H,art,it}){
   const x={dull:1,plain:1}, p1={plain:1}, both=[-1,1], dead=!!it.dk, sd=hashStr(it.id||'x'), roofC='#474c4d', dark='#1d2325', warm=dead?'#17181a':'#e6c983', pale='#a89f88', m=v=>v/H;
   const G=(X,Y,a,b)=>group([X-a/2,Y-b/2,X+a/2,Y+b/2]), B=(X,Y,a,b,z0,z1,c=0,o=x)=>S(R(X,Y,a,b),z0,z1,c,undefined,o), glow=c=>dead?x:{dull:1,plain:1,glow:1};
   const near=(nx,ny)=>F.u[1]*nx+F.v[1]*ny>0;
@@ -22,7 +23,9 @@ function landmarkForm({S,R,O,group,gable,F,w,d,H,art,it}){
   const ring=(X,Y,k,z)=>{ B(X,Y,k,k,z,z+m(.6),'#2c4a60'); B(X,Y,k*.88,k*.88,z+m(.6),z+m(.65),'#b5af9c'); S(O(X,Y,k*.3,undefined,12),z+m(.65),z+m(.7),'#a0483a',undefined,x); for(const [i,e] of [['#b8453a',-1],['#d8d2be',1]]) for(const v of both) B(X+e*k*.44,Y+v*k*.44,k*.09,k*.09,z+m(.6),z+m(2),v<0?i:'#3f6f9c'); for(const v of both){ B(X,Y+v*k*.44,k*.8,.16,z+m(1.4),z+m(1.6),'#c4574a'); B(X+v*k*.44,Y,.16,k*.8,z+m(1.4),z+m(1.6),'#c4574a'); } };
   const lattice=(X,Y,a,z0,z1,c='#9a5a4a')=>{ S(R(X,Y,a,a),z0,z1,c,R(X,Y,.5,.5),{lattice:1}); S(O(X,Y,1.7,undefined,6),z1,z1+m(1.6),dead?'#4a3a36':'#ff5a45',undefined,glow()); };
   const dish=(X,Y,r,z)=>{ B(X,Y,.6,.6,z,z+m(r*.5),'#6d7272'); S(O(X,Y,r*.6,undefined,12),z+m(r*.4),z+m(r),'#b9bbb2',O(X,Y-r*.2,r*2,undefined,12),x); S(O(X,Y-r*.2,r*1.7,undefined,12),z+m(r),z+m(r)+.0005,'#7f8583',undefined,x); B(X,Y-r*.2,.4,.4,z+m(r),z+m(r*1.6),'#d8d4c5'); };
+  return {x,p1,both,dead,sd,roofC,dark,warm,pale,m,G,B,glow,near,on,pane,panes,vault,tree,ground,awning,flat,ring,lattice,dish}; }
 
+function landmarkForm(T){ const {S,R,O,group,gable,F,w,d,H,it}=T, {x,p1,both,dead,sd,roofC,dark,warm,pale,m,G,B,glow,near,on,pane,panes,vault,tree,ground,awning,flat,ring,lattice,dish}=landmarkKit(T);
   switch(it.bf){
     /* a glass blade that turns as it climbs, cut off at a slant, with a line of cold light up two of its corners */
     case 'twist': { const N=20, top=.87, sec=i=>{ const t=i/N, a=-.35+t*1.5, k=.5*(1-.3*t), c=.11; return [[-1+c,-1],[1-c,-1],[1,-1+c],[1,1-c],[1-c,1],[-1+c,1],[-1,1-c],[-1,-1+c]].map(([p,q])=>{ const r=.76; return [(p*Math.cos(a)-q*Math.sin(a))*k*r*w,(p*Math.sin(a)+q*Math.cos(a))*k*r*d]; }); };

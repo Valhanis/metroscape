@@ -31,7 +31,19 @@ const FORMS = {
   tong:   {label:'Benevolent association hall', g:'Civic', size:[22,20,17], c:'#7a4a3a', c2:'#386a56'},
   labs:   {label:'Research labs', g:'Civic', size:[120,76,26], c:'#a3a59c', c2:'#6d7877'},
   ringhq: {label:'Glass ring campus', g:'Civic', size:[130,96,20], c:'#4f6e7c', c2:'#a9b0ac'},
+  library:{label:'Library', g:'Civic', size:[46,40,18], c:'#a0957c', c2:'#4b6a60'},
+  museum: {label:'Museum', g:'Civic', size:[104,72,24], c:'#a39a80', c2:'#5f7f73'},
+  postoffice:{label:'Post office', g:'Civic', size:[40,38,13], c:'#7a4a3c', c2:'#3f4a4e'},
+  bank:   {label:'Bank', g:'Civic', size:[22,28,20], c:'#9c927a', c2:'#5f5b50'},
+  market: {label:'Market hall', g:'Civic', size:[64,28,12], c:'#75503f', c2:'#4b5a52'},
+  fishmarket:{label:'Fish market', g:'Civic', size:[64,28,12], c:'#6f6a60', c2:'#40525a'},
   obelisk:{label:'Monument', g:'Civic', size:[24,24,45], c:'#a39a80', c2:'#6d6a5c'},
+  elemcity:{label:'City elementary school', g:'Schools', size:[54,44,15], c:'#7a4438', c2:'#4d5a60'},
+  midcity:{label:'City middle school', g:'Schools', size:[64,52,17], c:'#75503f', c2:'#4b6a60'},
+  highcity:{label:'City high school', g:'Schools', size:[92,66,30], c:'#7d5a48', c2:'#4b6a60'},
+  elemsub:{label:'Suburban elementary school', g:'Schools', size:[104,80,8], c:'#8a6250', c2:'#a0483a'},
+  midsub: {label:'Suburban middle school', g:'Schools', size:[130,96,11], c:'#8b7a66', c2:'#5c6d70'},
+  highsub:{label:'Suburban high school', g:'Schools', size:[210,170,14], c:'#86695a', c2:'#a39a80'},
   block:  {label:'Flat-roofed building', g:'Everyday', size:[50,18,20], c:'#6b4a3c', c2:'#4d5355'},
   ell:    {label:'L-shaped building', g:'Everyday', size:[52,36,20], c:'#75705f', c2:'#4d5355'},
   cross:  {label:'Cross-shaped tower', g:'Everyday', size:[36,36,48], c:'#6a4a3e', c2:'#4a4f4f'},
@@ -180,6 +192,8 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
   const columns=(y,a,n,z0,z1)=>{ for(let i=0;i<n;i++) S(O(-a/2+a*(i+.5)/n,y,Math.min(2.6,a/n*.5),undefined,6),z0,z1,0); };
   /* a flat picture on an upright wall. side: 0 front, 1 right, 2 back, 3 left; at: how far that wall stands from the middle; P: [along the wall, height] */
   const art=(side,at,P,look)=>{ const w3=P.map(([a,z])=>[put([[a,-at],[at,a],[-a,at],[-at,-a]][side]),z*H]), n=[[0,-1],[1,0],[0,1],[-1,0]][side]; /* ny: how far the wall turns to the viewer */ mass.push({art:F.cw<0&&!look.open?w3.reverse():w3,b:w3.map(q=>q[0]),ny:F.u[1]*n[0]+F.v[1]*n[1],...look}); };
+  let kit=false; /* parts from the kit may lap a little: a porch let into a wall still stands in front of it */
+  const boxed=()=>(kit=true,{S,R,O,gable,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,it,/* add to what was laid down first, under everything else */ floor:f=>{ const was=mass; mass=M_.find(m=>m.length)||mass; f(); mass=was; }});
   group();
   if(it.make) it.make({S,R,O,group,gable,hip,dome,columns,to,w,d}); else switch(it.bf){
     case 'policehq': case 'precinct': case 'precinct2': if(it.bf==='precinct'){ S(R(0,d*.1,w*.98,d*.8),0,.02,'#2b2d2c',undefined,{dull:1,plain:1}); mass.low=1; group(); } policeForm({S,R,O,group,hip,w,d,H,art,it}); break;
@@ -375,7 +389,8 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'atc': towerForm({S,R,O,group,w,d,H,art,it}); break;
     case 'hangar': hangarForm({F,S,R,O,group,w,d,H,art,it}); break;
     case 'garage': for(let i=0;i<4;i++){ S(R(0,0,w*.97,d*.96),i*.23,i*.23+.13,1,undefined,{plain:1}); S(R(0,0,w,d),i*.23+.13,i*.23+.23,0,undefined,i<3?{plain:1}:{plain:1,deck:{w,d,at:put}}); } S(R(w*.38,d*.3,9,9),.92,1,0,undefined,{plain:1}); break;
-    case 'twist': case 'network': case 'press': case 'commons': case 'bunker': case 'tong': case 'labs': case 'ringhq': case 'vaude': case 'vaudegym': case 'gym': case 'pub': case 'cafe': case 'trattoria': case 'club': case 'funeral': case 'laundry': case 'pawn': landmarkForm({S,R,O,gable,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,it}); break;
+    case 'twist': case 'network': case 'press': case 'commons': case 'bunker': case 'tong': case 'labs': case 'ringhq': case 'vaude': case 'vaudegym': case 'gym': case 'pub': case 'cafe': case 'trattoria': case 'club': case 'funeral': case 'laundry': case 'pawn': landmarkForm(boxed()); break;
+    case 'elemcity': case 'midcity': case 'highcity': case 'elemsub': case 'midsub': case 'highsub': case 'library': case 'museum': case 'postoffice': case 'bank': case 'market': case 'fishmarket': civicForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }
@@ -385,10 +400,10 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
   }
   while(M_.some(m=>!m.length)) M_.splice(M_.findIndex(m=>!m.length),1);
   for(const m of M_){ let y=0,n=0; for(const q of m[0].b){ y+=q[1]; n++; } m.y=m.low?-1e9:y/n+(m.nudge||0); for(const q of m) if(!q.art&&area(q.b)<0){ q.b=[...q.b].reverse(); q.t=[...q.t].reverse(); if(Array.isArray(q.z1)) q.z1=[...q.z1].reverse(); } }
-  r=M_.some(m=>m.box)?inOrder(M_,F):M_.sort((a,b)=>a.y-b.y); _form.set(it,r); return r; }
+  r=M_.some(m=>m.box)?inOrder(M_,F,kit):M_.sort((a,b)=>a.y-b.y); _form.set(it,r); return r; }
 
 /* parts that stand on plain boxes, [x0,y0,x1,y1] in the form's own metres, put in order from the back whichever way the form is turned */
-function inOrder(L,F){ const after=(a,b)=>{ const [p,q]=[a.box,b.box]; for(const i of [1,0]){ const n=(i?F.v:F.u)[1]; if(p[i]>=q[i+2]-.01) return n>0; if(q[i]>=p[i+2]-.01) return n<0; } return false; }, left=[...L], out=[]; while(left.length){ const i=Math.max(0,left.findIndex(a=>!left.some(b=>b!==a&&after(a,b)))); out.push(...left.splice(i,1)); } return out; }
+function inOrder(L,F,soft){ const after=(a,b)=>{ const [p,q]=[a.box,b.box]; for(const s of soft?[0,.35]:[0]){ let w=0, l=0; for(const i of [1,0]){ const n=(i?F.v:F.u)[1], e=.01+s*Math.min(p[i+2]-p[i],q[i+2]-q[i]), k=p[i]>=q[i+2]-e?n:q[i]>=p[i+2]-e?-n:0; if(k&&!soft) return k>0; if(k>0) w=1; if(k<0) l=1; } if(w||l) return !!w&&!l; } return !!soft&&L.indexOf(a)>L.indexOf(b); }, left=[...L], out=[]; while(left.length){ const i=Math.max(0,left.findIndex(a=>!left.some(b=>b!==a&&after(a,b)))); out.push(...left.splice(i,1)); } return out; }
 
 /* Landmarks are drawn taller than the blocks around them, the lowest ones most. */
 const liftOf=h=>(h<=60?h*.55:33+(h-60)*.24)/Math.max(h,1);
