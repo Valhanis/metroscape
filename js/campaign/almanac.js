@@ -1,20 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225142732';
-import { writing } from './editor.js?v=20261225142732';
-import { render, tagsIn } from './markdown.js?v=20261225142732';
-import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225142732';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225142732';
-import { PLACE_KINDS } from './entries.js?v=20261225142732';
-import { portraitBox, face } from './portrait.js?v=20261225142732';
-import { web, colorOf } from './web.js?v=20261225142732';
-import { tree } from './tree.js?v=20261225142732';
-import { bringIn, takeOut } from './files.js?v=20261225142732';
-import { cleanTitle } from './pages.js?v=20261225142732';
-import { HERO_KEYS } from './heroes.js?v=20261225142732';
-import { ageOf } from './born.js?v=20261225142732';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261225142732';
-import { shareWith } from './assign.js?v=20261225142732';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225142732';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225144341';
+import { writing } from './editor.js?v=20261225144341';
+import { render, tagsIn } from './markdown.js?v=20261225144341';
+import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225144341';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225144341';
+import { PLACE_KINDS } from './entries.js?v=20261225144341';
+import { portraitBox, face } from './portrait.js?v=20261225144341';
+import { web, colorOf } from './web.js?v=20261225144341';
+import { tree } from './tree.js?v=20261225144341';
+import { bringIn, takeOut } from './files.js?v=20261225144341';
+import { cleanTitle } from './pages.js?v=20261225144341';
+import { HERO_KEYS } from './heroes.js?v=20261225144341';
+import { ageOf } from './born.js?v=20261225144341';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261225144341';
+import { shareWith } from './assign.js?v=20261225144341';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225144341';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -132,7 +132,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     const line = entries.line(e), st = entries.value(e, '@stt'), spot = e.cat === 'place' ? (e.item && e.key) : entries.ties(e.key).find(t => t.e.cat === 'place' && t.e.item)?.e.key;
     const strip = el('div', { class: 'tabs strip', role: 'group', 'aria-label': 'Parts of this entry' }, ...tabs.map(([k, t]) => { const b = button(t, async () => { await leave(); last.tab = k; draw(); }); b.setAttribute('aria-pressed', String(k === last.tab)); return b; }));
     box.replaceChildren(el('div', { class: 'leaf entry' + (['ties', 'ranks', 'kin'].includes(last.tab) ? ' broad' : '') },
-      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, () => {}), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
+      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, newPicture), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
         el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now())), e.cat === 'person' && e.item && button(e.hero ? 'Players' : 'Assign to a Player', () => share(now()))), e.hero && el('p', { class: 'lent' }, whose(e.hero)))),
       strip, body));
     live.push(() => leave(true));
@@ -153,6 +153,8 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
   const whose = h => { const L = heroes.owners(h); return L.length ? 'Shared with ' + L.join(' and ') + '. Ties, GM Notes and Players See stay with you.' : 'A player character nobody plays right now. Only you can open it.'; };
   const share = e => shareWith(me, heroes, { item: e.item, hero: e.hero, page: e.page, release: e.hero && (async () => { const id = await entries.page(e); await heroes.release(e.key, pages.get(id), d => pages.save(id, d), statText); entries.build(); draw(); }) });
   async function hand(e, k, t) { try { await heroes.put(e.key, k, [entries.value(e, k), t].filter(Boolean).join('\n\n')); await pages.change(e.page.id, p => ({ f: Object.fromEntries(Object.entries(p.f).filter(q => q[0] !== k)) })); entries.build(); draw(); } catch (x) { problem(x); } }
+  /* only the picture is drawn again, so notes being written beside it are left alone */
+  const newPicture = () => { entries.build(); const e = now(); if (e) box.querySelector('.picbox')?.replaceWith(portraitBox(ctx, e, newPicture)); };
   const parts = {}, age = e => ageOf(entries.value(e, 'born'), entries.value(e, 'died'), pages.today, entries.value(e, '@stt'));
   const sigOf = e => JSON.stringify([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], e.hero && [e.hero, whose(e.hero)], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
   /* save whatever is still being typed */

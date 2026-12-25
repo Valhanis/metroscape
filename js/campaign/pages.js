@@ -10,8 +10,8 @@
      sb      a stat block (see stats.js)          shape   set when its picture is drawn from the map (see portrait.js)
      hero    set on a player's character: what the map and the character last agreed on (see heroes.js)
      scenes, plots   a session's plan (see sessions.js)      steps   what a plot does next (see plots.js) */
-import { toast, problem } from '../ui.js?v=20261225142732';
-import { linksIn } from './markdown.js?v=20261225142732';
+import { toast, problem } from '../ui.js?v=20261225144341';
+import { linksIn } from './markdown.js?v=20261225144341';
 
 export const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 export const TEXTS = ['body', 'log', 'recap'], LONGEST = 200000;

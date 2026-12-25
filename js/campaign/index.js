@@ -1,22 +1,22 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225142732';
-import { mark } from '../paper.js?v=20261225142732';
-import { makePages, wordsOf, nameOf } from './pages.js?v=20261225142732';
-import { makeHeroes, mirror } from './heroes.js?v=20261225142732';
-import { makeEntries } from './entries.js?v=20261225142732';
-import { CATS } from './templates.js?v=20261225142732';
-import { excerpt } from './parts.js?v=20261225142732';
-import { almanac, startOn } from './almanac.js?v=20261225142732';
-import { connections } from './web.js?v=20261225142732';
-import { calendar, say } from './calendar.js?v=20261225142732';
-import { sessions } from './sessions.js?v=20261225142732';
-import { plots } from './plots.js?v=20261225142732';
-import { foes } from './foes.js?v=20261225142732';
-import { clues } from './clues.js?v=20261225142732';
-import { capture } from './capture.js?v=20261225142732';
-import { ideas } from './ideas.js?v=20261225142732';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225144341';
+import { mark } from '../paper.js?v=20261225144341';
+import { makePages, wordsOf, nameOf } from './pages.js?v=20261225144341';
+import { makeHeroes, mirror } from './heroes.js?v=20261225144341';
+import { makeEntries } from './entries.js?v=20261225144341';
+import { CATS } from './templates.js?v=20261225144341';
+import { excerpt } from './parts.js?v=20261225144341';
+import { almanac, startOn } from './almanac.js?v=20261225144341';
+import { connections } from './web.js?v=20261225144341';
+import { calendar, say } from './calendar.js?v=20261225144341';
+import { sessions } from './sessions.js?v=20261225144341';
+import { plots } from './plots.js?v=20261225144341';
+import { foes } from './foes.js?v=20261225144341';
+import { clues } from './clues.js?v=20261225144341';
+import { capture } from './capture.js?v=20261225144341';
+import { ideas } from './ideas.js?v=20261225144341';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
 const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
