@@ -579,7 +579,7 @@ const roadBy=(c,far)=>{ let b=null,bd=far; for(const i of M.items.values()) if(i
 /* a turn close to square with the nearest street settles there */
 function besideRoad(c,deg){ const n=roadBy(c,150); if(!n) return null; const a=n.ang*180/Math.PI; for(let i=0;i<4;i++){ const q=a+90*i, d=((deg-q)%360+540)%360-180; if(Math.abs(d)<5) return q; } return null; }
 /* where a new shape stands: ships at a pier, trains on a track, the rest facing a street */
-function standing(F,c,S){ return F&&F.boat?berth(M.items.values(),c,S[0],S[1]):F&&F.rail&&onTrack(M.items.values(),c,S[0],S[1])||faceRoad(boxAt(c,S[0],S[1],0),1); }
+function standing(F,c,S){ return F===FORMS.jet&&atGate(M.items.values(),c,S[0],S[1])||(F&&F.boat?berth(M.items.values(),c,S[0],S[1]):F&&F.rail&&onTrack(M.items.values(),c,S[0],S[1])||faceRoad(boxAt(c,S[0],S[1],0),1)); }
 /* put a new building's front on the street beside it; turn: line it up as well */
 function faceRoad(p,turn){ const c=frameOf(p).c, n=roadBy(c,turn?220:120); if(!n) return turn?turnTo(p,180):p; if(turn){ let d=Math.atan2(n.x-c[0],-(n.y-c[1]))*180/Math.PI; if(n.d<.5) d=n.ang*180/Math.PI; return turnTo(p,besideRoad(c,d)??d); }
   let b=0,bd=1e9; for(let i=0;i<p.length;i++){ const q=p[(i+1)%p.length], d=Math.hypot((p[i][0]+q[0])/2-n.x,(p[i][1]+q[1])/2-n.y); if(d<bd){ bd=d; b=i; } } return [...p.slice(b),...p.slice(0,b)]; }

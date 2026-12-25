@@ -130,7 +130,7 @@ class Renderer {
   /* names, pins, events and the campaign's own notes are not part of the picture */
   above(it){ return it.k!=='station'&&KINDS[it.k].shape==='point'||it.k==='event'||it.k==='label'||KINDS[it.k].group==='book'; }
   /* the parks whose paths go around something that changed */
-  greens(ch,m){ const out=new Set(), L=ch.flat().filter(i=>i&&i.k!=='park'&&!this.above(i)&&(i.k==='building'||i.k==='station'||i.k==='water'||i.k==='yard'||KINDS[i.k].shape==='line')); if(L.length&&L.length<200) for(const p of m.items.values()) if(p.k==='park'&&L.some(i=>boxHit(box(p),box(i),30))) out.add(p); else if(p.k==='park'&&ch.some(q=>q.some(i=>i&&i.k==='park'&&i.id!==p.id&&boxHit(box(p),box(i))))) out.add(p); return out; }
+  greens(ch,m){ const out=new Set(), L=ch.flat().filter(i=>i&&i.k!=='park'&&!this.above(i)&&(i.k==='building'||i.k==='station'||i.k==='water'||i.k==='yard'||KINDS[i.k].shape==='line')); if(L.length&&L.length<200) for(const p of m.items.values()) if(p.k==='park'&&L.some(i=>boxHit(box(p),box(i),30))) out.add(p); else if(p.k==='park'&&ch.some(q=>q.some(i=>i&&i.k==='park'&&i.id!==p.id&&boxHit(box(p),box(i))))) out.add(p); const A=ch.flat().filter(isAir); if(A.length&&A.length<200) for(const q of airStir(A,this.air,m.items)) out.add(q); return out; }
   /* what is different from last time: [[before, after]] */
   changes(m){ const W=this.was, out=[]; let fresh=0; for(const it of m.items.values()){ const w=W.get(it.id); if(w===it||w&&this.held.has(it.id)) continue; if(!w) fresh++; out.push([w,it]); } if(W.size+fresh!==m.items.size) for(const [id,w] of W) if(!m.items.has(id)) out.push([w,null]);
     for(const [w,it] of out) it?W.set(it.id,it):W.delete(w.id); if(out.length) this.near=null; const F=m.filter; /* the list of what is close by still holds the old ones */ return out.filter(([w,it])=>(F||w&&!this.above(w)||it&&!this.above(it))&&!(w&&it&&sameLook(w,it))); }
@@ -192,9 +192,10 @@ class Renderer {
       g.strokeStyle=INK.seaLine; for(const [w,a] of [[70,.10],[44,.13],[20,.18]]){ g.globalAlpha=a; g.lineWidth=Math.max(w*s*6,w*.55); g.stroke(); } g.restore(); };
     // where houses stand in gardens, grass between the lots too
     const green=v.show.buildings&&s>.6&&!v.rough?[...by.district,...by.hood].filter(i=>isHome(i.fab)&&!siteKind(i)):[], cuts=p=>{ let e=false; for(let i=0,j=p.length-1;i<p.length&&!e;j=i++) e=segRect(p[j],p[i],view); return e; }, grass=p=>{ if(!green.length) return; const mid=[(view[0]+view[2])/2,(view[1]+view[3])/2], edge=p&&cuts(p); if(p&&!edge&&!inPoly(mid[0],mid[1],p)) return; g.save(); if(edge){ g.beginPath(); trace(p,1); g.clip(); } g.fillStyle=BASE.lawn; g.globalAlpha=clamp((s-.6)/.2,0,1); let all=false; for(const i of green){ const q=path(i); if(!cuts(q)){ if(inPoly(mid[0],mid[1],q)&&!all){ all=true; g.fillRect(0,0,W,H); } continue; } g.beginPath(); trace(q,1); g.fill(); } g.restore(); };
-    if(m.ground!=='sea') grass();
+    const air=v.show.buildings&&s>.03&&!F?(this.air=airfields(m.items,v,this.air)):null, airy={X,Y,s,view,up:v.show.buildings?this.rise(v):0}; this.airy=air;
+    if(m.ground!=='sea'){ grass(); if(air) drawAirGrass(g,air,airy); }
     for(const it of [...by.water,...by.land].sort(o)){ const p=path(it), w=it.k==='water';
-      if(!w) shore(p); g.beginPath(); trace(p,1); g.fillStyle=w?INK.sea:INK.land; g.fill(); if(w) shore(p,1); else grass(p);
+      if(!w) shore(p); g.beginPath(); trace(p,1); g.fillStyle=w?INK.sea:INK.land; g.fill(); if(w) shore(p,1); else { grass(p); if(air) { drawAirGrass(g,air,airy,()=>trace(p,1)); g.beginPath(); trace(p,1); } }
       g.strokeStyle=INK.seaLine; g.lineWidth=1.3; g.stroke(); }
     for(const it of by.river){ const w=Math.max(1.6,(it.w||80)*s); g.beginPath(); trace(path(it)); g.strokeStyle=INK.seaLine; g.lineWidth=w+2.4; g.stroke(); g.strokeStyle=INK.sea; g.lineWidth=w; g.stroke();
       for(const b of by.water){ g.save(); g.beginPath(); trace(path(b),1); g.clip(); g.beginPath(); trace(path(it)); g.lineWidth=w+5; g.stroke(); g.restore(); } } // no banks inside a bay
@@ -262,7 +263,7 @@ class Renderer {
     if(s>.55&&v.show.roads&&!v.rough) this.streetTrees(g,m,v,by,view,X,Y,s);
     // buildings
         if(v.show.buildings&&s>.42&&!v.rough) this.buildings(g,m,v,by,view,X,Y,s);
-    else if(v.show.buildings){ const up=this.rise(v), F_=by.building.filter(i=>shaped(i,up)); this.forms(g,m,v,F_.filter(i=>FORMS[i.bf].flat),up); for(const it of by.building){ if(shaped(it,up)) continue; g.beginPath(); trace(path(it),1); g.fillStyle=this.roof(m,it,v); g.fill(); } this.forms(g,m,v,F_.filter(i=>!FORMS[i.bf].flat),up); }
+    else if(v.show.buildings){ const up=this.rise(v), F_=by.building.filter(i=>shaped(i,up)); this.flats(g,m,v,F_,up); for(const it of by.building){ if(shaped(it,up)) continue; g.beginPath(); trace(path(it),1); g.fillStyle=this.roof(m,it,v); g.fill(); } this.forms(g,m,v,F_.filter(i=>!FORMS[i.bf].flat),up); }
     if(s>.3) for(const it of under) tunnel(it,it.k==='metro'?.5:.3);
     // bridges, causeways and raised roads stand above the rest
     const close=Math.max(1,s/2); // edges, posts and shadows keep their size on the ground from here in
@@ -341,6 +342,8 @@ class Renderer {
   /* shaped landmarks stand up from ward level on, well before ordinary blocks do */
   rise(v){ return v.show.height?clamp((v.s-.1)/.15,0,1):0; }
   form(g,m,v,it,up,A){ const b=box(it); if(Math.max(b[2]-b[0],b[3]-b[1])*v.s<(it.make||(FORMS[it.bf]||{}).fine?4:9)){ g.beginPath(); it.p.forEach((c,i)=>i?g.lineTo(this.X(c[0]),this.Y(c[1])):g.moveTo(this.X(c[0]),this.Y(c[1]))); g.closePath(); g.fillStyle=this.roof(m,it,v); g.fill(); return; } const q=this.F&&filterLook(m,it,v.player); drawForm(g,it,{X:this.X,Y:this.Y,s:v.s,up,c:q&&q.c,c2:q&&q.c,lines:q?null:A&&A.colors}); }
+  /* what lies flat under everything that stands: airfields as a whole, the rest one by one */
+  flats(g,m,v,list,up){ const air=this.airy&&!v.only; if(air) drawAirfield(g,this.airy,{X:this.X,Y:this.Y,s:v.s,view:this.view,up}); this.forms(g,m,v,list.filter(i=>FORMS[i.bf].flat&&!(air&&AIR_FLAT[i.bf])),up); }
   forms(g,m,v,list,up){ g.lineJoin='round'; for(const it of cranesOver(list.sort((a,b)=>layerOf(a)-layerOf(b)||centroid(a.p)[1]-centroid(b.p)[1]))) this.form(g,m,v,it,up); }
   roof(m,it,v){ const q=this.F&&filterLook(m,it,v.player); return q?q.c:it.c||(FORMS[it.bf]||{}).c||INK.placeRoof; }
 
@@ -388,11 +391,11 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
     if(!lift){ // flat footprints, drawn in a few big batches
       if(s>.6){ g.beginPath(); const e=1.5*s; for(const q of list){ if(q.it&&(q.it.make||FORMS[q.it.bf])) continue; for(let i=0;i<q.c.length;i++){ const x=X(q.c[i][0])+e,y=Y(q.c[i][1])+e; i?g.lineTo(x,y):g.moveTo(x,y); } g.closePath(); } g.fillStyle=INK.casing; g.fill('nonzero'); }
       for(let t=0;t<INK.roof.length;t++){ g.beginPath(); for(const q of list) if(q.t===t&&!q.it) poly(q.c,0); g.fillStyle=INK.roof[t]; g.fill('nonzero'); }
-      const up=this.rise(v), F_=list.filter(q=>q.it&&shaped(q.it,up)).map(q=>q.it); this.forms(g,m,v,F_.filter(i=>FORMS[i.bf].flat),up); for(const q of list) if(q.it&&!q.it.make&&!shaped(q.it,up)){ g.beginPath(); poly(q.c,0); g.fillStyle=this.roof(m,q.it,v); g.fill(); }
+      const up=this.rise(v), F_=list.filter(q=>q.it&&shaped(q.it,up)).map(q=>q.it); this.flats(g,m,v,F_,up); for(const q of list) if(q.it&&!q.it.make&&!shaped(q.it,up)){ g.beginPath(); poly(q.c,0); g.fillStyle=this.roof(m,q.it,v); g.fill(); }
       this.forms(g,m,v,[...F_.filter(i=>!FORMS[i.bf].flat),...ways],up);
       return; }
-    const dress={X,Y,s,lift,shades:this.shades=this.shades||new Map()}; cranesOver(list.sort((a,b)=>layerOf(a.it)-layerOf(b.it)||a.y-b.y),q=>q.it);
-    for(const q of list){ const c=q.c, dy=Math.min(q.h,260)*lift*s; if(!q.it&&(X(q.x)<-90*s||X(q.x)>v.W+90*s)) continue;
+    const dress={X,Y,s,lift,shades:this.shades=this.shades||new Map()}; cranesOver(list.sort((a,b)=>layerOf(a.it)-layerOf(b.it)||a.y-b.y),q=>q.it); if(!v.only) this.flats(g,m,v,[],this.rise(v));
+    for(const q of list){ if(q.it&&AIR_FLAT[q.it.bf]&&this.airy&&!v.only) continue; const c=q.c, dy=Math.min(q.h,260)*lift*s; if(!q.it&&(X(q.x)<-90*s||X(q.x)>v.W+90*s)) continue;
       if(q.it&&(q.it.make||FORMS[q.it.bf])){ this.form(g,m,v,q.it,this.rise(v)); continue; }
       if(DRESSED(q)&&(s>1.05||DRESS[q.f].home)){ dress.top=q.it?this.roof(m,q.it,v):INK.roof[q.t]; drawHouse(g,q,dress); continue; }
       const cw=area(c)>0;

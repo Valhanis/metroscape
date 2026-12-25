@@ -113,14 +113,14 @@ const FORMS = {
   flood:  {label:'Floodlight mast', g:'Railroad', size:[5,5,32], c:'#6d6f6b', c2:'#54585a', fine:1},
   trucks: {label:'Row of parked trucks', g:'Railroad', size:[62,17,4.2], c:'#8b8674', c2:'#6b3f36', fine:1},
   union:  {label:'Grand union station', g:'Railroad', size:[108,188,180], c:'#8f8062', c2:'#4b7568', hub:1},
-  terminal:{label:'Airport terminal', g:'Airport', size:[340,170,24], c:'#7f8a8e', c2:'#a39a80'},
+  terminal:{label:'Airport terminal', g:'Airport', size:[340,170,24], c:'#a39a80', c2:'#5c7470'},
   concourse:{label:'Gate concourse', g:'Airport', size:[200,34,14], c:'#6f7a7e', c2:'#8b8f8a'},
   atc:    {label:'Control tower', g:'Airport', size:[18,18,68], c:'#a39a80', c2:'#4b5a60'},
   hangar: {label:'Hangar', g:'Airport', size:[84,66,22], c:'#5c6468', c2:'#7c7f78'},
   garage: {label:'Parking garage', g:'Airport', size:[110,64,18], c:'#77756a', c2:'#4d504e'},
   jet:    {label:'Parked airliner', g:'Airport', size:[36,40,12], c:'#b9bab2', c2:'#7c3a34', fine:1},
   runway: {label:'Runway', g:'Airport', size:[2600,50,.4], c:'#15191b', c2:'#c4c1b2', flat:3},
-  taxi:   {label:'Taxiway', g:'Airport', size:[600,24,.4], c:'#262b2d', c2:'#a08a45', flat:2},
+  taxi:   {label:'Taxiway', g:'Airport', size:[600,24,.4], c:'#353b3d', c2:'#a08a45', flat:2},
   apron:  {label:'Concrete apron', g:'Airport', size:[400,180,.4], c:'#4b5152', c2:'#5a5f5e', flat:1, free:1},
 };
 /* flat things (runways, aprons) lie under everything that stands */
@@ -352,12 +352,12 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'gantry': { const x={plain:1}, X=w*.46, Y=d*.4; for(const y of [Y,-Y]) for(const i of [-1,1]){ group(); S(R(i*X,y,1.6,1.6),0,.82,0,undefined,x); } group(); for(const i of [-1,1]) S(R(i*X,0,1.8,d*.94),.03,.1,1,undefined,x); for(const i of [-1,1]) S(R(i*X,0,1.4,d*.8),.76,.82,0,undefined,x); for(const y of [Y*.5,-Y*.5]) S(R(0,y,w,1.7),.82,.92,0,undefined,x); const tx=w*(hash2(1,2,hashStr(it.id||'x'))-.5)*.6; S(R(tx,0,6,Y*1.5),.92,1.02,1,undefined,x); S(R(tx,-Y*.2,3.2,3.4),.66,.8,2,undefined,x); mass.nudge=-20; group(); S(R(tx,0,2.6,12.2),.46,.57,'#7c4a3c',undefined,{dull:1,plain:1}); mass.nudge=-21; break; }
     case 'flood': S(R(0,0,1.1,1.1),0,.92,0,R(0,0,.7,.7),{plain:1}); S(R(0,0,w,1.2),.92,.99,1); S(R(0,-.7,w*.9,.6),.93,.98,2); S(R(0,.7,w*.9,.6),.93,.98,2); break;
     case 'trucks': { const x={dull:1,plain:1}, n=Math.max(1,Math.round(w/4.4)), sd=hashStr(it.id||'x'), C=[it.c||FORMS.trucks.c,it.c2||FORMS.trucks.c2,'#3f5563','#5d5a45','#8a5a35','#a39a80']; for(let i=0;i<n;i++){ if(hash2(i,1,sd)<.16) continue; const X=-w/2+w*(i+.5)/n, c=C[Math.floor(hash2(i,2,sd)*C.length)]; group(); S(R(X,d*.12,2.6,d*.72),.22,1,c,undefined,x); if(hash2(i,3,sd)<.72){ S(R(X,-d*.36,2.4,d*.15),.1,.82,C[Math.floor(hash2(i,4,sd)*C.length)],undefined,x); S(R(X,-d*.41,2.1,.5),.5,.78,'#28343a',undefined,x); } } break; }
-    case 'terminal': { const f=-d*.34, t=d*.32, n=Math.max(2,Math.round(w/150)); S(R(0,f,w,t),0,.5); S(R(0,f,w*.98,t*1.04),.5,.62,1); S(R(0,f,w*.4,t*1.1),0,.8,0,undefined,{sheen:1}); S(R(0,f,w*.42,t*1.24),.8,1,1,R(0,f,w*.34,t*.7)); S(R(0,f-t*.62,w*.9,t*.16),.2,.26,1,undefined,{dull:1}); for(let i=0;i<n;i++){ const x=-w*.38+w*.76*i/(n-1); group(); S(R(x,d*.14,24,d*.64),.1,.42); S(R(x,d*.14,25,d*.65),.42,.5,1); S(O(x,d*.44,38,undefined,12),.05,.5); S(O(x,d*.44,40,undefined,12),.5,.58,1); } break; }
-    case 'concourse': S(R(0,0,w,d*.7),.1,.7); S(R(0,0,w*1.01,d*.76),.7,.8,1); S(R(0,0,w*.96,d*.3),.8,1,0,undefined,{sheen:1}); break;
-    case 'atc': S(R(0,0,w,d),0,.1); S(O(0,0,w*.5,undefined,10),.1,.76,0,O(0,0,w*.38,undefined,10),{plain:1}); S(O(0,0,w*.4,undefined,10),.76,.81,1,O(0,0,w*.86,undefined,10)); S(O(0,0,w*.8,undefined,10),.81,.89,2,O(0,0,w*.92,undefined,10)); S(O(0,0,w,undefined,10),.89,.92,1); S(O(0,0,1.2,undefined,6),.92,1,'#ff5a45'); break;
-    case 'hangar': S(R(0,0,w,d),0,.5,0,undefined,{plain:1}); S(R(0,0,w,d),.5,.78,1,R(0,0,w*.84,d)); S(R(0,0,w*.84,d),.78,.94,1,R(0,0,w*.5,d)); S(R(0,0,w*.5,d),.94,1,1,R(0,0,w*.12,d)); break;
+    case 'terminal': terminalForm({F,S,R,O,group,mass:()=>mass,w,d,H,art,it}); break;
+    case 'concourse': concourseForm({S,R,group,w,d,art,it}); break;
+    case 'atc': towerForm({S,R,O,group,w,d,H,art,it}); break;
+    case 'hangar': hangarForm({F,S,R,O,group,w,d,H,art,it}); break;
     case 'garage': for(let i=0;i<4;i++){ S(R(0,0,w*.97,d*.96),i*.23,i*.23+.13,1,undefined,{plain:1}); S(R(0,0,w,d),i*.23+.13,i*.23+.23,0,undefined,i<3?{plain:1}:{plain:1,deck:{w,d,at:put}}); } S(R(w*.38,d*.3,9,9),.92,1,0,undefined,{plain:1}); break;
-    case 'jet': { const x={dull:1,plain:1}, k=w/36, l=d/40; S([[-18*k,8*l],[0,-7*l],[18*k,8*l],[18*k,10.5*l],[0,5*l],[-18*k,10.5*l]],.28,.34,'#8d9090',undefined,x); for(const i of [-1,1]) S(R(i*6.5*k,-1*l,2.2*k,4*l),.12,.27,'#5d6163',undefined,x); S([[-7*k,18*l],[0,13*l],[7*k,18*l],[7*k,19.5*l],[0,17*l],[-7*k,19.500*l]],.5,.55,'#8d9090',undefined,x); S([[-1.9*k,-15*l],[0,-19.5*l],[1.9*k,-15*l],[1.9*k,11*l],[.7*k,19*l],[-.7*k,19*l],[-1.9*k,11*l]],.22,.55,0,undefined,x); S(R(0,16.5*l,.9*k,5*l),.55,1,1,R(0,18*l,.9*k,3*l),x); break; }
+    case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }
     case 'apron': { const c=F.c; S(it.p.map(q=>[(q[0]-c[0])*F.u[0]+(q[1]-c[1])*F.u[1],(q[0]-c[0])*F.v[0]+(q[1]-c[1])*F.v[1]]),0,1,0,undefined,{dull:1,plain:1}); break; }
