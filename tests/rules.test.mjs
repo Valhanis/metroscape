@@ -158,6 +158,8 @@ for (const r of ALL) {
   await t(r + ' makes a card', A, () => setDoc(doc(d, 'party/by-' + r), hcard()));
   await t(r + ' deletes a character', A, () => deleteDoc(doc(d, 'heroes/' + (A ? 'by-admin' : 'mine'))));
   await t(r + ' deletes a card', A, () => deleteDoc(doc(d, 'party/' + (A ? 'by-admin' : 'mine'))));
+  await t(r + ' stars a favorite', A, () => setDoc(doc(d, 'campaign/favorites'), { kind: 'settings', title: '', f: { shape: { block: 1 } } }, { merge: true }));
+  await t(r + ' reads the favorites', A, () => getDoc(doc(d, 'campaign/favorites')));
   await t(r + ' reads a clue', A, () => getDoc(doc(d, 'campaign/cadmin')));
   await t(r + ' reads a stat block', A, () => getDoc(doc(d, 'campaign/fadmin')));
   await t(r + ' reads recaps', M, () => getDocs(collection(d, 'recaps')));

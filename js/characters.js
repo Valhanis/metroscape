@@ -1,14 +1,14 @@
 /* A player's own characters, and the cards of everyone else's. It reads only what the player has been given: their characters,
    the party's cards and the names on the players' map. */
-import { el, button, form, toast, problem } from './ui.js?v=20261225152230';
-import { makeHeroes } from './campaign/heroes.js?v=20261225152230';
-import { HERO, STATUS } from './campaign/templates.js?v=20261225152230';
-import { readFields, askFields, inlineOf } from './campaign/fields.js?v=20261225152230';
-import { statView, statEdit, blockOf } from './campaign/stats.js?v=20261225152230';
-import { portraitBox } from './campaign/portrait.js?v=20261225152230';
-import { cleanTitle } from './campaign/pages.js?v=20261225152230';
-import { ageOf } from './campaign/born.js?v=20261225152230';
-import { render } from './campaign/markdown.js?v=20261225152230';
+import { el, button, form, toast, problem } from './ui.js?v=20261225164312';
+import { makeHeroes } from './campaign/heroes.js?v=20261225164312';
+import { HERO, STATUS } from './campaign/templates.js?v=20261225164312';
+import { readFields, askFields, inlineOf } from './campaign/fields.js?v=20261225164312';
+import { statView, statEdit, blockOf } from './campaign/stats.js?v=20261225164312';
+import { portraitBox } from './campaign/portrait.js?v=20261225164312';
+import { cleanTitle } from './campaign/pages.js?v=20261225164312';
+import { ageOf } from './campaign/born.js?v=20261225164312';
+import { render } from './campaign/markdown.js?v=20261225164312';
 
 const mem = { id: null, tab: 'profile' };
 export function characters(box, me) {

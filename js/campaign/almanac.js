@@ -1,20 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225152230';
-import { writing } from './editor.js?v=20261225152230';
-import { render, tagsIn } from './markdown.js?v=20261225152230';
-import { excerpt, chipFor, mentions, openRow } from './parts.js?v=20261225152230';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225152230';
-import { PLACE_KINDS } from './entries.js?v=20261225152230';
-import { portraitBox, face } from './portrait.js?v=20261225152230';
-import { web, colorOf } from './web.js?v=20261225152230';
-import { tree } from './tree.js?v=20261225152230';
-import { bringIn, takeOut } from './files.js?v=20261225152230';
-import { cleanTitle } from './pages.js?v=20261225152230';
-import { HERO_KEYS } from './heroes.js?v=20261225152230';
-import { ageOf } from './born.js?v=20261225152230';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261225152230';
-import { shareWith } from './assign.js?v=20261225152230';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225152230';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261225164312';
+import { writing } from './editor.js?v=20261225164312';
+import { render, tagsIn } from './markdown.js?v=20261225164312';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261225164312';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225164312';
+import { PLACE_KINDS } from './entries.js?v=20261225164312';
+import { portraitBox, face } from './portrait.js?v=20261225164312';
+import { web, colorOf } from './web.js?v=20261225164312';
+import { tree } from './tree.js?v=20261225164312';
+import { bringIn, takeOut } from './files.js?v=20261225164312';
+import { cleanTitle } from './pages.js?v=20261225164312';
+import { HERO_KEYS } from './heroes.js?v=20261225164312';
+import { ageOf } from './born.js?v=20261225164312';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261225164312';
+import { shareWith } from './assign.js?v=20261225164312';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225164312';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -31,17 +31,20 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
 
   /* ---- the list ---- */
   const row = (e, sub) => openRow(e.name, sub ?? (e.cat === 'person' ? [entries.line(e), STATUS.find(s => s[0] && s[0] === entries.value(e, '@stt'))?.[1]].filter(Boolean).join(', ') : entries.line(e)), e.key === key, () => ctx.go('almanac', e.key), face(e) || el('i', { class: 'dot', style: 'background:' + colorOf(e) }));
+  const listed = (e, sub) => starRow(ctx, starKeys(e), e.name, row(e, sub));
   const textOf = entries.text;
   function drawList() {
     cats.replaceChildren(...Object.entries(CATS).map(([k, c]) => { const b = button(c.many, () => { last.cat = k; search.value = ''; drawList(); list.scrollTop = 0; }); b.setAttribute('aria-pressed', String(last.cat === k)); return b; }));
     const q = search.value.trim().toLowerCase();
     if (q) {
-      const all = entries.all().sort((a, b) => (b.cat === last.cat) - (a.cat === last.cat) || a.name.localeCompare(b.name)), hits = q[0] === '#' ? all.filter(e => tagsIn(textOf(e)).some(t => t === q.slice(1) || t.startsWith(q.slice(1) + '/'))).map(e => row(e))
-        : [...all.filter(e => e.name.toLowerCase().includes(q)).map(e => row(e)), ...all.filter(e => !e.name.toLowerCase().includes(q)).map(e => [e, excerpt(textOf(e), q)]).filter(x => x[1]).map(x => row(...x))];
+      const all = favFirst(ctx, entries.all().sort((a, b) => (b.cat === last.cat) - (a.cat === last.cat) || a.name.localeCompare(b.name)), starKeys), hits = q[0] === '#' ? all.filter(e => tagsIn(textOf(e)).some(t => t === q.slice(1) || t.startsWith(q.slice(1) + '/'))).map(e => listed(e))
+        : [...all.filter(e => e.name.toLowerCase().includes(q)).map(e => listed(e)), ...all.filter(e => !e.name.toLowerCase().includes(q)).map(e => [e, excerpt(textOf(e), q)]).filter(x => x[1]).map(x => listed(...x))];
       return list.replaceChildren(...(hits.length ? hits.slice(0, 150) : [el('p', { class: 'dim' }, 'Nothing matches.')]));
     }
     const L = entries.all(last.cat).sort((a, b) => sorter(a.name).localeCompare(sorter(b.name), undefined, { numeric: true }));
     if (!L.length) return list.replaceChildren(el('p', { class: 'dim' }, 'Nothing here yet. Press New to add the first.'));
+    // Favorites stand above everything. They stay in their folders too, but aren't listed twice outside of one.
+    const fav = L.filter(e => isFav(ctx, starKeys(e)));
     // Folders first. Places on the map are sorted by what they are, unless they've been put in a folder.
     const root = { sub: new Map(), own: [], n: 0 }, order = Object.values(PLACE_KINDS);
     for (const e of L) { let at = root; for (const f of (e.page?.folder || (e.cat === 'place' && e.item ? PLACE_KINDS[e.item.k] || 'Streets and Lines' : '')).split('/').filter(Boolean)) { if (!at.sub.has(f)) at.sub.set(f, { sub: new Map(), own: [], n: 0 }); at = at.sub.get(f); at.n++; } at.own.push(e); }
@@ -51,8 +54,8 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       if (d.open) fill();
       d.ontoggle = () => { if (d.open) { opened.add(k); fill(); } else opened.delete(k); };
       return d;
-    }), ...f.own.map(e => row(e))];
-    list.replaceChildren(...build(root, last.cat + '/'));
+    }), ...f.own.filter(e => f !== root || !fav.includes(e)).map(e => listed(e))];
+    list.replaceChildren(...(fav.length ? [el('h4', {}, 'Favorites'), el('div', { class: 'favs' }, ...fav.map(e => listed(e)))] : []), ...build(root, last.cat + '/'));
   }
 
   /* ---- adding, renaming and removing ---- */
@@ -132,7 +135,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     const line = entries.line(e), st = entries.value(e, '@stt'), spot = e.cat === 'place' ? (e.item && e.key) : entries.ties(e.key).find(t => t.e.cat === 'place' && t.e.item)?.e.key;
     const strip = el('div', { class: 'tabs strip', role: 'group', 'aria-label': 'Parts of this entry' }, ...tabs.map(([k, t]) => { const b = button(t, async () => { await leave(); last.tab = k; draw(); }); b.setAttribute('aria-pressed', String(k === last.tab)); return b; }));
     box.replaceChildren(el('div', { class: 'leaf entry' + (['ties', 'ranks', 'kin'].includes(last.tab) ? ' broad' : '') },
-      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, newPicture), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
+      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, newPicture), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('div', { class: 'starrow' }, el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), star(ctx, starKeys(e), e.name)), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
         el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now())), e.cat === 'person' && e.item && button(e.hero ? 'Players' : 'Assign to a Player', () => share(now()))), e.hero && el('p', { class: 'lent' }, whose(e.hero)))),
       strip, body));
     live.push(() => leave(true));

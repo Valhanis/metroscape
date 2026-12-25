@@ -1,9 +1,9 @@
 /* Stat blocks for people who don't need an almanac entry: gangsters, guards, robots by the dozen. */
-import { el, button, problem } from '../ui.js?v=20261225152230';
-import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261225152230';
-import { hasBlock, statView, statEdit } from './stats.js?v=20261225152230';
-import { cleanFolder } from './almanac.js?v=20261225152230';
-import { face } from './portrait.js?v=20261225152230';
+import { el, button, problem } from '../ui.js?v=20261225164312';
+import { titleBox, field, remover, mentions, openRow, star, starRow, starKeys, isFav } from './parts.js?v=20261225164312';
+import { hasBlock, statView, statEdit } from './stats.js?v=20261225164312';
+import { cleanFolder } from './almanac.js?v=20261225164312';
+import { face } from './portrait.js?v=20261225164312';
 
 export const foes = { id: 'foes', name: 'Stat Blocks', about: 'generic foes to use in as many fights as you like', make(ctx, rail, box) {
   const { pages, entries } = ctx;
@@ -15,8 +15,10 @@ export const foes = { id: 'foes', name: 'Stat Blocks', about: 'generic foes to u
   const lineOf = p => [p.sb?.v?.pl && 'PL ' + p.sb.v.pl, p.sb?.v?.tough && 'Toughness ' + p.sb.v.tough].filter(Boolean).join(', ');
   function drawList() {
     const q = search.value.trim().toLowerCase(), fits = t => t.toLowerCase().includes(q), all = pages.all('foe').filter(p => fits(p.title + ' ' + (p.folder || ''))).sort((a, b) => (a.folder || '').localeCompare(b.folder || '') || a.title.localeCompare(b.title, undefined, { numeric: true })), known = entries.all('person').filter(e => hasBlock(e.own) && fits(e.name)).sort((a, b) => a.name.localeCompare(b.name));
-    const groups = new Map(); for (const p of all) { const f = p.folder || ''; groups.has(f) ? groups.get(f).push(p) : groups.set(f, [p]); }
-    list.replaceChildren(...[...groups].flatMap(([f, L]) => [f && el('h4', {}, f), ...L.map(p => openRow(p.title, lineOf(p), p.id === id, () => ctx.go('foes', p.id)))].filter(Boolean)), ...(known.length ? [el('h4', {}, 'People with Stat Blocks'), ...known.map(e => openRow(e.name, lineOf(e.own), false, () => ctx.openStats(e.key), face(e)))] : []), ...(all.length || known.length ? [] : [el('p', { class: 'dim' }, q ? 'Nothing matches.' : 'Nothing here yet.')]));
+    const foeRow = p => starRow(ctx, [p.id], p.title, openRow(p.title, lineOf(p), p.id === id, () => ctx.go('foes', p.id))), manRow = e => starRow(ctx, starKeys(e), e.name, openRow(e.name, lineOf(e.own), false, () => ctx.openStats(e.key), face(e)));
+    const favFoe = p => isFav(ctx, [p.id]), favMan = e => isFav(ctx, starKeys(e)), fav = [...all.filter(favFoe).sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true })).map(foeRow), ...known.filter(favMan).map(manRow)], others = known.filter(e => !favMan(e));
+    const groups = new Map(); for (const p of all.filter(p => !favFoe(p))) { const f = p.folder || ''; groups.has(f) ? groups.get(f).push(p) : groups.set(f, [p]); }
+    list.replaceChildren(...(fav.length ? [el('h4', {}, 'Favorites'), el('div', { class: 'favs' }, ...fav)] : []), ...[...groups].flatMap(([f, L]) => [f && el('h4', {}, f), ...L.map(foeRow)].filter(Boolean)), ...(others.length ? [el('h4', {}, 'People with Stat Blocks'), ...others.map(manRow)] : []), ...(all.length || known.length ? [] : [el('p', { class: 'dim' }, q ? 'Nothing matches.' : 'Nothing here yet.')]));
   }
   function show(what, start) {
     leave(); parts = [];
@@ -27,7 +29,7 @@ export const foes = { id: 'foes', name: 'Stat Blocks', about: 'generic foes to u
     const title = titleBox(ctx, id), folder = field(ctx, id, 'folder', 'Group (Optional)', { maxlength: 100, placeholder: 'Mob, Police, Robots', tidy: cleanFolder }), under = el('div', {});
     under.refresh = () => under.replaceChildren(...[mentions(ctx, [pages.get(id)?.title || ''], id)].filter(Boolean));
     parts = [title, folder, under]; body = el('div', {});
-    box.replaceChildren(el('div', { class: 'leaf' }, title, el('div', { class: 'row meta' }, folder, el('span', { class: 'gap' }), button('Duplicate', async () => { await edit?.flush(); const p = pages.get(id); add({ title: p.title, folder: p.folder || '', sb: p.sb || { v: {}, more: [] } }); }), remover(ctx, id, 'foes')), body, under));
+    box.replaceChildren(el('div', { class: 'leaf' }, el('div', { class: 'starrow' }, title, star(ctx, [id], pages.get(id).title)), el('div', { class: 'row meta' }, folder, el('span', { class: 'gap' }), button('Duplicate', async () => { await edit?.flush(); const p = pages.get(id); add({ title: p.title, folder: p.folder || '', sb: p.sb || { v: {}, more: [] } }); }), remover(ctx, id, 'foes')), body, under));
     draw(); under.refresh();
     if (start) requestAnimationFrame(() => { title.focus(); title.select(); });
   }

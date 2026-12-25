@@ -1,8 +1,9 @@
 /* Runs before Metroscape on the shared site: checks who is here, connects the
    map to the database, then starts the app. */
-import * as fb from '../../vendor/firebase.js?v=20261225152230';
-import { config, local } from '../../js/config.js?v=20261225152230';
-import { WORDS, joinPart, splitItem, applyChanges } from './words.js?v=20261225152230';
+import * as fb from '../../vendor/firebase.js?v=20261225164312';
+import { config, local } from '../../js/config.js?v=20261225164312';
+import { makeFavorites } from '../../js/favorites.js?v=20261225164312';
+import { WORDS, joinPart, splitItem, applyChanges } from './words.js?v=20261225164312';
 
 const say = t => { document.getElementById('opening').textContent = t; };
 const app = fb.initializeApp(config), auth = fb.getAuth(app), db = fb.getFirestore(app);
@@ -96,7 +97,8 @@ fb.onAuthStateChanged(auth, async user => {
     const role = (await fb.getDoc(at('members', user.email.toLowerCase()))).data()?.role;
     if (role !== 'admin' && role !== 'assistant') { say("This page is for the GMs. The players' map is on the main page."); return; }
     begun = true;
-    window.METRO = { role, words: WORDS, db: mapDb(role === 'admin'), publish, unpublish };
+    const favorites = role === 'admin' ? makeFavorites(fb, db, console.error) : null;
+    window.METRO = { role, words: WORDS, db: mapDb(role === 'admin'), publish, unpublish, favorites };
     await window.startApp();
     document.getElementById('opening').remove();
   } catch (e) { console.error(e); begun = false; say("Couldn't open the map. Reload the page to try again."); }
