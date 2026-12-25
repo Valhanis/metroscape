@@ -1,8 +1,8 @@
 /* Pieces the modules share. */
-import { el, deleter, toast, problem } from '../ui.js?v=20261225152230';
-import { face } from './portrait.js?v=20261225152230';
-import { mark } from '../paper.js?v=20261225152230';
-import { cleanTitle, same, nameOf } from './pages.js?v=20261225152230';
+import { el, deleter, toast, problem } from '../ui.js?v=20261225164312';
+import { face } from './portrait.js?v=20261225164312';
+import { mark } from '../paper.js?v=20261225164312';
+import { cleanTitle, same, nameOf } from './pages.js?v=20261225164312';
 
 /* The big name at the top of a page. Changing it brings every link along. */
 export function titleBox(ctx, id) {
@@ -40,3 +40,16 @@ export function mentions(ctx, names, but) {
   return L.length > 0 && el('div', { class: 'ties' }, el('h4', {}, 'Mentioned On'), ...L.sort((a, b) => a.title.localeCompare(b.title)).map(p => el('button', { type: 'button', class: 'chip', onclick: () => ctx.open({ sort: p.kind, id: p.id }) }, p.title || nameOf(p), p.kind !== 'entry' && el('small', {}, ctx.WHAT[p.kind]))));
 }
 export const openRow = (label, sub, on, run, extra) => el('button', { type: 'button', class: 'item', 'aria-pressed': String(!!on), onclick: run }, extra, el('span', {}, label, sub && el('small', {}, sub)));
+
+/* ---- favorites ---- keys: a page's id, or an entry's key and its page's id, since either may have been starred */
+export const starKeys = e => [...new Set([e.key, e.page?.id])].filter(Boolean);
+export const isFav = (ctx, keys) => keys.some(k => ctx.favs.has('item', k));
+export function star(ctx, keys, name) {
+  const b = el('button', { type: 'button', class: 'star', 'data-star': keys[0], 'aria-label': 'Favorite: ' + name, onclick: () => { const on = isFav(ctx, keys); ctx.favs.set('item', on ? keys : keys.slice(0, 1), !on); } });
+  b.look = () => { const on = isFav(ctx, keys); b.textContent = on ? '★' : '☆'; b.title = on ? 'Remove from Favorites' : 'Add to Favorites'; b.setAttribute('aria-pressed', String(on)); };
+  b.look();
+  return b;
+}
+export const starRow = (ctx, keys, name, row) => el('div', { class: 'starrow' }, row, star(ctx, keys, name));
+/* what is starred first, both halves in the order they came */
+export const favFirst = (ctx, list, keysOf) => { const on = q => isFav(ctx, keysOf(q)); return [...list.filter(on), ...list.filter(q => !on(q))]; };

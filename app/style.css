@@ -118,6 +118,13 @@ kbd{font:500 13px/1 "Barlow Condensed",sans-serif;color:var(--dim);border:1px so
 .mhead{padding:5px 9px 4px;color:var(--dim);font-size:14px}
 @media(hover:none){#menu button{min-height:42px}#menu kbd{display:none}}
 #opening{position:fixed;inset:0;margin:0;display:grid;place-items:center;background:#0b1113;color:#e6e2d6;z-index:9;text-align:center;padding:20px}
+/* favorites: a star beside a row, or in the corner of a shape */
+.starrow{display:flex;align-items:center;position:relative}.starrow>:first-child{flex:1;min-width:0}.shapes .starrow{align-items:stretch}
+button.star,.list button.star{display:block;flex:none;width:32px;min-height:32px;padding:0;font-size:17px;line-height:1;text-align:center;color:var(--dim);background:none}button.star:hover{color:var(--ink)}button.star[aria-pressed=true]{color:#e0b83c;background:none}
+.shapes .star{position:absolute;top:1px;right:1px;text-shadow:0 0 3px #000,0 0 3px #000}
+@media(hover:hover){:is(.list,.shapes) .star:not([aria-pressed=true],:focus-visible){opacity:0}:is(.list,.shapes) .starrow:hover .star{opacity:1}}
+.head .star,.headrow .star{font-size:20px}
+#panel .favs{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:6px}
 /* the shape browser */
 .browse{width:100%;font-weight:600}.box.browser{width:min(1180px,100%);height:min(860px,calc(100vh - 32px));padding:18px 20px;display:grid;grid-template:auto 1fr/220px 1fr;gap:14px 20px}
 .shapehead{grid-column:1/-1;display:flex;align-items:center;gap:12px}.shapehead h1{margin:4px 0 0;font-size:26px;white-space:nowrap}.shapehead input{flex:1}.shapehead button{flex:none}.shapehead .tabs{margin:0;flex:none}.shapehead .tabs button{padding:0 12px}

@@ -10,8 +10,9 @@
      sb      a stat block (see stats.js)          shape   set when its picture is drawn from the map (see portrait.js)
      hero    set on a player's character: what the map and the character last agreed on (see heroes.js)
      scenes, plots   a session's plan (see sessions.js)      steps   what a plot does next (see plots.js) */
-import { toast, problem } from '../ui.js?v=20261225152230';
-import { linksIn } from './markdown.js?v=20261225152230';
+import { toast, problem } from '../ui.js?v=20261225164312';
+import { FAVORITES } from '../favorites.js?v=20261225164312';
+import { linksIn } from './markdown.js?v=20261225164312';
 
 export const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 export const TEXTS = ['body', 'log', 'recap'], LONGEST = 200000;
@@ -122,7 +123,7 @@ export function makePages(me) {
   const clean = ({ id, ...d }) => d;
   pages.stop = fb.onSnapshot(col, s => {
     byId = new Map(); settings = {};
-    for (const d of s.docs) { const v = d.data(); if (d.id === 'settings') settings = v; else byId.set(d.id, { id: d.id, ...v }); }
+    for (const d of s.docs) { const v = d.data(); if (d.id === 'settings') settings = v; else if (d.id !== FAVORITES) byId.set(d.id, { id: d.id, ...v }); }
     pages.ready = true;
     for (const f of heard) f();
   }, problem);

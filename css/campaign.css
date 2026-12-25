@@ -119,3 +119,8 @@ input.title{font:600 30px/1.15 "Josefin Sans",Futura,Georgia,serif;background:no
 /* players' characters */
 .lent{color:var(--dim);font-size:15px!important;margin:8px 0 0!important}.person .casting{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:10px}.casting button{min-height:34px}.casting .chip{margin:0;background:var(--raise);border-color:var(--line);color:var(--ink);border-radius:3px}.casting .chip:hover{background:#2a3031}
 .mates{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr));gap:12px;margin-top:14px}.mate{display:flex;gap:14px;padding:14px;background:var(--raise);border:1px solid var(--line);border-radius:4px}.mate>div{flex:1}.mate h3{margin:0 0 3px}.mate p{margin:0 0 5px}.mate .prose{font-size:16px}.mate>img,.nopic{flex:none;width:72px;height:72px;border-radius:50%;object-fit:cover}.nopic{display:grid;place-items:center;background:#2a3031;color:var(--dim);font:600 30px/1 "Josefin Sans",Futura,Georgia,serif}
+/* favorites */
+.starrow{display:flex;align-items:center}.starrow>:first-child{flex:1;min-width:0}.names .starrow>:first-child{flex:0 1 auto}
+.star{flex:none;width:32px;min-height:32px;padding:0;font-size:17px;line-height:1;color:var(--dim)}.star:hover{color:var(--ink);background:none}.star[aria-pressed=true]{color:#e0b83c;background:none}.leaf .star{font-size:22px;width:40px}
+@media(hover:hover){.tree .star:not([aria-pressed=true],:focus-visible){opacity:0}.tree .starrow:hover .star{opacity:1}}
+.favs{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:6px}
