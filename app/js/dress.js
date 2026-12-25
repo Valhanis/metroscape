@@ -243,6 +243,13 @@ function drawGround(g,L,s,near,view){ const seen=(x,y,r)=>x>view[0]-r&&x<view[2]
 /* tall buildings step back as they rise: [share of the height, how far in] */
 const _tiers=[[[.62,1],[.84,.76],[1,.5]],[[.72,1],[1,.7]],[[.5,1],[.74,.8],[.9,.58],[1,.34]],[[.93,1],[1,.6]]];
 const tiersOf=q=>{ const D=DRESSED(q); return D&&D.tiers&&q.h>34&&q.sd%13>4?_tiers[q.f==='deco'?q.sd%3:[3,0,3,1,2][q.sd%5]]:null; };
+/* Among a downtown's own buildings some are proper towers: the plainer shapes from towers.js, [shape, share, wall colors, trim colors]. The showpieces are only ever placed by hand. */
+const TOWN_TOWERS={
+  deco:[['step',24,['#6a6354','#5f5347','#6e6050','#5c5a50'],['#7d6d47','#44665a','#6d6a5e']],['banktower',14,['#746c56','#65584a','#6e695e'],['#8a713a','#44665a','#64453c','#5a5f5c']],['postmodern',9,['#6e564e','#635d53'],['#54423e','#42554f']]],
+  towers:[['blackglass',14,['#232a2d','#2d2a26','#22303a'],['#3f4749']],['glass',10,['#46525a','#3c4e52','#50565a'],['#5f6d75']],['setglass',9,['#40555d','#46525a','#3e534e'],['#5f6d75']],['brutal',11,['#625f56','#5a5851','#66605a'],['#4e5352']],['banktower',5,['#746c56','#65584a'],['#8a713a','#44665a','#5a5f5c']],['step',8,['#6a6354','#5c5a50'],['#7d6d47','#6d6a5e']],['postmodern',6,['#6e564e','#635d53'],['#54423e','#42554f']]] };
+const _town=new WeakMap();
+function townTower(q){ let r=_town.get(q); if(r!==undefined) return r; r=null; const L=!q.it&&TOWN_TOWERS[q.f], c=q.c; if(L&&q.h>42&&q.m&&!q.m[3]&&c.length===4){ const W=dist(c[0],c[1]), D=dist(c[1],c[2]), sd=q.sd%9973, of=(l,k)=>l[Math.floor(hash2(sd,k,83)*l.length)]; let t=hash2(sd,1,83)*100; if(Math.min(W,D)>19&&Math.max(W,D)<Math.min(W,D)*1.75) for(const [bf,share,walls,trims] of L){ t-=share; if(t<0){ r={id:'~t'+q.sd,k:'building',p:c,bf,calm:1,h:Math.round(q.h),c:of(walls,2),c2:of(trims,3),...(q.dk?{dk:1}:{})}; break; } } }
+  _town.set(q,r); return r; }
 /* what stands on one roof, in metres: [kind, share across, share back, width, depth, height] */
 const _roof=new WeakMap();
 function roofOf(q){ let r=_roof.get(q); if(r) return r; const D=DRESSED(q), c=q.c, T=tiersOf(q), k=T?T[T.length-1][1]:1, W=dist(c[0],c[1])*k, d=dist(c[1],c[2])*k, h=n=>hash2(q.sd%9973,n,71); r=[]; const put=(kind,x,y,w,dd,z)=>r.push([kind,x,y,w,dd,z]);

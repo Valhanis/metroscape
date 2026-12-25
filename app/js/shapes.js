@@ -103,6 +103,23 @@ const FORMS = {
   smugglers:{label:'Smugglers’ pier', size:[36, 54, 14], c:'#54463a', c2:'#3a4142'},
   chemworks:{label:'Derelict chemical works', size:[62, 50, 40], c:'#665c4f', c2:'#4b4f4b'},
   gargoyle:{label:'Gargoyle tower', size:[34, 34, 120], c:'#55585a', c2:'#33443f'},
+  decoround:{label:'Rounded deco tower', size:[42, 38, 130], c:'#8a8069', c2:'#a08a55'},
+  sunburst:{label:'Sunburst tower', size:[44, 44, 250], c:'#8f8d84', c2:'#8f9490'},
+  coppertop:{label:'Copper-crowned tower', size:[42, 38, 150], c:'#8f8670', c2:'#4b7a68'},
+  banktower:{label:'Old bank tower', size:[42, 40, 120], c:'#8d8368', c2:'#b8923f'},
+  postmodern:{label:'Broken-pediment tower', size:[46, 34, 140], c:'#8a6a60', c2:'#6a4f4a'},
+  blackglass:{label:'Dark glass office tower', size:[46, 42, 150], c:'#232a2d', c2:'#3f4749'},
+  brutal:{label:'Concrete slab tower', size:[54, 34, 80], c:'#77756b', c2:'#5d6362'},
+  corncob:{label:'Round apartment tower', size:[34, 34, 130], c:'#a59f8d', c2:'#5d6362'},
+  setglass:{label:'Stacked glass tower', size:[46, 42, 170], c:'#54707a', c2:'#7f929c'},
+  braced:{label:'Cross-braced tower', size:[52, 42, 280], c:'#2f383b', c2:'#8f9490'},
+  pyramid:{label:'Needle pyramid', size:[52, 52, 240], c:'#a8a392', c2:'#8f9490'},
+  twincorp:{label:'Twin towers with a skybridge', size:[84, 44, 190], c:'#5a6a72', c2:'#8f9490'},
+  needle:{label:'Needle condo tower', size:[34, 34, 220], c:'#a9a798', c2:'#5d6362'},
+  rising:{label:'Tower going up', size:[44, 40, 110], c:'#6f6a5c', c2:'#a0583c'},
+  stalled:{label:'Abandoned construction', size:[46, 42, 70], c:'#7a7466', c2:'#7a4a36'},
+  projects:{label:'Public housing towers', size:[96, 78, 42], c:'#6a4a3e', c2:'#4a4f4f'},
+  exchange:{label:'Grand stock exchange', size:[76, 76, 150], c:'#9c927a', c2:'#5a7a70'},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -220,11 +237,8 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
   group();
   if(it.make) it.make({S,R,O,group,gable,hip,dome,columns,to,w,d}); else switch(it.bf){
     case 'policehq': case 'precinct': case 'precinct2': if(it.bf==='precinct'){ S(R(0,d*.1,w*.98,d*.8),0,.02,'#2b2d2c',undefined,{dull:1,plain:1}); mass.low=1; group(); } policeForm({S,R,O,group,hip,w,d,H,art,it}); break;
-    case 'step': { const c=F.c, p0=it.p.map(q=>[(q[0]-c[0])*F.u[0]+(q[1]-c[1])*F.u[1],(q[0]-c[0])*F.v[0]+(q[1]-c[1])*F.v[1]]); [[1,0,.42],[.8,.42,.66],[.6,.66,.83],[.4,.83,.93],[.22,.93,1]].forEach(([k,a,b],i)=>S(to(p0,k),a,b,i>3?1:0)); break; }
-    case 'spire': S(R(0,0,w,d),0,.16); S(R(0,0,w*.74,d*.74),.16,.6); S(R(0,0,w*.56,d*.56),.6,.74); S(R(0,0,w*.4,d*.4),.74,.81); S(R(0,0,w*.4,d*.4),.81,.89,1,R(0,0,w*.12,d*.12)); S(R(0,0,w*.09,d*.09),.89,1,1,R(0,0,.3,.3)); break;
-    case 'glass': S(R(0,0,w,d),0,[.84,.84,1,1],0,R(0,0,w*.9,d*.9),{sheen:1}); break;
-    case 'twin': S(R(0,0,w,d),0,.07,1); for(const i of [-1,1]){ group(); S(R(i*w*.29,0,w*.36,d*.8),.07,i<0?.9:.97); S(R(i*w*.29,0,w*.2,d*.45),i<0?.9:.97,i<0?.94:1,1); } group(); S(R(0,d*.05,w*.26,d*.2),.5,.55,1); break;
-    case 'wedge': { const p=[[-w*.07,-d/2],[w*.07,-d/2],[w/2,d/2],[-w/2,d/2]]; S(p,0,.94); S(to(p,1.05),.94,.97,1); if(it.tar){ /* one among a street's own buildings: a tarred roof like theirs, with a stair and a water tank */ S(to(p,.95),.97,.972,'#3a3c3b',undefined,{dull:1,plain:1}); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,{dull:1,plain:1}); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,{dull:1,plain:1}); break; } S(to(p,.9),.97,1); break; }
+    case 'wedge': { if(!it.tar){ skylineForm(boxed()); break; } /* one among a street's own buildings: a tarred roof like theirs, with a stair and a water tank */
+      const p=[[-w*.07,-d/2],[w*.07,-d/2],[w/2,d/2],[-w/2,d/2]]; S(p,0,.94); S(to(p,1.05),.94,.97,1); S(to(p,.95),.97,.972,'#3a3c3b',undefined,{dull:1,plain:1}); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,{dull:1,plain:1}); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,{dull:1,plain:1}); break; }
     case 'clock': { S(R(0,0,w,d),0,.14); S(R(0,0,w*.72,d*.72),.14,.6); S(R(0,0,w*.84,d*.84),.6,.76,0,undefined,{face:1}); S(R(0,0,w*.92,d*.92),.76,.78,1); S(R(0,0,w*.6,d*.6),.78,.84); S(R(0,0,w*.74,d*.74),.84,1,1,R(0,0,.4,.4)); break; }
     case 'mast': { const k=.18; S(R(0,0,w,d),0,k); S(R(0,d*.12,w*.5,d*.4),k,k+.05,1); S(R(0,d*.12,w*.2,w*.2),k+.05,.97,1,R(0,d*.12,.7,.7),{lattice:1}); S(O(0,d*.12,2.4,undefined,6),.97,1,'#ff5a45'); break; }
     case 'dome': { const b=.36; S(R(0,0,w,d),0,b*.82); for(const i of [-1,1]) S(R(i*w*.4,0,w*.2,d*1.02),0,b*.95); S(R(0,0,w*.5,d*.86),b*.82,b); const k=Math.min(w*.42,d*.74); S(O(0,0,k),b,.55); S(O(0,0,k*1.08),.55,.57,0); dome(0,0,k*.98,.57,.89); S(O(0,0,k*.18,undefined,8),.89,.95); S(O(0,0,k*.18,undefined,8),.95,1,1,O(0,0,.3,undefined,8)); group(); S(R(0,-d*.5-2,w*.36,5),0,.03); columns(-d*.5-2,w*.32,6,.03,b*.62); gable(0,-d*.5-1.5,w*.36,6,b*.62,b*.9,0); break; }
@@ -289,7 +303,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'green': S(R(0,0,w,d),0,.4,1,undefined,{sheen:1}); gable(0,0,w,d,.4,.86,1); mass[mass.length-1].sheen=1; S(R(0,0,w*1.12,w*.8),0,.5,1,undefined,{sheen:1}); gable(0,0,w*1.12,w*.8,.5,1,1,'x'); mass[mass.length-1].sheen=1; break;
     case 'factory': { const n=clamp(Math.round(w/20),3,8), a=w*.84/n; S(R(w*.08,0,w*.84,d),0,.24); for(let i=0;i<n;i++){ const x=-w*.34+a*(i+.5); S(R(x,0,a,d),.24,[.24,.42,.42,.24],1,R(x,0,a,d)); } group(); S(R(-w*.42,d*.1,w*.16,d*.7),0,.38); for(const y of [.34,-.12]){ group(); S(O(-w*.42,d*y,6),.0,1,0,O(-w*.42,d*y,3.8)); } break; }
     case 'power': S(R(0,d*.12,w*.86,d*.7),0,.36); S(R(0,d*.12,w*.7,d*.4),.36,.44,1); group(); S(R(0,-d*.36,w,d*.28),0,.22); for(const [i,j] of [[-1,1],[1,1],[-1,-1],[1,-1]]){ group(); const x=i*w*.43,y=j*d*.36+d*.06; S(R(x,y,w*.1,w*.1),0,.42); S(O(x,y,w*.075),.42,1,'#a39a80',O(x,y,w*.055)); } break;
-    case 'block': case 'ell': case 'cross': { const sd=hashStr(it.id||'x'), x={dull:1,plain:1}, k=1/H, roof=(P,n,cx,cy,a,b)=>{ S(P,1-.5*k,1,1); for(let i=0;i<n;i++) S(R(cx+(hash2(i,1,sd)-.5)*a,cy+(hash2(i,2,sd)-.5)*b,2+hash2(i,3,sd)*3,2+hash2(i,4,sd)*2),1,1+(1.2+hash2(i,5,sd))*k,'#5c6361',undefined,x); };
+    case 'block': case 'ell': { const sd=hashStr(it.id||'x'), x={dull:1,plain:1}, k=1/H, roof=(P,n,cx,cy,a,b)=>{ S(P,1-.5*k,1,1); for(let i=0;i<n;i++) S(R(cx+(hash2(i,1,sd)-.5)*a,cy+(hash2(i,2,sd)-.5)*b,2+hash2(i,3,sd)*3,2+hash2(i,4,sd)*2),1,1+(1.2+hash2(i,5,sd))*k,'#5c6361',undefined,x); };
       if(it.bf==='block'){ S(R(0,0,w,d),0,1-.5*k); roof(R(0,0,w-1,d-1),clamp(Math.round(w*d/180),1,9),0,0,w*.8,d*.6); S(R(w*(hash2(9,1,sd)-.5)*.5,0,Math.min(7,w*.3),Math.min(6,d*.45)),1,1+3.4*k,0,undefined,{plain:1}); group(); S(R(0,-d/2-.8,3.6,1.6),0,3.2*k,1,undefined,x); }
       else if(it.bf==='ell'){ const a=w*.42, b=d*.46; S(R(0,d/2-b/2,w,b),0,1-.5*k); roof(R(0,d/2-b/2,w-1,b-1),4,0,d/2-b/2,w*.8,b*.5); S(R(-w*.2,d/2-b/2,6,5),1,1+3.4*k,0,undefined,{plain:1}); group(); S(R(-w/2+a/2,-b/2,a,d-b),0,.86); S(R(-w/2+a/2,-b/2,a-1,d-b-.6),.86,.88,1); S(R(-w/2+a/2,-b/2,3,4),.88,.88+1.8*k,'#5c6361',undefined,x); }
       else { const a=w*.36, b=d*.36; group(); S(R(0,d/2-(d-b)/4,a,(d-b)/2),0,1-.5*k); S(R(0,d/2-(d-b)/4,a-1,(d-b)/2),1-.5*k,1,1); group(); S(R(0,0,w,b),0,1-.5*k); roof(R(0,0,w-1,b-1),4,0,0,w*.7,b*.6); S(R(0,0,a*.8,b*.8),1,1+4*k,0,undefined,{plain:1}); group(); S(R(0,-d/2+(d-b)/4,a,(d-b)/2),0,1-.5*k); S(R(0,-d/2+(d-b)/4,a-1,(d-b)/2),1-.5*k,1,1); } break; }
@@ -416,6 +430,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r;
     case 'elemcity': case 'midcity': case 'highcity': case 'elemsub': case 'midsub': case 'highsub': case 'library': case 'museum': case 'postoffice': case 'bank': case 'market': case 'fishmarket': civicForm(boxed()); break;
     case 'seacathedral': case 'quaychurch': case 'whitechurch': case 'brickchurch': case 'fieldchurch': case 'modchurch': case 'bigchurch': case 'onionchurch': case 'synagogue': case 'mosque': case 'storechapel': faithForm(boxed()); break;
     case 'deadtheater': case 'oldsubway': case 'tankhideout': case 'secretlab': case 'cliffhouse': case 'bosscompound': case 'herohangar': case 'funhouse': case 'searchlight': case 'smugglers': case 'chemworks': case 'gargoyle': noirForm(boxed()); break;
+    case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }

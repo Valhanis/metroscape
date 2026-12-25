@@ -397,6 +397,7 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
     const dress={X,Y,s,lift,shades:this.shades=this.shades||new Map()}; cranesOver(list.sort((a,b)=>layerOf(a.it)-layerOf(b.it)||a.y-b.y),q=>q.it); if(!v.only) this.flats(g,m,v,[],this.rise(v));
     for(const q of list){ if(q.it&&AIR_FLAT[q.it.bf]&&this.airy&&!v.only) continue; const c=q.c, dy=Math.min(q.h,260)*lift*s; if(!q.it&&(X(q.x)<-90*s||X(q.x)>v.W+90*s)) continue;
       if(q.it&&(q.it.make||FORMS[q.it.bf])){ this.form(g,m,v,q.it,this.rise(v)); continue; }
+      const T=s>1.05&&townTower(q); if(T){ this.form(g,m,v,T,lift*1.25/liftOf(T.h)); continue; } // stands a little over its neighbors, not as high as a landmark
       if(DRESSED(q)&&(s>1.05||DRESS[q.f].home)){ dress.top=q.it?this.roof(m,q.it,v):INK.roof[q.t]; drawHouse(g,q,dress); continue; }
       const cw=area(c)>0;
       for(let i=0;i<c.length;i++){ let a=c[i],b=c[(i+1)%c.length]; if(!cw)[a,b]=[b,a]; if(b[0]>=a[0]-.01) continue; // wall faces the viewer
