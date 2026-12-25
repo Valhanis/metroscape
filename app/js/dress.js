@@ -110,12 +110,12 @@ const BASE={square:'#33322d',lawn:'#25312a',grounds:'#25312a',garden:'#2b2e2b',c
 const GROUND_CARS=['#8b8674','#5f6e78','#6b3f36','#3f4648','#77756a','#4b5a52','#9a978a'];
 /* A road's ground is kept in pieces, one for each square of the city it runs through, so that only what is in view gets drawn. Paths come to be when first used. */
 const PIECE=180;
-class Piece { constructor(i,j){ this.box=[i*PIECE-70,j*PIECE-70,i*PIECE+PIECE+70,j*PIECE+PIECE+70]; this.base=new Map(); this.fills=new Map(); this.q={}; } path(k){ return this.q[k]||(this.q[k]=new Path2D()); } }
+class Piece { constructor(i,j){ this.box=[i*PIECE-70,j*PIECE-70,i*PIECE+PIECE+70,j*PIECE+PIECE+70]; this.base=new Map(); this.fills=new Map(); this.q={}; this.tr=[]; } path(k){ return this.q[k]||(this.q[k]=new Path2D()); } }
 for(const k of ['fence','alley','line','shed','stoop','walk','glow']) Object.defineProperty(Piece.prototype,k,{get(){ return this.path(k); }});
 /* how leafy an area is set to be, 1 being usual */
 const trees=d=>d&&d.tr!==undefined?clamp(d.tr/55,0,1.8):.7;
 function dressAlong(road,b,look){ const all=new Map(); let D; const use=(x,y)=>{ const i=Math.floor(x/PIECE), j=Math.floor(y/PIECE), k=i*100003+j; D=all.get(k); if(!D) all.set(k,D=new Piece(i,j)); };
-  const poly=(P,c)=>{ c.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])); P.closePath(); const b=D.box; for(const q of c){ if(q[0]<b[0]) b[0]=q[0]; if(q[0]>b[2]) b[2]=q[0]; if(q[1]<b[1]) b[1]=q[1]; if(q[1]>b[3]) b[3]=q[1]; } }, fill=(c,q,base)=>{ const F=base?D.base:D.fills; let P=F.get(c); if(!P) F.set(c,P=new Path2D()); poly(P,q); }, tree=(x,y,r,k)=>{ const P=D.path('tree'+k); P.moveTo(x+r,y); P.arc(x,y,r,0,6.3); };
+  const poly=(P,c)=>{ c.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])); P.closePath(); const b=D.box; for(const q of c){ if(q[0]<b[0]) b[0]=q[0]; if(q[0]>b[2]) b[2]=q[0]; if(q[1]<b[1]) b[1]=q[1]; if(q[1]>b[3]) b[3]=q[1]; } }, fill=(c,q,base)=>{ const F=base?D.base:D.fills; let P=F.get(c); if(!P) F.set(c,P=new Path2D()); poly(P,q); }, tree=(x,y,r)=>D.tr.push([x,y,r,0]);
   const hw=(road.w||KINDS[road.k].w)/2, rank=KINDS[road.k].rank+hashStr(road.id)/4294967296, L=b.filter(q=>q.m&&DRESSED(q)); let hx=0,hy=0,hr=-1,segs=[],SB=null;
   const X=b.among; if(X){ for(const [c,q] of X.lots){ use(...q[0]); fill(c,q); } for(const [x,y,r,k] of X.trees){ use(x,y); tree(x,y,r,k); } for(const [q,k] of X.cars){ use(...q[0]); poly(D.path('car'+k),q); } for(const [p,q] of X.lines){ use(...p); D.walk.moveTo(p[0],p[1]); D.walk.lineTo(q[0],q[1]); } }
   const free=(x,y,own,ux,uy,over,cross=1.4)=>{ let min=1e9; if(SB===null) SB=segBoxes(segs); const z=own+28; for(let i=0,k=0;i<segs.length;i++,k+=4){ if(SB[k]-x>z||x-SB[k+2]>z||SB[k+1]-y>z||y-SB[k+3]>z) continue; const g=segs[i], o=g[4]; if(o.id===road.id||o.k==='metro') continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw; if(o.k==='rail'||o.k==='river'||o.k==='highway'||o.rp){ if(e<5) return false; continue; } if(o.k==='alley'){ if(e<.6) return false; continue; }
@@ -165,7 +165,7 @@ function drawGround(g,L,s,near){ g.globalAlpha=near; const each=(k,f)=>{ for(con
   if(s>1){ paint('tramp','#1b2b36'); g.strokeStyle='rgba(200,204,188,.5)'; g.lineWidth=.25; each('mark',P=>g.stroke(P)); } if(s>1.6){ g.strokeStyle='rgba(20,20,18,.5)'; g.lineWidth=.14; each('lamps',P=>g.stroke(P)); paint('bulbs',INK.lit); } paint('hedge','#355a40'); if(s>1.2) paint('bush','#2c4a35'); if(s>1.1){ g.strokeStyle='rgba(170,164,146,.26)'; g.lineWidth=Math.max(.22,.7/s); each('fence',P=>g.stroke(P)); }
   g.strokeStyle='#4f5048'; g.lineWidth=1.8; each('walk',P=>g.stroke(P)); if(s>.9){ g.globalAlpha=near*.75; GROUND_CARS.forEach((c,k)=>paint('car'+k,c)); g.globalAlpha=near; }
   if(s>1){ paint('shed','#3b3a34'); paint('stoop','#57534a'); } if(s>1.9){ g.strokeStyle='rgba(214,208,190,.4)'; g.lineWidth=.16; each('line',P=>g.stroke(P)); }
-  for(const k of [0,1]){ paint('tree'+k,k?'#2f4c38':INK.tree); if(s>1.1){ g.strokeStyle=INK.casing; g.lineWidth=.7/s; each('tree'+k,P=>g.stroke(P)); } } }
+  const T=[]; for(const D of L) for(const t of D.tr) T.push(t); drawTrees(g,T.sort(byDepth),pxPerMetre(g,s)); }
 
 /* ---- roofs ---- */
 /* tall buildings step back as they rise: [share of the height, how far in] */

@@ -38,19 +38,19 @@ const mixed=(a,b,t)=>{ const n=q=>q[0]==='#'?[1,3,5].map(i=>parseInt(q.slice(i,i
 const mix=(a,b,t)=>{ const n=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)), x=n(a), y=n(b); return `rgb(${x.map((v,i)=>Math.round(lerp(v,y[i],t))).join()})`; };
 
 /* fields that only words, pins and lists show: changing them leaves the ground as it is */
-const WORDS=new Set(['n','notes','lx','ly','lsz','f','z0','z1','pl','pn','pt','pc','gp','ad','lk','pk']), sameLook=(a,b)=>{ if(a.k!==b.k) return false; for(const k in a) if(a[k]!==b[k]&&!WORDS.has(k)) return false; for(const k in b) if(!(k in a)&&!WORDS.has(k)) return false; return true; }, NONE=new Set();
+const WORDS=new Set(['n','notes','lx','ly','lsz','f','z0','z1','pl','pn','pt','pc','gp','ad','lk','pk']), sameLook=(a,b)=>{ if(a.k!==b.k||a.k==='park'&&a.n!==b.n&&parkType(a)!==parkType(b)) return false; for(const k in a) if(a[k]!==b[k]&&!WORDS.has(k)) return false; for(const k in b) if(!(k in a)&&!WORDS.has(k)) return false; return true; }, NONE=new Set();
 /* an area where nothing but its cleared spots changed: those spots, else null */
 const clearedOnly=(a,b)=>a&&b&&isDist(a.k)&&a.cl!==b.cl&&sameLook({...a,cl:0},{...b,cl:0})?clearedChange(a,b):null, clearedChange=(a,b)=>{ const A=clearedIn(a), B=clearedIn(b); return [...A.filter(q=>!B.includes(q)),...B.filter(q=>!A.includes(q))]; };
 const TILE=256; // side of one tile of the kept picture, in pixels
 /* does this street pass within m metres of a box? */
 const nearBox=(it,b,m)=>{ const p=path(it), r=[b[0]-m,b[1]-m,b[2]+m,b[3]+m]; return p.some((q,i)=>i&&segRect(p[i-1],q,r)); };
 class Renderer {
-  constructor(alone){ this.bcache=new Map(); this.tcache=new Map(); this.scache=new Map(); this.jobs=new Map(); this.hills=new WeakMap(); this.old=new Set(); this.look=null; this.missing=false; this.busy=false; this.tiles=new Map(); this.K=null; this.renew=[]; this.lifted=new Map(); // lifted: buildings being dragged, as they were before
+  constructor(alone){ this.bcache=new Map(); this.tcache=new Map(); this.scache=new Map(); this.pcache=new Map(); this.jobs=new Map(); this.hills=new WeakMap(); this.old=new Set(); this.look=null; this.missing=false; this.busy=false; this.tiles=new Map(); this.K=null; this.renew=[]; this.lifted=new Map(); // lifted: buildings being dragged, as they were before
     this.crew=alone||typeof Crew==='undefined'?null:new Crew(d=>this.take(d)); this.was=new Map(); this.wide=new Map(); this.later=0; this.held=new Map(); } // held: areas being reshaped, drawn as they were until that is done
   /* items changed inside these boxes: rebuild buildings there */
   touch(boxes, items){ this.look=null; if(this.crew) this.crew.forget(id=>{ const it=items.get(id); return !it||boxes.some(b=>boxHit(box(it),b,95)); }); for(const id of this.jobs.keys()){ const it=items.get(id); if(!it||boxes.some(b=>boxHit(box(it),b,95))) this.jobs.delete(id); } for(const c of [this.bcache,this.tcache,this.scache]) for(const id of c.keys()){ const it=items.get(id); if(!it) c.delete(id); else if(boxes.some(b=>boxHit(box(it),b,95)&&(!isRoad(it.k)||nearBox(it,b,95)))){ if(c!==this.scache&&!this.old.has(id)) this.renew.push(it); this.old.add(id); } } // the old ones stay up until new ones are ready
     for(const [k,t] of this.tiles) if(boxes.some(b=>boxHit(t.b,b,40))) this.tiles.delete(k); if(this.mg) this.mg.drop(boxes); }
-  reset(){ this.old.clear(); this.bcache.clear(); this.tcache.clear(); this.scache.clear(); this.jobs.clear(); this.tiles.clear(); this.look=null; this.last=null; this.near=null; this.K=null; this.lifted.clear(); this.mg=null; this.held.clear(); if(this.crew) this.crew.forget(()=>true); }
+  reset(){ this.old.clear(); this.bcache.clear(); this.tcache.clear(); this.scache.clear(); this.pcache.clear(); this.jobs.clear(); this.tiles.clear(); this.look=null; this.last=null; this.near=null; this.K=null; this.lifted.clear(); this.mg=null; this.held.clear(); if(this.crew) this.crew.forget(()=>true); }
   lookup(m){ return this.look||(this.look=this.last=new Lookup(m.items.values(),m.ground,this.last)); }
 
   /* m: {items, ground, sketch, sketchImg}; v: {W,H,x,y,s,show:{},sel:Set,player,frozen,export,rect} */
@@ -79,7 +79,7 @@ class Renderer {
     const G=K.goal, live=[...new Set([G,K.shown])];
     // what has changed
     if(K.stale&&!v.frozen){ K.stale=false; for(const L of K.layers) if(L!==G) this.drop(L); for(const [q,t] of G.tiles) t.redo=true; }
-    for(const it of [...dirty,...ch.flatMap(q=>clearedOnly(...q)||q)]) if(it&&!this.above(it)){ const p=KINDS[it.k].shape==='line'&&path(it);
+    for(const it of [...dirty,...ch.flatMap(q=>clearedOnly(...q)||q),...v.frozen?[]:this.greens(ch,m)]) if(it&&!this.above(it)){ const p=KINDS[it.k].shape==='line'&&path(it);
       for(const L of new Set([...K.layers,...live.filter(Boolean)])){ const r=this.extent(it,L.s,v.frozen), e=r.e; for(const t of [...L.tiles.values()]){ if(!boxHit(t.b,r)) continue; if(p){ const n=[t.b[0]-e,t.b[1]-e,t.b[2]+e,t.b[3]+e]; if(!p.some((q,i)=>i&&segRect(p[i-1],q,n))) continue; } if(live.includes(L)&&boxHit(t.b,this.worldOf(v,v,0))) t.due=t.due?[Math.min(t.due[0],r[0]),Math.min(t.due[1],r[1]),Math.max(t.due[2],r[2]),Math.max(t.due[3],r[3])]:r; else this.free(L,t); } } }
     // the streets around a change may get other buildings: their ground is done over once those are known
     if(this.renew.length&&!v.frozen){ const L0=this.renew.map(it=>[box(it),path(it)]); this.renew=[]; for(const L of [...K.layers]) if(L.s>.42) for(const t of [...L.tiles.values()]){ const near=[t.b[0]-60,t.b[1]-60,t.b[2]+60,t.b[3]+60]; if(L0.some(([b,p])=>boxHit(b,near)&&p.some((q,i)=>i&&segRect(p[i-1],q,near)))) L===G?t.redo=true:this.free(L,t); } }
@@ -128,6 +128,8 @@ class Renderer {
   take(d){ if(d.S){ for(const K of d.S.blocks) K.site=SITES[K.site]; this.scache.set(d.id,d.S); this.old.delete(d.id); } else if(d.b){ this.bcache.set(d.id,d.b); if(d.t) this.tcache.set(d.id,d.t); this.old.delete(d.id); } }
   /* names, pins, events and the campaign's own notes are not part of the picture */
   above(it){ return it.k!=='station'&&KINDS[it.k].shape==='point'||it.k==='event'||it.k==='label'||KINDS[it.k].group==='book'; }
+  /* the parks whose paths go around something that changed */
+  greens(ch,m){ const out=new Set(), L=ch.flat().filter(i=>i&&i.k!=='park'&&!this.above(i)&&(i.k==='building'||i.k==='station'||i.k==='water'||i.k==='yard'||KINDS[i.k].shape==='line')); if(L.length&&L.length<200) for(const p of m.items.values()) if(p.k==='park'&&L.some(i=>boxHit(box(p),box(i),30))) out.add(p); else if(p.k==='park'&&ch.some(q=>q.some(i=>i&&i.k==='park'&&i.id!==p.id&&boxHit(box(p),box(i))))) out.add(p); return out; }
   /* what is different from last time: [[before, after]] */
   changes(m){ const W=this.was, out=[]; let fresh=0; for(const it of m.items.values()){ const w=W.get(it.id); if(w===it||w&&this.held.has(it.id)) continue; if(!w) fresh++; out.push([w,it]); } if(W.size+fresh!==m.items.size) for(const [id,w] of W) if(!m.items.has(id)) out.push([w,null]);
     for(const [w,it] of out) it?W.set(it.id,it):W.delete(w.id); if(out.length) this.near=null; const F=m.filter; /* the list of what is close by still holds the old ones */ return out.filter(([w,it])=>(F||w&&!this.above(w)||it&&!this.above(it))&&!(w&&it&&sameLook(w,it))); }
@@ -203,10 +205,11 @@ class Renderer {
     const wash=(it,c,a)=>{ g.beginPath(); trace(path(it),1); g.fillStyle=c; g.globalAlpha=a; g.fill(); g.globalAlpha=1; };
     if(v.show.districts||F) for(const it of [...by.district,...by.hood]){ const q=look(it); if(F){ if(q){ wash(it,q.c,s<.36?.5:.28); if(q.c2) stripes(it,q.c2,s<.36?.55:.3); } else if(it.k==='district') wash(it,'#6d7a80',.1); } else if(it.k==='district'||it.c) wash(it,it.c||'#6d7a80',s<.36?.3:s<1.4?.16:.09); }
     for(const it of by.zone){ const q=look(it); wash(it,q?q.c:it.c||'#6d7a80',s<.36?.42:.22); if(q&&q.c2) stripes(it,q.c2,.4); }
-    for(const it of by.park){ const p=path(it); g.beginPath(); trace(p,1); g.fillStyle=INK.park; g.globalAlpha=F?.55:1; g.fill(); g.globalAlpha=1; g.strokeStyle=INK.parkLine; g.lineWidth=1; g.stroke(); if(s>.3) this.trees(g,it,view,s); }
+    for(const it of by.park){ const p=path(it); g.beginPath(); trace(p,1); g.fillStyle=INK.park; g.globalAlpha=F?.55:1; g.fill(); g.globalAlpha=1; g.strokeStyle=INK.parkLine; g.lineWidth=1; g.stroke(); }
     const track={X,Y,s,view,F,up:v.show.buildings?this.rise(v):0,line:trace}; for(const it of by.yard.sort(o)) drawYard(g,it,track);
     if(v.show.buildings&&s>.16) for(const q of this.sites(m,view)) drawSite(g,q,track,s<=.42||v.rough);
     for(const it of by.hill) this.hill(g,it,X,Y,s);
+    for(const it of by.park) this.park(g,m,v,it,by,s);
     // roads
     const mg=this.mg&&this.mg.items===m.items?this.mg:(this.mg=new Merges(m.items));
     const W_=(it,min)=>Math.max(min,(it.w||KINDS[it.k].w)*s), fade=clamp((s-.03)/.05,0,1), near=clamp((s-.75)/.9,0,1); // close up, roads turn to dark asphalt with pale kerbs
@@ -345,9 +348,10 @@ class Renderer {
       for(let j=1;j<p.length;j++){ const n=Math.max(1,Math.ceil(dist(p[j-1],p[j])/40)); for(let q=0;q<n;q++){ const at=f=>[lerp(p[j-1][0],p[j][0],f/n),lerp(p[j-1][1],p[j][1],f/n)], m=at(q+.5), o=list.slice(0,i).find(a=>boxHit(box(a),[...m,...m],14)&&nearest(m[0],m[1],path(a)).d<14); if(o!==on) end(); on=o; if(o){ if(!run.length) run.push(at(q)); run.push(at(q+1)); } } } end(); });
     this.sh={k:[...list],v}; return v; }
 
-  trees(g,it,view,s){ const b=box(it), st=s>1?13:26, x0=Math.max(b[0],view[0]-20), x1=Math.min(b[2],view[2]+20), y0=Math.max(b[1],view[1]-20), y1=Math.min(b[3],view[3]+20); g.beginPath();
-    for(let i=Math.floor(x0/st);i<=x1/st;i++) for(let j=Math.floor(y0/st);j<=y1/st;j++){ if(st===13&&(i%2||j%2)&&hash2(i,j,4)<.25) continue; const n=noise(i*st/90,j*st/90,5); if(n<-.15) continue; const x=(i+hash2(i,j,1))*st,y=(j+hash2(i,j,2))*st; if(!inItem(x,y,it)) continue; const r=(3+hash2(i,j,3)*3.5)*s,sx=this.X(x),sy=this.Y(y); g.moveTo(sx+r,sy); g.arc(sx,sy,r,0,6.3); }
-    g.fillStyle=INK.tree; g.fill(); if(s>1.1){ g.strokeStyle=INK.casing; g.lineWidth=.8; g.stroke(); } }
+  /* what lies inside a park. Water drawn in it shows through, too. */
+  park(g,m,v,it,by,s){ const {X,Y,view}=this, W=by.water.filter(q=>boxHit(box(q),box(it))&&((q.o||0)>(it.o||0)||Math.abs(area(path(q)))<Math.abs(area(path(it))))), V=by.river.filter(q=>q.st!=='tunnel'&&boxHit(box(q),box(it),(q.w||80)/2));
+    const z=box(it); if(s*Math.max(z[2]-z[0],z[3]-z[1])>18&&s>.05){ const K=parkPlan(it,v.frozen?this.look||this.last:v.rough&&!this.pcache.has(it.id)?null:this.lookup(m),this.pcache); if(K&&!v.rough){ const up=this.rise(v); drawPark(g,K,{X,Y,s,view,forms:l=>{ if(v.show.buildings) for(const q of l) drawForm(g,q,{X,Y,s,up}); }}); } }
+    if(W.length||V.length){ const line=(p,c)=>{ g.beginPath(); p.forEach((q,i)=>i?g.lineTo(X(q[0]),Y(q[1])):g.moveTo(X(q[0]),Y(q[1]))); if(c) g.closePath(); }; g.save(); line(path(it),1); g.clip(); for(const [c,e] of [[s>.35?'#6b6650':'#33545a',s>.35?2.2*s:2.4],['#142a30',0]]){ for(const q of W){ line(path(q),1); g.fillStyle=g.strokeStyle=c; g.lineWidth=e; g.fill(); if(e) g.stroke(); } for(const q of V){ line(path(q)); g.strokeStyle=c; g.lineWidth=Math.max(1.6,(q.w||80)*s)+e; g.stroke(); } } g.restore(); } }
 
   /* high ground: terraces that lighten as they climb, shaded on the side away from the light, with map-maker's ticks running downhill */
   hill(g,it,X,Y,s){ let c=this.hills.get(it); if(!c){ const p=path(it), m=middle(it), n=clamp(Math.round((it.ht||40)/14),2,8), sg=area(p)>0?1:-1; c={ring:[],dark:new Path2D(),lit:new Path2D(),tick:new Path2D()};
@@ -356,10 +360,10 @@ class Renderer {
           for(;l<L;l+=17){ const x=lerp(a[0],b[0],l/L),y=lerp(a[1],b[1],l/L),k=9+hash2(i,l|0,r)*13; c.tick.moveTo(x,y); c.tick.lineTo(x+nx*k,y+ny*k); } l-=L; } } this.hills.set(it,c); }
     g.save(); g.translate(X(0),Y(0)); g.scale(s,s); g.lineCap='round'; for(const z of c.ring){ g.fillStyle='rgba(226,216,186,.035)'; g.fill(z); } g.lineWidth=Math.max(9,3/s); g.strokeStyle='rgba(0,0,0,.26)'; g.stroke(c.dark); g.lineWidth=Math.max(4,1.4/s); g.strokeStyle='rgba(226,216,186,.13)'; g.stroke(c.lit); if(s>.09){ g.lineWidth=Math.max(1,.8/s); g.strokeStyle='rgba(226,216,186,.17)'; g.stroke(c.tick); } g.restore(); }
   /* trees along the streets, and in the yards where houses stand apart (tr: how many, out of 100) */
-  streetTrees(g,m,v,by,view,X,Y,s){ const look=v.cached?null:this.lookup(m), P=[new Path2D(),new Path2D()]; let any=false;
+  streetTrees(g,m,v,by,view,X,Y,s){ const look=v.cached?null:this.lookup(m), L=[];
     for(const k of ['street','avenue']) for(const it of by[k]){ let l=this.tcache.get(it.id); if(!l||look&&this.old.has(it.id)){ if(!look) continue; l=treesAlong(it,look); this.tcache.set(it.id,l); }
-      for(const [x,y,r,q] of l){ if(x<view[0]||x>view[2]||y<view[1]||y>view[3]) continue; const a=X(x),b=Y(y),R=r*s; P[q].moveTo(a+R,b); P[q].arc(a,b,R,0,6.3); any=true; } }
-    if(any) for(const q of [0,1]){ g.fillStyle=q?'#2f4c38':INK.tree; g.fill(P[q]); if(s>1.1){ g.strokeStyle=INK.casing; g.lineWidth=.7; g.stroke(P[q]); } } }
+      for(const [x,y,r] of l){ if(x<view[0]-9||x>view[2]+9||y<view[1]-9||y>view[3]+13) continue; L.push([x,y,r,0]); } }
+    if(!L.length) return; g.save(); g.translate(X(0),Y(0)); g.scale(s,s); drawTrees(g,L.sort(byDepth),pxPerMetre(g,s),.06); g.restore(); }
 
   /* the ground of the lots along the streets */
 pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it of by[k]){ const b=this.bcache.get(it.id); if(b&&b.dr&&(k!=='alley'||b.length)) for(const D of b.dr) if(boxHit(D.box,this.view,0)) L.push(typeof readyPiece==='undefined'?D:readyPiece(D)); } return L; }

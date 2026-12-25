@@ -71,7 +71,7 @@ const cityItems=()=>{ const all=[...M.items.values()].filter(i=>i.k==='district'
 let past=[], future=[];
 const locked=()=>{ if(viewer) return true; if(player){ toast('Turn off Player View to make changes.'); return true; } if(demo){ toast('Start your own city, or open the sample, before drawing.'); return true; } if(!store.ready&&store.db){ toast('Still loading your city.'); return true; } return false; };
 /* a new name, colour or note moves nothing, so the buildings around can stay */
-const PLAIN=new Set(['dk','n','c','c2','notes','pn','tg','lk','sh','by','z0','z1','lx','ly','lsz','f','fo','bj','ln','ch','o','lp','ex','sg','rn','pl','pk','pc','gp','ad','pt']), onlyLooks=(a,b)=>{ if(!a||!b||a.o!==b.o) return false; for(const k of new Set([...Object.keys(a),...Object.keys(b)])) if(!PLAIN.has(k)&&a[k]!==b[k]) return false; return true; };
+const PLAIN=new Set(['dk','n','c','c2','notes','pn','tg','lk','sh','by','z0','z1','lx','ly','lsz','f','fo','bj','ln','ch','o','lp','ex','sg','rn','pl','pk','pc','gp','ad','pt']), INNER=new Set(['gt','pd','nl','tr','seed']), onlyLooks=(a,b)=>{ if(!a||!b||a.o!==b.o) return false; for(const k of new Set([...Object.keys(a),...Object.keys(b)])) if(!PLAIN.has(k)&&a[k]!==b[k]&&!(a.k==='park'&&INNER.has(k))) return false; return true; };
 let rev=0;
 function apply(list){ rev++; const boxes=[], spots=new Set(list.filter(([id,v])=>clearedOnly(M.items.get(id),v)).map(q=>q[0])); for(const [id,v] of list){ const was=M.items.get(id); v?M.items.set(id,v):M.items.delete(id); if(!R.held.has(id)&&!onlyLooks(was,v)) for(const q of clearedOnly(was,v)||[was,v]) if(q&&(['terrain','district','building'].includes(KINDS[q.k].group)||isRoad(q.k)||q.k==='rail')) boxes.push(box(q)); else if(q&&!spots.has(id)&&(q.k==='station'||q.k==='metro'&&isTrain(q))) for(const z of q.k==='station'?[q]:M.items.values()) if(z.k==='station'&&!z.un&&(z===q||boxHit(box(z),box(q),REACH)&&along(path(q),...z.p[0]).d<=REACH)){ const [x,y]=z.p[0]; boxes.push([x-60,y-60,x+60,y+60]); } if(!v) sel.delete(id); if(drive&&[was,v].some(q=>q&&isRoad(q.k))) drive=null; }
   /* a soft edge follows what lies across it, so the areas beside a changed one are done again along that side */
@@ -526,6 +526,7 @@ function itemPanel(it){ const K=KINDS[it.k], id=it.id, out=[], cur=()=>M.items.g
   if(it.k==='pier') add_(...pierSection(it)); if(it.k==='rail') add_(...railSection(it)); if(it.k==='yard') add_(...yardSection(it)); if(isLine(it)) add_(...lineSection(it)); if(it.k==='station') add_(...stationSection(it),fTick('bs','Local Stop',it.bs,v=>{ edit(id,{bs:v?1:undefined}); panel(); }));
   if(it.k==='ferry') add_(fTick('lane','Shipping Lane',it.lane,v=>edit(id,{lane:v?1:undefined})),fColor(it,['#8fa9ad',...BRIGHT.slice(0,6)]));
   if(it.k==='zone') add_(fColor(it,BRIGHT,'Fallback Color'));
+  if(it.k==='park') add_(...parkSection(it));
   if(it.k==='hill') add_(fRange(it,'ht','Height',14,150,2,40,v=>M.units==='km'?v+' m':Math.round(v/.3048)+' feet'));
   if(it.k==='pin') add_(fPick('pt','Type',pinTypes(true),it.pt,v=>edit(id,{pt:v})),!player&&!it.un&&it.pt!=='town'&&houseRow(it)); 
   if(['turf','metro','pin'].includes(it.k)) add_(fColor(it,BRIGHT)); if(it.k==='building') add_(sec('shape','Building',(FORMS[it.bf]||{}).label||'Plain Block',()=>shapeSection(it),true));
@@ -546,6 +547,14 @@ function itemPanel(it){ const K=KINDS[it.k], id=it.id, out=[], cur=()=>M.items.g
   add_(sec('display','Display','',()=>show_));
   add_(h('div',{class:'row acts'},K.shape!=='point'&&h('button',{class:'line',onclick(){ mode='move'; hint(); }},'Move'),K.shape==='area'&&h('button',{class:'line',onclick(){ cutId=id; setTool('cut'); }},'Cut in Two'),it.k==='pin'&&h('button',{class:'line',onclick(){ edit(id,{un:1}); select([]); toast('It’s waiting in the city panel under “Not on the Map Yet”.'); }},'Take off Map'),h('button',{class:'line',title:'Ctrl+D. Ctrl+C and Ctrl+V copy it to another spot or another city.',onclick:()=>duplicate()},'Duplicate'),h('button',{class:'line danger',onclick:removeSel},'Delete')));
   return out; }
+
+/* ---------- what lies inside a park ---------- */
+const ownsPlace=it=>[...M.items.values()].some(b=>b.k==='building'&&!b.un&&!(FORMS[b.bf]||{}).flat&&inItem(...centroid(path(b)),it));
+function parkSection(it){ const id=it.id, own=ownsPlace(it), auto=guessPark(it,own), T=PARK_TYPES[parkType(it,own)], K=T===PARK_TYPES.open;
+  return [fPick('gt','Park Type',[['','Automatic: '+PARK_TYPES[auto].label.toLowerCase()],...Object.entries(PARK_TYPES).map(([k,t])=>[k,t.label])],it.gt||'',v=>{ edit(id,{gt:v||undefined}); panel(); }),
+    fRange(it,'tr','Trees',0,100,5,T.tr,v=>v?v+'%':'None'),
+    ...(K?[]:[h('div',{class:'pair'},fPick('pd','Pond',[['','Automatic'],['1','Yes'],['0','No']],it.pd===undefined?'':String(it.pd),v=>{ edit(id,{pd:v===''?undefined:+v}); }),fPick('nl','Lamps',[['','Lit'],['1','None']],it.nl?'1':'',v=>{ edit(id,{nl:v?1:undefined}); })),
+    h('div',{class:'row'},h('button',{class:'line',id:'newpaths',onclick(){ edit(id,{seed:((M.items.get(id)||it).seed||0)+1}); }},'Try Another Layout'))])]; }
 
 /* ---------- a place's own pin ---------- */
 const pinTypes=town=>Object.entries(PINS).filter(([k])=>town||k!=='town').map(([k,v])=>[k,v[0]]);
@@ -1003,6 +1012,11 @@ $('filesketch').addEventListener('change',async e=>{ const f=e.target.files[0]; 
    What a control does, for the ones a short label can't explain. Shown after a moment's hover or on keyboard focus; on a touch screen, by the small question mark. */
 const END_TIP='How the street stops where it leads nowhere. Automatic picks what suits the surroundings.';
 const TIPS={
+  'Park Type':'What it is laid out as. Automatic goes by the name and size. Buildings and water you place inside stay put, and paths and trees go around them.',
+  'Trees':'How many trees grow here.',
+  'Pond':'Automatic adds one where it suits the type and there is room. Water you draw yourself takes its place.',
+  'Lamps':'Lamplight along the paths.',
+  'Try Another Layout':'Lays the paths and everything between them out afresh. Undo brings the old layout back.',
   'Station Style':'Automatic picks the building that suits the ward, the ground and the lines that stop here.',
   'Clear This Spot':'Takes this building away and keeps the ground empty. Nothing new is put there.',
   'Shops on Main Roads':'How much of each avenue is lined with gas stations, strip malls, diners, movie theaters and the like. They gather where two avenues meet.',
