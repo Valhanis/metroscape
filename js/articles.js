@@ -1,6 +1,8 @@
-import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226005244';
-import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226005244';
-import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226005244';
+import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226012155';
+import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226012155';
+import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226012155';
+
+import { sound } from './sound.js?v=20261226012155';
 
 export function articles(box, me) {
   const { fb, db, desk } = me, col = fb.collection(db, 'articles');
@@ -23,12 +25,12 @@ export function articles(box, me) {
     watchNotes(a && staff ? a.id : null);
     bar.hidden = !me.staff;
     bar.replaceChildren(...[staff && s && button('New Article', () => edit(null, s), 'main'), staff && s && button(s.plain ? 'Style This Source' : 'Edit This Source', () => editSource(s)), ...viewAs(me, draw)].filter(Boolean));
-    rack.replaceChildren(...list.map(q => el('button', { type: 'button', class: lookOf(q), style: '--c:' + colorOf(q), 'aria-pressed': String(q === s), title: q.name, onclick: () => { desk.source = q.id; desk.article = null; draw(); } }, masthead(q), !q.shown && el('small', {}, 'Hidden'))),
+    rack.replaceChildren(...list.map(q => el('button', { type: 'button', class: lookOf(q), style: '--c:' + colorOf(q), 'aria-pressed': String(q === s), title: q.name, onclick: () => { if (q !== s) sound('page'); desk.source = q.id; desk.article = null; draw(); } }, masthead(q), !q.shown && el('small', {}, 'Hidden'))),
       ...(staff ? [button('Add News Source', () => editSource(null), 'add')] : []));
     if (!s) return page.replaceChildren(el('p', { class: 'note' }, !desk.ready ? 'Loading.' : staff ? 'No news sources yet. Add the first one, then write for it.' : 'Nothing on the newsstand yet.'));
     const pic = a?.pic && el('figure', {}, photo(me, a.pic, a.caption || ''), a.caption && el('figcaption', {}, a.caption));
     page.replaceChildren(...[
-      a && staff && el('div', { class: 'row tools' }, button('Edit Article', () => edit(a, s)), button(a.released ? 'Pull from Players' : 'Release to Players', () => fb.updateDoc(fb.doc(col, a.id), { released: !a.released }).catch(problem)), !a.released && el('span', { class: 'gm' }, 'Draft. Players can’t see it.')),
+      a && staff && el('div', { class: 'row tools' }, button('Edit Article', () => edit(a, s)), button(a.released ? 'Pull from Players' : 'Release to Players', () => { if (!a.released) sound('stamp'); fb.updateDoc(fb.doc(col, a.id), { released: !a.released }).catch(problem); }), !a.released && el('span', { class: 'gm' }, 'Draft. Players can’t see it.')),
       el('article', { class: 'news ' + lookOf(s), style: '--c:' + colorOf(s) },
         el('div', { class: 'mast' }, masthead(s)),
         el('div', { class: 'ears' }, el('span', {}, s.motto || ''), el('span', {}, a?.date || ''), el('span', {}, s.price || '')),
@@ -37,7 +39,7 @@ export function articles(box, me) {
           : [el('p', { class: 'empty' }, 'Nothing printed yet.')]),
         here.length > 1 && el('div', { class: 'more' }, ...here.filter(q => q !== a).map(q => {
           const first = unlinked(paragraphs(q.body)[0] || '');
-          return el('button', { type: 'button', onclick: () => { desk.source = s.id; desk.article = q.id; draw(); page.scrollTop = 0; } }, el('b', {}, q.headline || 'Untitled'), q.date && el('small', {}, q.date), el('span', {}, first.length > 150 ? first.slice(0, 150).replace(/\s\S*$/, '') + '…' : first), !q.released && el('small', { class: 'draft' }, 'Draft'));
+          return el('button', { type: 'button', onclick: () => { sound('page'); desk.source = s.id; desk.article = q.id; draw(); page.scrollTop = 0; } }, el('b', {}, q.headline || 'Untitled'), q.date && el('small', {}, q.date), el('span', {}, first.length > 150 ? first.slice(0, 150).replace(/\s\S*$/, '') + '…' : first), !q.released && el('small', { class: 'draft' }, 'Draft'));
         }))),
       staff && notes.text && el('div', { class: 'secret' }, el('b', { class: 'gm' }, 'GM Notes'), el('p', {}, notes.text)),
     ].filter(Boolean));
@@ -45,6 +47,7 @@ export function articles(box, me) {
 
   function pin(a) {
     const n = Math.floor(Math.random() * 1e6);
+    sound('tack');
     fb.addDoc(fb.collection(db, 'board'), { kind: 'card', title: '', text: '', color: 'paper', art: a.id, x: 120 + n % 700, y: 80 + n % 350, by: me.uid, who: me.name })
       .then(() => toast('Pinned to the corkboard.', 'Open Corkboard', () => me.go('corkboard'))).catch(problem);
   }
@@ -89,7 +92,8 @@ export function articles(box, me) {
       if (a?.pic && a.pic !== d.pic) dropPicture(me, b, a.pic);
       b.set(ref, d);
       b.set(fb.doc(ref, 'gm', 'notes'), { text });
-      await b.commit();
+      const done = b.commit(); if (d.released && !a?.released) sound('stamp');
+      await done;
       desk.source = p.id; desk.article = ref.id; draw();
       if (story.lost.length) setTimeout(() => toast("Not on the map, so not linked: " + story.lost.join(', '))); // once the form has closed
     }, a && deleter('Delete', async () => {

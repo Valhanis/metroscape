@@ -1,7 +1,8 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226005244';
-import { shrink, picture, addPicture } from './pictures.js?v=20261226005244';
-import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226005244';
-import { nameList } from './articles.js?v=20261226005244';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226012155';
+import { shrink, picture, addPicture } from './pictures.js?v=20261226012155';
+import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226012155';
+import { sound } from './sound.js?v=20261226012155';
+import { nameList } from './articles.js?v=20261226012155';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const STRINGS = [['red', '#c4281f'], ['white', '#eee7d6'], ['yellow', '#e2b92f'], ['blue', '#2f78b5'], ['green', '#3d8f4e'], ['black', '#17191a'], ['purple', '#8a4fa3']];
@@ -99,7 +100,7 @@ export function board(box, me) {
     if (!s) return;
     const b = cork.getBoundingClientRect();
     pop = el('div', { class: 'pop' }, swatches(s.c || 'red', c => { closePop(); fb.updateDoc(fb.doc(col, id), { c }).catch(problem); }),
-      button('Cut', () => { closePop(); fb.deleteDoc(fb.doc(col, id)).then(() => toast('String cut.', 'Undo', () => restore([items.get(id) || s]))).catch(problem); }));
+      button('Cut', () => { closePop(); sound('snip', { pan: panAt(ev.clientX) }); fb.deleteDoc(fb.doc(col, id)).then(() => toast('String cut.', 'Undo', () => restore([items.get(id) || s]))).catch(problem); }));
     pop.id = id;
     cork.append(pop);
     pop.style.left = Math.max(wrap.scrollLeft + 6, Math.min(wrap.scrollLeft + wrap.clientWidth - pop.offsetWidth - 6, ev.clientX - b.left - pop.offsetWidth / 2)) + 'px';
@@ -120,6 +121,18 @@ export function board(box, me) {
     } catch (e) { problem(e); }
   }
 
+  /* A hint of left and right, to match where on the screen it happened. */
+  const panAt = x => Math.max(-.3, Math.min(.3, (x / innerWidth - .5) * .6)), panOf = id => { const b = els.get(id)?.getBoundingClientRect(); return b ? panAt(b.left + b.width / 2) : 0; };
+  /* Thread running out as the hand pulls it: a short piece for each stretch, louder for a quicker hand, silent when it stops. */
+  function unwind(ev) {
+    const now = performance.now();
+    if (pull.sx != null) {
+      pull.run += Math.hypot(ev.clientX - pull.sx, ev.clientY - pull.sy);
+      if (pull.run > 14 && now - pull.t > 48) { sound('threadbit', { gain: Math.min(1, .35 + pull.run / (now - pull.t) * .55), pan: panAt(ev.clientX) }); pull.run = 0; pull.t = now; }
+    } else { pull.run = 0; pull.t = now; }
+    pull.sx = ev.clientX; pull.sy = ev.clientY;
+  }
+
   /* The card under the pointer that a string could be tied to. */
   function reach(ev) {
     const b = cork.getBoundingClientRect(), over_ = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.card');
@@ -130,6 +143,7 @@ export function board(box, me) {
   }
   function tie(a, b) {
     const s = [...items.values()].find(q => q.kind === 'string' && ((q.a === a && q.b === b) || (q.a === b && q.b === a)));
+    if (!s || (s.c || 'red') !== ink) sound('snug', { pan: panOf(b) });
     if (!s) fb.addDoc(col, mine({ kind: 'string', a, b, c: ink })).catch(problem);
     else if ((s.c || 'red') !== ink) fb.updateDoc(fb.doc(col, s.id), { c: ink }).catch(problem);
   }
@@ -139,11 +153,11 @@ export function board(box, me) {
       if (ev.button || ev.target.closest('button')) return;
       const c = items.get(id);
       e.setPointerCapture(ev.pointerId);
-      if (ev.target.closest('.pin')) { pull = { a: id }; return reach(ev); }
+      if (ev.target.closest('.pin')) { pull = { a: id }; unwind(ev); return reach(ev); }
       drag = { id, x: c.x, y: c.y, sx: ev.clientX, sy: ev.clientY, ox: c.x, oy: c.y, moved: false };
     });
     e.addEventListener('pointermove', ev => {
-      if (pull?.a === id) return reach(ev);
+      if (pull?.a === id) { unwind(ev); return reach(ev); }
       if (drag?.id !== id) return;
       const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
       if (!drag.moved && Math.hypot(dx, dy) < 4) return;
@@ -160,6 +174,7 @@ export function board(box, me) {
       if (!d.moved) return;
       if (cancel) return draw();
       items.set(id, { ...c, x: d.x, y: d.y }); draw();
+      sound('tack', { gain: .5, pan: panOf(id) });
       fb.updateDoc(fb.doc(col, id), { x: d.x, y: d.y }).catch(problem);
     };
     e.addEventListener('pointerup', () => drop(false));
@@ -179,7 +194,8 @@ export function board(box, me) {
     try {
       const data = await shrink(f), b = fb.writeBatch(db), ref = fb.doc(col);
       b.set(ref, mine({ kind: 'card', title: '', text: '', color: 'paper', pic: addPicture(me, b, data), ...spot() }));
-      await b.commit();
+      const done = b.commit(); sound('photo'); // the photo shows at once, before it has been saved
+      await done;
       toast('Photo pinned. Double-click it to add a caption or links.');
     } catch (e) { problem(e); }
   }
@@ -208,14 +224,16 @@ export function board(box, me) {
     form(!c ? 'New Card' : c.art ? 'Clipping' : c.pic ? 'Photo' : 'Edit Card', fields, c || {}, async v => {
       if (v.text.length > 4000) { toast('That card is too long. Keep it under 4,000 characters.'); return false; }
       if (c) return void await fb.updateDoc(fb.doc(col, c.id), v);
-      await fb.addDoc(col, mine({ kind: 'card', ...v, ...spot() }));
+      const done = fb.addDoc(col, mine({ kind: 'card', ...v, ...spot() })); sound('tack');
+      await done;
     }, c && el('span', { class: 'row' }, a && button('Open Article', () => { desk.article = a.id; desk.source = null; $('#dlg').close(); me.go('newsstand'); }), deleter('Take Down', async () => {
       const now = items.get(c.id) || c, gone = [now, ...[...items.values()].filter(s => s.kind === 'string' && (s.a === c.id || s.b === c.id))];
       const b = fb.writeBatch(db);
       for (const g of gone) b.delete(fb.doc(col, g.id));
       const lost = now.pic && await picture(me, now.pic).catch(() => ''); // a copy for Undo
       if (lost) gone[0] = { ...now, lost };
-      await b.commit(); $('#dlg').close();
+      const pan = panOf(c.id), done = b.commit(); sound('unpin', { pan });
+      await done; $('#dlg').close();
       // Players may only delete pictures they added, so someone else's simply stays stored.
       if (lost) fb.deleteDoc(fb.doc(db, 'pictures', now.pic)).catch(() => {});
       toast(c.pic ? 'Photo taken down.' : c.art ? 'Clipping taken down.' : 'Card taken down.', 'Undo', () => restore(gone));

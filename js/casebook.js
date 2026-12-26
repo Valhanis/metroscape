@@ -1,6 +1,6 @@
 /* The story so far, as the GM has shared it. Players find people and places on the map itself. */
-import { el, problem } from './ui.js?v=20261226005244';
-import { render } from './campaign/markdown.js?v=20261226005244';
+import { el, problem } from './ui.js?v=20261226012155';
+import { render } from './campaign/markdown.js?v=20261226012155';
 
 export const dayOf = t => { const d = /^\d{4}-\d\d-\d\d$/.test(t || '') && new Date(t + 'T12:00'); return d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
 

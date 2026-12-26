@@ -1,11 +1,12 @@
-import * as fb from '../vendor/firebase.js?v=20261226005244';
-import { config, local, extras } from './config.js?v=20261226005244';
-import { $, el, button, toast, problem } from './ui.js?v=20261226005244';
-import { articles } from './articles.js?v=20261226005244';
-import { board } from './board.js?v=20261226005244';
-import { people } from './people.js?v=20261226005244';
-import { makeDesk } from './desk.js?v=20261226005244';
-import { makeWorld } from './world.js?v=20261226005244';
+import * as fb from '../vendor/firebase.js?v=20261226012155';
+import { config, local, extras } from './config.js?v=20261226012155';
+import { $, el, button, toast, problem } from './ui.js?v=20261226012155';
+import { articles } from './articles.js?v=20261226012155';
+import { board } from './board.js?v=20261226012155';
+import { people } from './people.js?v=20261226012155';
+import { makeDesk } from './desk.js?v=20261226012155';
+import { sound, soundControl, warmSounds } from './sound.js?v=20261226012155';
+import { makeWorld } from './world.js?v=20261226012155';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
@@ -81,16 +82,30 @@ function open(name) {
   view.replaceChildren(box);
   stopTab = t[1](box, t[2]);
 }
-addEventListener('hashchange', () => tabs.length && open(here()));
+addEventListener('hashchange', () => {
+  if (!tabs.length) return;
+  const at = () => [...nav.children].findIndex(b => b.getAttribute('aria-pressed') === 'true'), was = at();
+  open(here());
+  if (at() !== was) sound('folder');
+});
+// The map runs in its own frame and asks for its sounds here.
+window.mapSound = name => sound(name);
 
 function setTabs(list) {
   tabs = list;
   if (!list.some(t => t[1] === frame?.dataset.page)) { frame?.remove(); frame = null; }
   nav.replaceChildren(...list.map(([t]) => button(t, () => { if (here() === t.toLowerCase()) open(here()); else location.hash = t.toLowerCase(); })));
   nav.hidden = false;
+  volume.hidden = list.length < 2; // the public map on its own makes no sound
+  if (!volume.hidden && !warm) { warm = true; warmSounds(); }
   open(here());
 }
 const PUBLIC = ['Map', 'app/player.html'];
+
+const volume = soundControl();
+let warm = false;
+volume.hidden = true;
+$('#whoami').before(volume);
 
 const signIn = $('#signin');
 signIn.onclick = async () => {
