@@ -1,8 +1,8 @@
 /* Fights are run on the table, so all this does is put everyone's stat blocks on the screen at once.
    A fight is a scene of a session's plan with who: [{ id, t: the key of a person or generic foe, or '' for a bare name, name, n: how many }] */
-import { el, button, problem } from '../ui.js?v=20261226042116';
-import { statView, hasBlock } from './stats.js?v=20261226042116';
-import { face } from './portrait.js?v=20261226042116';
+import { el, button, problem } from '../ui.js?v=20261226045107';
+import { statView, hasBlock } from './stats.js?v=20261226045107';
+import { face } from './portrait.js?v=20261226045107';
 
 export const makeId = () => Math.random().toString(36).slice(2, 9);
 /* what a fighter points at: { name, page, e } */

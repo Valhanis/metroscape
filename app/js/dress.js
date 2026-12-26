@@ -50,19 +50,19 @@ const AMONG_SIZE = {haul:[46,28],church:[24,28],temple:[18,16],school:[66,28],gr
 
 /* The small trade on the corners, laid down after the others: how likely one is in every square of 150 m. */
 const CORNERS = {
-  row:{pub:.15,coffee:.07,laundry:.08,trattoria:.05,funeral:.03,library:.02,post:.02,chapel:.05}, twins:{pub:.09,coffee:.05,laundry:.06,trattoria:.04,funeral:.025,library:.02,post:.02,chapel:.02},
+  row:{pub:.15,coffee:.07,laundry:.08,trattoria:.05,funeral:.03,library:.02,post:.02,chapel:.05,eatery:.08}, twins:{pub:.09,coffee:.05,laundry:.06,trattoria:.04,funeral:.025,library:.02,post:.02,chapel:.02,eatery:.06},
   house:{library:.012,post:.012}, ranch:{library:.012,post:.012},
-  tenement:{pub:.14,laundry:.11,pawn:.08,coffee:.06,trattoria:.06,funeral:.03,library:.015,post:.015,chapel:.08}, walkup:{pub:.12,laundry:.1,coffee:.08,trattoria:.06,pawn:.04,funeral:.03,library:.02,post:.02,chapel:.05},
-  flats:{coffee:.1,laundry:.09,pub:.06,trattoria:.05,library:.02,post:.02}, old:{pub:.15,trattoria:.07,coffee:.06,pawn:.06,funeral:.03,library:.015,chapel:.03},
-  shops:{coffee:.11,pub:.1,trattoria:.08,pawn:.06,club:.05,laundry:.05,post:.03,library:.02,chapel:.04}, chinatown:{laundry:.1,coffee:.08,pawn:.06,club:.03},
+  tenement:{pub:.14,laundry:.11,pawn:.08,coffee:.06,trattoria:.06,funeral:.03,library:.015,post:.015,chapel:.08,eatery:.09}, walkup:{pub:.12,laundry:.1,coffee:.08,trattoria:.06,pawn:.04,funeral:.03,library:.02,post:.02,chapel:.05,eatery:.09},
+  flats:{coffee:.1,laundry:.09,pub:.06,trattoria:.05,library:.02,post:.02,eatery:.09}, old:{pub:.15,trattoria:.07,coffee:.06,pawn:.06,funeral:.03,library:.015,chapel:.03,eatery:.1},
+  shops:{coffee:.11,pub:.1,trattoria:.08,pawn:.06,club:.05,laundry:.05,post:.03,library:.02,chapel:.04,eatery:.14}, chinatown:{laundry:.1,coffee:.08,pawn:.06,club:.03,eatery:.26},
   redlight:{pawn:.12,pub:.1,club:.06,laundry:.05,chapel:.08},
-  loft:{coffee:.09,pub:.08,club:.07,pawn:.03,chapel:.03}, deco:{coffee:.07,club:.06,trattoria:.05,post:.03,library:.03}, towers:{coffee:.08,club:.04,post:.03},
-  mixed:{pub:.11,coffee:.08,laundry:.08,trattoria:.05,pawn:.05,funeral:.03,club:.02,library:.02,post:.02,chapel:.05},
+  loft:{coffee:.09,pub:.08,club:.07,pawn:.03,chapel:.03,eatery:.1}, deco:{coffee:.07,club:.06,trattoria:.05,post:.03,library:.03,eatery:.22}, towers:{coffee:.08,club:.04,post:.03,eatery:.16},
+  mixed:{pub:.11,coffee:.08,laundry:.08,trattoria:.05,pawn:.05,funeral:.03,club:.02,library:.02,post:.02,chapel:.05,eatery:.1},
 };
 /* kind: [shape, street front, depth, least depth it still looks right at] */
 const CORNER_SHAPES={pub:['pub',18,18,14],coffee:['cafe',16,16,13],laundry:['laundry',16,18,13],trattoria:['trattoria',26,23,18],pawn:['pawn',14,20,14],club:['club',22,28,19],funeral:['funeral',28,24,18],library:['library',46,40,33],post:['postoffice',40,38,31],chapel:['storechapel',12,20,14]};
 /* which part of its lot such a place covers when it is only a patch of color from far off: front left corner, back right corner */
-const PATCH={elemsub:[.09,.43,.91,.82],midsub:[.06,.28,.95,.82],highsub:[.02,.25,.92,.5],elemcity:[0,.5,1,1],library:[0,.26,1,1],postoffice:[0,.12,1,.64],pub:[0,0,1,.68],trattoria:[0,.1,.6,1],whitechurch:[.1,.1,.9,.96],brickchurch:[.1,.06,.9,.99],fieldchurch:[.02,.06,.92,.99],modchurch:[.04,.08,.98,.95],onionchurch:[.1,.15,.9,.98],synagogue:[.05,.1,.95,.96]};
+const PATCH={elemsub:[.09,.43,.91,.82],midsub:[.06,.28,.95,.82],highsub:[.02,.25,.92,.5],elemcity:[0,.5,1,1],library:[0,.26,1,1],postoffice:[0,.12,1,.64],pub:[0,0,1,.68],trattoria:[0,.1,.6,1],taqueria:[.05,.45,.95,1],taverna:[0,.3,1,1],sushi:[0,.4,1,1],ethiopian:[.15,.3,.85,1],greenhouse:[0,.38,1,1],whitechurch:[.1,.1,.9,.96],brickchurch:[.1,.06,.9,.99],fieldchurch:[.02,.06,.92,.99],modchurch:[.04,.08,.98,.95],onionchurch:[.1,.15,.9,.98],synagogue:[.05,.1,.95,.96]};
 /* Schools, by the room there is: the biggest that fits, starting from the one drawn. [shape, front, depth, how often the draw starts here] */
 const CITY_SCHOOLS=[['highcity',84,60,.14],['midcity',62,50,.3],['elemcity',54,44,1],['elemcity',48,37,0],['elemcity',58,30,0],['elemcity',60,25,0]], SUBURB_SCHOOLS=[['highsub',178,144,.14],['midsub',118,82,.32],['midsub',104,72,0],['elemsub',100,76,1],['elemsub',88,60,0],['elemsub',86,46,0]];
 
@@ -91,7 +91,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
     const [t,side]=along(z); const sub=isHome(z.d.fab)&&SUBURB_LOTS[z.kind], [w,full]=sub||AMONG_SIZE[z.kind], room=roomOf(z.d), near=Math.min(full,Math.max(room,20));
     if(z.kind==='school'&&school(z,side,t,!!sub,room)) continue; settle(z,side,t,w,sub&&full>near+4?[full,(full+near)/2,near]:[near],near,room,sub,[0,14,-14,28,-28,42,-42,60,-60]); }
   if(road.k==='avenue') shopsAlong(road,look,at,L,o.held,settle,spots);
-  for(const z of small){ if(yours(z,45)) continue; const [t,side]=along(z), [bf,w,full,least]=CORNER_SHAPES[z.kind], home=isHome(z.d.fab)&&DRESS[z.d.fab].yard!=='garden', room=roomOf(z.d), near=Math.min(full,Math.max(room,18)), deep=[full,...full>near?[near]:[]].filter(D=>D>=least); z.bf=bf; if(deep.length) settle(z,side,t,home?w+6:w,home?[full+6]:deep,near,room,home,[...cornersNear(z,t,w),0,12,-12,26,-26,42,-42]); }
+  const ate=[], corner=z=>{ if(yours(z,45)) return; const [t,side]=along(z), [bf,w,full,least]=z.kind==='eatery'?eateryFor(z,ate):CORNER_SHAPES[z.kind], home=isHome(z.d.fab)&&DRESS[z.d.fab].yard!=='garden', room=roomOf(z.d), near=Math.min(full,Math.max(room,18)), deep=[full,...full>near?[near]:[]].filter(D=>D>=least); z.bf=bf; if(deep.length) settle(z,side,t,home?w+6:w,home?[full+6]:deep,near,room,home,[...cornersNear(z,t,w),0,12,-12,26,-26,42,-42]); }; for(const z of small) if(z.kind!=='eatery') corner(z);
   redAlong(road,look,at,L,hw,settle,roomOf);
   function roomOf(d){ const F=FABRICS[d.fab||'mixed']; return d.mx?mixOf(d).room:F.d[1]+F.set; }
   function yours(z,r){ return look.lots.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(b.rl&&b.rl.as)&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<r); }
@@ -112,6 +112,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
       o.held[side].push([t0,t0+w]); o.plots.push(lot); if(z.kind==='market') z.wet=Array.from({length:12},(_,i)=>i*Math.PI/6).some(a=>look.wet(M[0]+Math.cos(a)*170,M[1]+Math.sin(a)*170)); furnish(o,z,w,D,to,lot,Math.atan2(uy,ux)); return [t0,t0+w]; }
     return null; }
   for(const t of tips) if(t.own===road.id) fillTip(o,t);
+  if(!road.wl) for(const z of small) if(z.kind==='eatery') corner(z); // after all the rest, whose numbers must stay as they were: places made from them are known by those
   const kept=look.lots.filter(b=>b.rl&&b.rl.as); if(kept.length) for(const q of o.parts){ const b=kept.find(b=>keptPiece(b,q.it.id,1)); if(b) q.own=b.id; }
   return o; }
 /* ---- the sharp end of a block ----
@@ -155,8 +156,8 @@ function furnish(o,z,w,D,to,lot,ang){ const R=rng(Math.floor(z.u*1e9)), n=o.part
   const put=(bf,x,y,a,b,h,c,c2)=>{ const p=box4(x,y,a,b).map(q=>[r1(q[0]),r1(q[1])]), m=centroid(p); o.parts.push({c:p,x:m[0],y:m[1],h,t:13,sd:n*7+o.parts.length,it:{id:lotTag(z)+o.parts.length,k:'building',p,bf,h,c,...(PLAINLY[bf]?{us:lotUse(z.kind,ward)}:c2?{c2}:{}),...(dead?{dk:1}:{})}}); const q=PATCH[bf]; if(q) o.parts[o.parts.length-1].far=box4(x+a*q[0],y+b*q[1],a*(q[2]-q[0]),b*(q[3]-q[1])); };
   const tree=(x,y,r=2+R()*1.6)=>o.trees.push([...to(x,y),r,R()<.5?0:1]), row=(x0,y,x1,gap=6)=>{ for(let x=x0;x<=x1;x+=gap) tree(x,y); }, pick=l=>l[Math.floor(R()*l.length)];
   const cars=(x,y,a,b)=>{ for(let v=y;v+4.6<=y+b+.1;v+=v===y?10.6:5.2+6) for(let u=x;u+2.2<=x+a;u+=2.7) { o.marks.push([to(u,v),to(u,v+4.6)],[to(u+2.7,v),to(u+2.7,v+4.6)]); if(R()<(dead?.06:.68)) o.cars.push([box4(u+.35,v+.2,1.9,4.2),Math.floor(R()*7),z.kind==='drivein']); } if(!dead&&a*b>150) for(let v=y-.4,i=0;v+4.6<=y+b+.1;v+=i++?11.2:10.6) if(i%2===0) for(let u=x+Math.min(a/2,13);u<x+a-4;u+=29) o.lamps.push(to(u,v)); };
-  if(z.bf){ const f=FORMS[z.bf], set=isHome(ward.fab)&&DRESS[ward.fab].yard!=='garden'&&z.kind!=='school'?3:.4, k=Math.sqrt((w-set*2)/f.size[0]); ground(z.kind==='school'||set>1?'#28362b':'#30322f'); put(z.bf,set,set,w-set*2,D-set*2,f.size[2]*clamp(k,.8,1)*(.94+R()*.12),z.red?mixed(f.c,pick(['#6b4a3e','#4a5058','#7a6a58']),R()*.3):z.kind==='coffee'||R()<.45?f.c:pick(['#6b4a3e','#75604a','#7a6a58','#5e4438','#8b7f6a']),z.kind==='coffee'?cupOf(ward):f.c2); return; }
-  if(z.shop){ furnishShop(z.kind,{cup:z.u*11%1<.35&&cupOf(ward),w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])}); return; }
+  if(z.bf){ const f=FORMS[z.bf], set=isHome(ward.fab)&&DRESS[ward.fab].yard!=='garden'&&z.kind!=='school'?3:.4, k=Math.sqrt((w-set*2)/f.size[0]); ground(z.kind==='school'||set>1?'#28362b':'#30322f'); put(z.bf,set,set,w-set*2,D-set*2,f.size[2]*clamp(k,.8,1)*(.94+R()*.12),z.red||z.kind==='eatery'?mixed(f.c,pick(['#6b4a3e','#4a5058','#7a6a58']),R()*.3):z.kind==='coffee'||R()<.45?f.c:pick(['#6b4a3e','#75604a','#7a6a58','#5e4438','#8b7f6a']),z.kind==='coffee'?cupOf(ward):f.c2); return; }
+  if(z.shop){ furnishShop(z.kind,{cup:z.u*11%1<.35&&cupOf(ward),roadside:z.u*17%1<.65&&ROADSIDE[Math.floor(z.u*173%1*ROADSIDE.length)],w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])}); return; }
   if(isHome(ward.fab)&&SUBURB_LOTS[z.kind]&&furnishHome(z.kind,{w,D,ground,put,box4,tree,row,cars,pick,R,line:(a,b)=>o.lines.push([to(...a),to(...b)])})) return;
   switch(z.kind){
     case 'haul': ground('#2b2e2f'); put('depot',3,D-15,w-20,13,7,pick(['#6a6458','#5e4438','#5c5a52']),'#434a4c'); put('trucks',4,3,w-22,8,4,'#77756a','#5c4030'); cars(w-14,3,12,D-8); break;

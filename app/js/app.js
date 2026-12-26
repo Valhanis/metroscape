@@ -825,7 +825,7 @@ function goTo(i){ if(isBook(i.k)){ openBook(i.id); return; } if(i.k==='event'){ 
 /* ---------- folders for long lists ---------- */
 /* How each list can be sorted into folders. A path is [folder, subfolder…]. */
 const GROUPS={ person:[['faction','Faction'],['ward',null],['mine','My Folders'],['az','A to Z']], faction:[['type','Type'],['ward',null],['mine','My Folders'],['az','A to Z']], place:[['ward',null],['type','Type'],['mine','My Folders'],['az','A to Z']] };
-const PINS_={town:'Towns',hideout:'Hideouts',hq:'Headquarters',lair:'Villain Lairs',crime:'Crime Scenes',landmark:'Landmarks',police:'Police',hospital:'Hospitals',contact:'Contacts',bar:'Bars and Clubs',note:'Notes',park:'Parks',church:'Churches',sport:'Ballparks and Arenas',stage:'Theaters and Music',works:'Industry',air:'Airports'};
+const PINS_={town:'Towns',hideout:'Hideouts',hq:'Headquarters',lair:'Villain Lairs',crime:'Crime Scenes',landmark:'Landmarks',police:'Police',hospital:'Hospitals',contact:'Contacts',bar:'Bars and Clubs',food:'Restaurants',note:'Notes',park:'Parks',church:'Churches',sport:'Ballparks and Arenas',stage:'Theaters and Music',works:'Industry',air:'Airports'};
 const kindFolder=i=>pinOf(i)?PINS_[pinOf(i).pt]||'Pins':i.k==='land'?'Islands and Land':({building:'Buildings',station:'Stations',turf:'Turf',park:'Parks',hill:'Hills'})[i.k]||kindName(i.k,i)+'s';
 const LAST='\uffff', loose=t=>LAST+t, folderName=t=>t.replace(LAST,''); // these sort to the end
 const cleanPath=t=>t.split('/').map(q=>q.trim()).filter(Boolean).slice(0,4).join(' / ');

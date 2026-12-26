@@ -1,9 +1,9 @@
 /* Stat blocks for people who don't need an almanac entry: gangsters, guards, robots by the dozen. */
-import { el, button, problem } from '../ui.js?v=20261226042116';
-import { titleBox, field, remover, mentions, openRow, star, starRow, starKeys, isFav } from './parts.js?v=20261226042116';
-import { hasBlock, statView, statEdit } from './stats.js?v=20261226042116';
-import { cleanFolder } from './almanac.js?v=20261226042116';
-import { face } from './portrait.js?v=20261226042116';
+import { el, button, problem } from '../ui.js?v=20261226045107';
+import { titleBox, field, remover, mentions, openRow, star, starRow, starKeys, isFav } from './parts.js?v=20261226045107';
+import { hasBlock, statView, statEdit } from './stats.js?v=20261226045107';
+import { cleanFolder } from './almanac.js?v=20261226045107';
+import { face } from './portrait.js?v=20261226045107';
 
 export const foes = { id: 'foes', name: 'Stat Blocks', about: 'generic foes to use in as many fights as you like', make(ctx, rail, box) {
   const { pages, entries } = ctx;

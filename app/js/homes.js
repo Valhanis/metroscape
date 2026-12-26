@@ -146,7 +146,7 @@ function furnishShop(kind,t){ const {w,D,ground,put,box4,tree,row,cars,pick,line
   const verge=()=>{ ground('#28362b',box4(0,0,w,1.4)); for(let x=9;x<w-6;x+=13) if(R()<.6) tree(x,1.5,1.5); };
   switch(kind){
     case 'pump': put('pump',5,5,24,14,5.5,'#6a6458',c2); put('store',8,D-12,w-16,10,4.6,c,'#565b59'); cars(w-9,8,6,12); sign(w-7); rear(); break;
-    case 'burger': verge(); if(t.cup) put('cafe',w/2-8,D-23,16,16,8,FORMS.cafe.c,t.cup); else put('burger',w/2-9,D-22,18,14,6,c,pick(['#a0483a','#a08a45','#8a4a3a'])); cars(3,4,w-14,5); cars(3,D-6,w-6,4.8); sign(w-8); break;
+    case 'burger': verge(); if(t.cup) put('cafe',w/2-8,D-23,16,16,8,FORMS.cafe.c,t.cup); else if(t.roadside){ const f=FORMS[t.roadside], [a,b]=f.size, k=Math.min(1,(D-19)/b); put(t.roadside,(w-a*k)/2,D-7.5-b*k,a*k,b*k,f.size[2]*k,f.c,f.c2); } else put('burger',w/2-9,D-22,18,14,6,c,pick(['#a0483a','#a08a45','#8a4a3a'])); cars(3,4,w-14,5); cars(3,D-6,w-6,4.8); sign(w-8); break;
     case 'diner': put('diner',5,8,24,8,5,'#9aa0a0',c2); put('block',9,16,16,6,4,'#77756a','#565b59'); cars(3,D-10,w-6,8); cars(31,6,6,12); sign(w-7,12); break;
     case 'strip': verge(); put('strip',3,D-21,w-6,17,6.5,c,'#565b59'); cars(4,4,w-8,D-28); sign(w/2-2); break;
     case 'office': verge(); put(R()<.5?'ell':'block',5,D-24,w-10,18,7+Math.floor(R()*3)*3.4,pick(['#6b4a3c','#75705f','#5f676a']),'#4d5355'); cars(4,4,w-8,D-30); rear(); break;

@@ -6,19 +6,24 @@
 const RED_SIZE={ redwindows:[22,20,17], madamhouse:[26,26,23], girlsclub:[26,32,18], peepshow:[14,22,20], xxxcinema:[20,36,22], adultbooks:[13,18,17], hourhotel:[15,22,36], lovehotel:[32,28,30], massage:[14,20,20], lingerie:[15,18,20],
   tattoo:[13,18,18], dragclub:[20,28,18], dungeon:[20,22,17], dancehall:[28,32,22], champagne:[14,22,26], lanternlane:[22,34,12], redgate:[26,4,15], vicepost:[16,12,9], streetclinic:[18,20,14] };
 
-function redForm(T0){ const T=drawnAt(RED_SIZE[T0.it.bf],T0), {S,R,O,F,it,floor}=T, {x,p1,both,dead,m,G,near,on,pane,trees,ground:ground_,C,lit,glow,rnd,main,trim,deep,pale,stone,cream,white,iron,steel,dark,warm,bulb,wood,gold,PAINT,Bx,flat,disk,box,pic,sorted,lid,wins,ac,word,car,holes}=tradeKit(T);
-  const ground=c=>ground_(C(c)), RED=lit('#ff4646'), HOT=lit('#ff3f7a'), PINK=lit('#ff7fb8'), AMBER=lit('#ffb648'), CYAN=lit('#62d8e6'), VIO=lit('#b98cff'), black=C('#191a1f'), wine=C('#7a2434'), way=s=>(s<2?-1:1)*F.cw, turn=P=>area(P)*area(R(0,0,1,1))>0?P:[...P].reverse();
+/* the builders for signs and lights that stand on roofs and hang over the pavement, on top of the trades' kit */
+function signKit(T){ const K=tradeKit(T), {R,F}=T, {both,m,G,on,C,lit,glow,Bx,disk,pic,word,iron,dark}=K;
+  const RED=lit('#ff4646'), black=C('#191a1f'), way=s=>(s<2?-1:1)*F.cw, turn=P=>area(P)*area(R(0,0,1,1))>0?P:[...P].reverse();
   /* pictures on a wall of block Q=[x, y, wide, deep]: c metres along it, P: [across, height], the right way round from wherever it is seen */
   const fill=(s,Q,c,P,col)=>on(s,...Q,c,P.map(([u,z])=>[u*way(s),m(z)]),{c:col}), tube=(s,Q,c,P,col,t=.4)=>on(s,...Q,c,P.map(([u,z])=>[u*way(s),m(z)]),{c:col,line:t,open:1});
   /* heights are drawn shorter than widths, so round things are made this much taller */
   const TALL_=1.55, loop=(r,z,k=1,n=20,from=0,to=2*Math.PI)=>Array.from({length:n+1},(_,i)=>{ const t=lerp(from,to,i/n); return [Math.cos(t)*r*k,z+Math.sin(t)*r*TALL_]; });
-  const heart=(k,z)=>Array.from({length:24},(_,i)=>{ const t=i*Math.PI/12; return [Math.sin(t)**3*k,z+(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*k*TALL_]; });
   /* a black board on legs that carries a picture on both faces: draw(face, block) */
   const board=(X,Y,a,z,h,draw,o={})=>{ G(X,Y,a,.8); for(const u of both) Bx(X+u*a*.36,Y,.35,.35,z,z+1.2,iron); if(!o.open) Bx(X,Y,a,.5,z+1,z+1+h,o.c||black); else for(const q of [1,h*.5+1,h+.8]) Bx(X,Y,a,.25,z+q,z+q+.25,iron); for(const s of [0,2]){ const Q=[X,Y,a,.6]; if(o.rim) tube(s,Q,X,[[-a/2+.3,z+1.4],[a/2-.3,z+1.4],[a/2-.3,z+h+.6],[-a/2+.3,z+h+.6],[-a/2+.3,z+1.4]],o.rim,.3); draw(s,Q,z+1); } };
   /* a sign that sticks out over the pavement, its letters one below the other */
   const blade=(X,Y,z0,z1,text,col,c=black,out=2.4)=>{ G(X,Y,1,out); Bx(X,Y,.8,out,z0,z1,c); const n=text.length, h=(z1-z0-.8)/n; for(const s of [1,3]){ [...text].forEach((l,i)=>word(s,X,Y,.9,out,Y,z1-.4-h*(i+.86),h*.7,out*.52,l,col,.34)); } pic(0,X,Y,.8,out,X,.4,z0+.4,z1-.4,col); };
   const lantern=(X,Y,z,r=1,c=RED)=>{ disk(X,Y,r*.6,z,z+r*.3,C('#c9a54a'),r*.6,8); disk(X,Y,r*.7,z+r*.3,z+r*.6,c,r*1.2,8,glow); disk(X,Y,r*1.2,z+r*.6,z+r*1.3,c,r*1.2,8,glow); disk(X,Y,r*1.2,z+r*1.3,z+r*1.6,c,r*.7,8,glow); disk(X,Y,r*.6,z+r*1.6,z+r*1.9,C('#c9a54a'),r*.6,8); };
   const lamp=(X,Y,z=4.6,c=RED)=>{ G(X,Y,1,1); Bx(X,Y,.26,.26,0,z,dark); disk(X,Y,.7,z,z+.4,dark,1.2,8); disk(X,Y,1.1,z+.4,z+1.3,c,1.1,8,glow); disk(X,Y,1.3,z+1.3,z+1.8,dark,.2,8); };
+  return {...K,RED,black,way,turn,fill,tube,TALL_,loop,board,blade,lantern,lamp}; }
+
+function redForm(T0){ const T=drawnAt(RED_SIZE[T0.it.bf],T0), {S,R,O,F,it,floor}=T, {x,p1,both,dead,m,G,near,on,pane,trees,ground:ground_,C,lit,glow,rnd,main,trim,deep,pale,stone,cream,white,iron,steel,dark,warm,bulb,wood,gold,PAINT,Bx,flat,disk,box,pic,sorted,lid,wins,ac,word,car,holes,RED,black,way,turn,fill,tube,TALL_,loop,board,blade,lantern,lamp}=signKit(T);
+  const ground=c=>ground_(C(c)), HOT=lit('#ff3f7a'), PINK=lit('#ff7fb8'), AMBER=lit('#ffb648'), CYAN=lit('#62d8e6'), VIO=lit('#b98cff'), wine=C('#7a2434');
+  const heart=(k,z)=>Array.from({length:24},(_,i)=>{ const t=i*Math.PI/12; return [Math.sin(t)**3*k,z+(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*k*TALL_]; });
   /* a window with the curtains half drawn and a colored light behind them */
   const curtained=(s,Q,c,t,z0,z1,col,drape,frame=pale)=>{ pic(s,...Q,c,t+.5,z0-.25,z1+.25,frame); pic(s,...Q,c,t,z0,z1,col); if(dead) return; const h=z1-z0; for(const e of both) fill(s,Q,c,[[e*t/2,z0],[e*t/2,z1],[e*t*.08,z1],[e*t*.3,z0+h*.4],[e*t*.34,z0]],drape); };
   const canopy=(X,Y,a,b,z,c,post=1)=>{ G(X,Y,a,b); if(post) for(const e of both) Bx(X+e*(a/2-.3),Y-b/2+.3,.25,.25,0,z,gold); Bx(X,Y,a,b,z,z+.8,c); if(!dead) for(let i=0,n=Math.round(a/1.1);i<n;i++) pic(0,X,Y,a,b,X+(i-(n-1)/2)*a/n,.5,z+.1,z+.6,bulb); };
