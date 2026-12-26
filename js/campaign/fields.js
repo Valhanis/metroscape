@@ -1,8 +1,8 @@
 /* An entry's fields, to read or to fill in. The almanac and a player's own Characters tab both use these. */
-import { el, problem } from '../ui.js?v=20261226180619';
-import { render } from './markdown.js?v=20261226180619';
-import { linkHelp } from './editor.js?v=20261226180619';
-import { ageOf, sayBorn, dateBox } from './born.js?v=20261226180619';
+import { el, problem } from '../ui.js?v=20261226184539';
+import { render } from './markdown.js?v=20261226184539';
+import { linkHelp } from './editor.js?v=20261226184539';
+import { ageOf, sayBorn, dateBox } from './born.js?v=20261226184539';
 
 export const inlineOf = (ctx, t) => { const n = render(t, { link: ctx.link, tag: ctx.tag })[0]; return n?.tagName === 'P' ? [...n.childNodes] : [t]; };
 /* F: fields as in templates.js. value(key) gives what each holds. today: the date in the city, for ages. */

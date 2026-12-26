@@ -1,8 +1,8 @@
 /* What Oracle can look up: the almanac, the plans and the map. Every one of these only reads.
    open: true when secrets are switched off for the service she's using, so nothing marked as secret may leave this page. */
-import { CATS } from './templates.js?v=20261226180619';
-import { HOME, WHAT, nameOf, same } from './pages.js?v=20261226180619';
-import { entryText, pageText } from './files.js?v=20261226180619';
+import { CATS } from './templates.js?v=20261226184539';
+import { HOME, WHAT, nameOf, same } from './pages.js?v=20261226184539';
+import { entryText, pageText } from './files.js?v=20261226184539';
 
 const version = new URL(import.meta.url).search;
 const tool = (name, description, fields, must = 1) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: Object.fromEntries(fields.map(([k, d]) => [k, { type: 'string', description: d }])), required: fields.slice(0, must).map(f => f[0]) } } });

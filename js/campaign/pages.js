@@ -10,9 +10,9 @@
      sb      a stat block (see stats.js)          shape   set when its picture is drawn from the map (see portrait.js)
      hero    set on a player's character: what the map and the character last agreed on (see heroes.js)
      scenes, plots   a session's plan (see sessions.js)      steps   what a plot does next (see plots.js) */
-import { toast, problem } from '../ui.js?v=20261226180619';
-import { FAVORITES } from '../favorites.js?v=20261226180619';
-import { linksIn } from './markdown.js?v=20261226180619';
+import { toast, problem } from '../ui.js?v=20261226184539';
+import { FAVORITES } from '../favorites.js?v=20261226184539';
+import { linksIn } from './markdown.js?v=20261226184539';
 
 /* the part of the campaign manager each kind of page opens in, and what one is called */
 export const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
