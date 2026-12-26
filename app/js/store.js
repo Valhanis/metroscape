@@ -20,7 +20,7 @@ function browserDb(){
 const alike=(a,b)=>{ if(a===b) return true; if(!a||!b) return false; const k=Object.keys(a); return k.length===Object.keys(b).length&&k.every(q=>a[q]===b[q]||JSON.stringify(a[q])===JSON.stringify(b[q])); };
 
 class Store {
-  constructor(on){ this.on=on; this.db=null; this.maps=[]; this.id=null; this.ready=false; this.remote={}; this.dirty=new Map(); this.saving=false; this.items=new Map(); this.metaDirty=false; }
+  constructor(on){ this.on=on; this.db=null; this.maps=[]; this.id=null; this.ready=false; this.remote={}; this.dirty=new Map(); this.saving=false; this.items=new Map(); this.metaDirty=false; this.hold=false; }
 
   async start(){
     this.on.status('loading'); const slow=setTimeout(()=>this.on.status('slow'),10000);
@@ -60,11 +60,13 @@ class Store {
   newIds(list){ const size=this.sizes(); let p=Store.emptiest(size), run=0; return list.map(v=>{ const w=Store.weigh(v); if(run+w>40000){ p=Store.emptiest(size); run=0; } run+=w; size[p]+=w; return this.newId(p); }); }
   newId(part){ return part+Date.now().toString(36).slice(-5)+Math.random().toString(36).slice(2,8); }
 
-  changed(ids){ for(const id of ids) this.dirty.set(id,this.items.get(id)||null); if(!this.id||!this.db) return; local.set('unsaved:'+this.id,Object.fromEntries(this.dirty)); this.later(); }
+  /* hold: changes are only being tried out, so nothing is written, here or in the cloud, until release */
+  release(){ if(!this.hold) return; this.hold=false; if(this.dirty.size) this.changed([]); else if(this.metaDirty) this.later(); }
+  changed(ids){ for(const id of ids) this.dirty.set(id,this.items.get(id)||null); if(this.hold) return; if(!this.id||!this.db) return; local.set('unsaved:'+this.id,Object.fromEntries(this.dirty)); this.later(); }
   meta(m){ this.metaNow=m; this.metaDirty=true; if(this.id&&this.db) this.later(); }
-  later(ms=900){ this.on.status('saving'); clearTimeout(this.t); this.t=setTimeout(()=>this.save(),ms); }
+  later(ms=900){ if(this.hold) return; this.on.status('saving'); clearTimeout(this.t); this.t=setTimeout(()=>this.save(),ms); }
 
-  async save(){
+  async save(){ if(this.hold) return;
     if(this.saving){ this.again=true; return; } if(!this.id||!this.db||!this.ready) return;
     this.saving=true; this.again=false; const id=this.id; clearTimeout(this.t);
     try{

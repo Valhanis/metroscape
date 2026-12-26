@@ -1,5 +1,5 @@
-import { extras } from './config.js?v=20261226063428';
-import { $, el, button, form, deleter, toast, problem, calm } from './ui.js?v=20261226063428';
+import { extras } from './config.js?v=20261226072110';
+import { $, el, button, form, deleter, toast, problem, calm } from './ui.js?v=20261226072110';
 
 export function people(box, me) {
   const { fb, db } = me, col = fb.collection(db, 'members'), rows = el('div', { class: 'people' });
