@@ -17,7 +17,7 @@ const FORMS = {
   mast:   {label:'Radio station', size:[40,34,62], c:'#b5ab92', c2:'#3f6f72'},
   dome:   {label:'City hall with a dome', size:[92,60,60], c:'#9a8f76', c2:'#4b7a6c'},
   decohall:{label:'City hall with a star tower', size:[96,64,186], c:'#9c927a', c2:'#4b6a60'},
-  temple: {label:'Columned hall', size:[62,46,26], c:'#a39a80', c2:'#6d6a5c'},
+  temple: {label:'Columned hall', size:[62,46,26], c:'#a39a80', c2:'#4f6b62'},
   quad:   {label:'Around a courtyard', size:[80,64,37], c:'#7a4f3e', c2:'#4d5a60'},
   wardhouse:{label:'Working asylum', size:[200,120,44], c:'#8a7b5e', c2:'#3d484c'},
   wings:  {label:'Hospital or ministry', size:[110,70,48], c:'#8b8674', c2:'#4b6a60'},
@@ -27,7 +27,7 @@ const FORMS = {
   precinct2:{label:'Postwar precinct', size:[34,26,15], c:'#7c7a70', c2:'#34567a'},
   jail:   {label:'Jail', size:[72,58,24], c:'#6e5a4c', c2:'#48535a'},
   court:  {label:'Courthouse', size:[78,56,34], c:'#a39a80', c2:'#6d7a72'},
-  observe:{label:'Observatory', size:[44,30,26], c:'#8b8674', c2:'#6f8f86'},
+  observe:{label:'Observatory', size:[60,40,28], c:'#8b8674', c2:'#6f8f86'},
   commons:{label:'Community center', size:[56,46,18], c:'#7a4a3c', c2:'#4d5a60'},
   bunker: {label:'Concrete arts center', size:[96,64,30], c:'#8b877a', c2:'#726e64'},
   tong:   {label:'Benevolent association hall', size:[22,20,17], c:'#7a4a3a', c2:'#386a56'},
@@ -54,7 +54,7 @@ const FORMS = {
   pump:   {label:'Gas station', size:[26,16,6], c:'#6a6458', c2:'#a0483a'},
   depart: {label:'Department store', size:[84,54,18], c:'#8d7d64', c2:'#4d5a60'},
   grocer: {label:'Supermarket', size:[56,40,10], c:'#75695a', c2:'#6f7a7a'},
-  cinema: {label:'Movie theater', size:[36,52,17], c:'#7a5a4a', c2:'#a0483a'},
+  cinema: {label:'Movie theater', size:[36,52,20], c:'#7a5a4a', c2:'#a0483a'},
   vaude:  {label:'Vaudeville theater', size:[30,50,20], c:'#7a4636', c2:'#5f7f73'},
   vaudegym:{label:'Gym in an old theater', size:[30,50,20], c:'#7a4636', c2:'#5f7f73'},
   gym:    {label:'Garage gym', size:[28,36,10], c:'#74463a', c2:'#a39a80'},
@@ -389,11 +389,12 @@ const FORMS = {
   stadium:{label:'Open stadium', size:[180,150,32], c:'#7f7b6c', c2:'#4d5a60'},
   ballpark:{label:'Classic ballpark', size:[214,204,34], c:'#7d4b3d', c2:'#3d5a4d'},
   arena:  {label:'Covered arena', size:[130,110,36], c:'#5c6468', c2:'#7f8a8e'},
+  goldarena:{label:'Grand arena with a gold ring', size:[168,166,46], c:'#6d6a60', c2:'#4a5258'},
   opera:  {label:'Theater or opera house', size:[56,80,34], c:'#8d7d58', c2:'#5f7f73'},
   pavilion:{label:'Round pavilion', size:[34,34,16], c:'#8a5a4a', c2:'#b0695a'},
   green:  {label:'Greenhouse', size:[46,54,13], c:'#7a5646', c2:'#4d5a56'},
   factory:{label:'Factory', size:[110,60,42], c:'#6a4a3e', c2:'#4a4f4f'},
-  power:  {label:'Power station', size:[150,70,110], c:'#6b4a3e', c2:'#54504a'},
+  power:  {label:'Power station', hidden:1, size:[150,70,110], c:'#6b4a3e', c2:'#54504a'},
   stack:  {label:'Smokestack', size:[10,10,90], c:'#7c4a3c', c2:'#a39a80', fine:1},
   furnace:{label:'Blast furnace', size:[28,28,62], c:'#4a3a33', c2:'#6b4a3e'},
   tank:   {label:'Storage tank', size:[38,38,16], c:'#77756a', c2:'#8b8674', round:1},
@@ -417,6 +418,7 @@ const FORMS = {
   guard:  {label:'Guard tower', size:[6,6,16], c:'#6d6f6b', c2:'#3f4446', fine:1},
   powerline:{label:'Power line', size:[24,600,46], c:'#8f9490', c2:'#6d6f6b', fine:1},
   cooling:{label:'Cooling tower', size:[68,68,96], c:'#8b8878', c2:'#6d6a5c', round:1},
+  substation:{label:'Power substation', size:[60,46,15], c:'#6b4a3e', c2:'#5f6b6e'},
   switchyard:{label:'Switchyard', size:[96,64,14], c:'#8f9490', c2:'#5f6b6e'},
   pylon:  {label:'Transmission tower', size:[9,9,44], c:'#8f9490', c2:'#6d6f6b', fine:1},
   conveyor:{label:'Coal conveyor', size:[6,80,30], c:'#6d6a5c', c2:'#4d5355', fine:1},
@@ -502,17 +504,12 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
   if(it.make) it.make({S,R,O,group,gable,hip,dome,columns,to,w,d}); else switch(it.bf){
     case 'policehq': case 'precinct': case 'precinct2': if(it.bf==='precinct'){ S(R(0,d*.1,w*.98,d*.8),0,.02,'#2b2d2c',undefined,{dull:1,plain:1}); mass.low=1; group(); } policeForm({S,R,O,group,hip,w,d,H,art,it}); break;
     case 'wedge': { if(!it.tar){ skylineForm(boxed()); break; } /* one among a street's own buildings: a tarred roof like theirs, with a stair and a water tank */
-      const p=[[-w*.07,-d/2],[w*.07,-d/2],[w/2,d/2],[-w/2,d/2]]; S(p,0,.94); S(to(p,1.05),.94,.97,1); S(to(p,.95),.97,.972,'#3a3c3b',undefined,{dull:1,plain:1}); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,{dull:1,plain:1}); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,{dull:1,plain:1}); break; }
-    case 'clock': { S(R(0,0,w,d),0,.14); S(R(0,0,w*.72,d*.72),.14,.6); S(R(0,0,w*.84,d*.84),.6,.76,0,undefined,{face:1}); S(R(0,0,w*.92,d*.92),.76,.78,1); S(R(0,0,w*.6,d*.6),.78,.84); S(R(0,0,w*.74,d*.74),.84,1,1,R(0,0,.4,.4)); break; }
+      const k=Math.min(2,w*.09), p=[[-w*.07-k*.2,-d/2+k],[-w*.045,-d/2],[w*.045,-d/2],[w*.07+k*.2,-d/2+k],[w/2,d/2],[-w/2,d/2]], z=v=>Math.min(.4,v/H), q=to(p,1.012), x={dull:1,plain:1}, lamp=it.dk?'#1b1f20':'#e8c67e'; /* shops at street level, their lights on round the point */ S(q,0,z(4.2),'#3a322b',undefined,x); for(const [a,b] of [[q[5],q[0]],[q[3],q[4]]]){ const l=dist(a,b), n=Math.max(2,Math.round(l/5)), L=[]; for(let i=0;i<n;i++) if(hash2(i,a[0]>0?1:2,hashStr(it.id||'x'))<.75) L.push([[(i+.14)*l/n,z(.7)],[(i+.86)*l/n,z(.7)],[(i+.86)*l/n,z(3.3)],[(i+.14)*l/n,z(3.3)]]); wallArt(a,b,L,{c:lamp}); } wallArt(q[1],q[2],[[[0,0],[w*.09,0],[w*.09,z(3.3)],[0,z(3.3)]]],{c:lamp}); S(to(p,1.04),z(4.2),z(4.8),1,undefined,x); S(p,z(4.8),.94);
+      S(to(p,1.05),.94,.97,1); S(to(p,.95),.97,.972,'#3a3c3b',undefined,x); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,x); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,x); if(w>9) S(O(0,-d*.3,Math.min(2.4,w*.16),undefined,8),.97,.97+2.4/H,1,O(0,-d*.3,.2,undefined,8),x); break; }
     case 'dome': case 'decohall': case 'quad': case 'green': case 'mast': case 'wings': case 'wardhouse': hallForm(boxed()); break;
-    case 'temple': S(R(0,0,w,d),0,.1); S(R(0,d*.06,w*.84,d*.78),.1,.68); group(); columns(-d*.42,w*.86,8,.1,.68); group(); S(R(0,0,w*.94,d*.94),.68,.76); gable(0,0,w*.94,d*.94,.76,1); break;
+    case 'hall': case 'church': case 'firehouse': case 'manor': case 'clock': case 'cinema': case 'pavilion': case 'temple': case 'cathedral': case 'observe': case 'arena': case 'goldarena': case 'substation': classicForm(boxed()); break;
     case 'fort': fortForm(boxed()); break;
-    case 'observe': S(R(0,0,w,d),0,.42); { const k=Math.min(w*.62,d*.96); S(O(0,0,k),.42,.56); dome(0,0,k,.56,1); S(R(0,-k*.24,k*.09,k*.5),.8,.93,'#15181a'); } break;
     case 'obelisk': S(R(0,0,w,d),0,.05,1); S(R(0,0,w*.66,d*.66),.05,.1,1); S(R(0,0,w*.26,d*.26),.1,.92,0,R(0,0,w*.17,d*.17),{plain:1}); S(R(0,0,w*.17,d*.17),.92,1,0,R(0,0,.2,.2)); break;
-    case 'church': { const t=Math.min(w*.4,d*.24); S(R(0,t*.4,w*.82,d-t*.8),0,.3); gable(0,t*.4,w*.9,d-t*.8,.3,.52); group(); S(R(0,-d/2+t/2,t,t),0,.6); S(R(0,-d/2+t/2,t*1.1,t*1.1),.6,1,1,R(0,-d/2+t/2,.3,.3)); break; }
-    case 'cathedral': { const t=w*.25; S(R(0,d*.06,w*.5,d*.84),0,.3); gable(0,d*.06,w*.54,d*.84,.3,.5); S(R(0,d*.16,w,d*.2),0,.28); gable(0,d*.16,w,d*.22,.28,.5,1,'x'); S(O(0,d*.16,w*.18,undefined,8),.42,.6); S(O(0,d*.16,w*.2,undefined,8),.6,.86,1,O(0,d*.16,.4,undefined,8)); for(const i of [-1,1]){ group(); S(R(i*w*.27,-d/2+t/2,t,t),0,.66); S(R(i*w*.27,-d/2+t/2,t*.86,t*.86),.66,1,1,R(i*w*.27,-d/2+t/2,.3,.3)); } group(); S(R(0,-d/2+t*.4,w*.3,t*.7),0,.44); gable(0,-d/2+t*.4,w*.3,t*.7,.44,.56,0); break; }
-    case 'manor': for(const i of [-1,1]){ group(); S(R(i*w*.36,-d*.02,w*.26,d*.96),0,.5); hip(i*w*.36,-d*.02,w*.28,d,.5,.76,1,.3); } group(); S(R(0,0,w*.5,d*.8),0,.6); hip(0,0,w*.54,d*.86,.6,.9,1,.45); for(const i of [-1,1]) S(R(i*w*.18,0,1.8,1.8),.6,1,0); group(); columns(-d*.45,w*.24,4,0,.46); S(R(0,-d*.45,w*.27,d*.12),.46,.52); break;
-    case 'hall': S(R(0,0,w,d),0,.55); w>d?gable(0,0,w*1.03,d*1.06,.55,1,1,'x'):gable(0,0,w*1.06,d*1.03,.55,1); break;
     case 'stadium': case 'football': bowlForm({S,R,group,mass:()=>mass,F,w,d,H,it}); break;
     case 'jail': jailForm({S,R,O,group,gable,mass:()=>mass,w,d,H,art,it}); break;
     case 'court': courtForm({S,R,O,group,gable,dome,columns,w,d,H,art,it}); break;
@@ -544,17 +541,11 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
       for(const [x,y] of [[70,58],[-74,56]]){ const p=q([x,y]); group(); S(R(p[0],p[1],2.4,2.4),0,1.4,'#54585a',R(p[0],p[1],1.5,1.5),{plain:1}); S(R(p[0],p[1],13,1.8),1.4,1.66,2); }
       // the front gate behind home plate
       group(); { const g=q([0,-96]); mass.nudge=away([0,0],[0,-1])?-40:40; S(O(g[0],g[1],25,18,14),0,.86,0); S(O(g[0],g[1],26.5,19.5,14),.86,.92,iron,undefined,flat); S(O(g[0],g[1],26,19,14),.92,1.12,1,O(g[0],g[1],6,4,14)); S(R(g[0],g[1]-9.4*Y,20,1.6),.3,.56,'#a5362c',undefined,flat); S(R(g[0],g[1]-10.3*Y,16,.5),.37,.49,2); } break; }
-    case 'arena': { const n=24; S(O(0,0,w,d,n),0,.52,0,O(0,0,w*.97,d*.97,n)); S(O(0,0,w*1.01,d*1.01,n),.52,.58,2); S(O(0,0,w*.99,d*.99,n),.58,.84,1,O(0,0,w*.7,d*.7,n)); S(O(0,0,w*.7,d*.7,n),.84,1,1,O(0,0,w*.12,d*.12,n)); break; }
-    case 'pavilion': S(O(0,0,w*.86,d*.86,16),0,.42); S(O(0,0,w,d,16),.42,.84,1,O(0,0,w*.22,d*.22,16)); S(O(0,0,w*.2,d*.2,8),.84,.9,2); S(O(0,0,w*.26,d*.26,8),.9,1,1,O(0,0,.3,.3,8)); break;
     case 'power': S(R(0,d*.12,w*.86,d*.7),0,.36); S(R(0,d*.12,w*.7,d*.4),.36,.44,1); group(); S(R(0,-d*.36,w,d*.28),0,.22); for(const [i,j] of [[-1,1],[1,1],[-1,-1],[1,-1]]){ group(); const x=i*w*.43,y=j*d*.36+d*.06; S(R(x,y,w*.1,w*.1),0,.42); S(O(x,y,w*.075),.42,1,'#a39a80',O(x,y,w*.055)); } break;
     case 'plain': case 'block': case 'ell': everydayForm(boxed()); break;
     // along the main road
-    case 'cinema': { const x={dull:1,plain:1}, p1={plain:1}, lit=it.dk?'#3a3833':2, sd=hashStr(it.id||'x'); S(R(0,d*.13,w,d*.74),0,.72,0,undefined,p1); S(R(0,d*.13,w*.98,d*.72),.72,.75,'#4d5355',undefined,x); for(let i=0;i<3;i++) S(R((i-1)*w*.26,d*.24,3,2.6),.75,.88,'#74868a',undefined,x);
-      group(); S(R(0,-d*.37,w*.96,d*.26),0,.56,0,undefined,p1); S(R(0,-d*.37,w*.6,d*.24),.56,.78,0,undefined,p1); S(R(0,-d*.37,w*.32,d*.22),.78,.98,0,undefined,p1); S(R(0,-d*.37,w*.34,d*.23),.98,1,1,undefined,x); for(const e of [-1,1]) S(R(e*w*.22,-d/2-.3,1.6,.6),.4,.76,1,undefined,x);
-      group(); mass.nudge=1; S(R(0,-d/2-.3,w*.5,.5),.02,.22,lit,undefined,x); S(R(0,-d/2-2.8,w*.72,5.6),.27,.3,1,undefined,x); S(R(0,-d/2-2.8,w*.7,5.4),.3,.41,lit,undefined,x); S(R(0,-d/2-5.7,w*.6,.2),.325,.34,'#3a2a24',undefined,x); S(R(0,-d/2-5.7,w*.5,.2),.37,.385,'#3a2a24',undefined,x); S(R(0,-d/2-2.8,w*.72,5.6),.41,.44,1,undefined,x); S(R(0,-d/2-1.8,2.4,3.4),.46,1.42,1,undefined,x); S(R(0,-d/2-3.7,1.3,.4),.5,1.36,lit,undefined,x); break; }
     case 'wall': { const x={dull:1,plain:1}; mass.low=1; S(R(0,0,w,d),0,.93,0,undefined,x); S(R(0,0,w,d*1.35),.93,1,1,undefined,x); break; }
     case 'drivein': { const x={dull:1,plain:1}, n=clamp(Math.round(w/9),2,8); if(F.v[1]>=.35) for(let i=0;i<=n;i++) S([[(i/n-.5)*w*.94-.4,0],[(i/n-.5)*w*.94+.4,0],[(i/n-.5)*w*.94+.4,d/2],[(i/n-.5)*w*.94-.4,d/2]],0,[.98,.98,.1,.1],1,undefined,x); group(); mass.nudge=1; S(R(0,-d*.2,w,1.4),.2,1,1,undefined,x); if(F.v[1]<.35) S(R(0,-d*.2-.9,w*.96,.4),.23,.97,it.dk?'#77756a':2,undefined,x); break; }
-    case 'firehouse': { const x={dull:1,plain:1}, p1={plain:1}, n=clamp(Math.round(w/8),2,4); S(R(0,0,w,d),0,.52,0); S(R(0,0,w*1.02,d*1.02),.52,.56,1,undefined,x); if(F.v[1]<.35) for(let i=0;i<n;i++){ const X=(i-(n-1)/2)*w*.92/n; S(R(X,-d/2-.2,w*.92/n*.72,.4),0,.31,'#b0392c',undefined,x); S(R(X,-d/2-.4,w*.92/n*.6,.2),.18,.24,it.dk?'#17181a':2,undefined,x); } S(R(w*.34,d*.3,6,6),.56,.92,0,undefined,p1); S(R(w*.34,d*.3,6.6,6.6),.92,1,1,R(w*.34,d*.3,.6,.6)); break; }
     case 'totem': { const x={dull:1,plain:1}; for(const e of [-.3,.3]) S(R(e*w,0,.5,.5),0,.5,0,undefined,x); S(R(0,0,w,d*.7),.46,1,1,undefined,x); for(const e of [-1,1]) if(e*F.v[1]>-.35) S(R(0,e*d*.4,w*.8,.2),.72,.94,it.dk?0:2,undefined,x); if(F.v[1]<.35) S(R(0,-d*.4,w*.8,.2),.54,.66,'#d9d3c2',undefined,x); break; }
     case 'slip': { const x={dull:1,plain:1}, sd=hashStr(it.id||'x'), up=H>4, k=1/H; S(R(0,0,w,d),0,1.2*k,'#4b4a44',undefined,x); mass.low=1; for(let i=0;i<Math.floor(d/9);i++) S(R(0,-d/2+4.5+i*9,w*.86,1),1.2*k,1.5*k,'#3b3a36',undefined,x); if(!up) break;
       const b=w*.56, l=d*.86, done=.35+hash2(1,1,sd)*.45, side=t=>{ const u=clamp((t<.5?t:1-t)*(t<.5?4.2:5.5),0,1); return b/2*Math.sqrt(u*(2-u)); }, y=t=>-l/2+l*t, N=14; for(let i=0;i<N;i++){ const t0=i/N,t1=(i+1)/N, a0=Math.max(.4,side(t0)), a1=Math.max(.4,side(t1)), whole=t1<=done, top=whole?.82:.3; group(); S([[-a0,y(t0)],[a0,y(t0)],[a1,y(t1)],[-a1,y(t1)]],1.6*k,top,0,undefined,x); if(whole) S([[-a0*.9,y(t0)],[a0*.9,y(t0)],[a1*.9,y(t1)],[-a1*.9,y(t1)]],top,top+.01,1,undefined,x); else for(const e of [-1,1]) S(R(e*(a0+a1)/2*.96,y((t0+t1)/2),.8,.8),.3,.86,1,undefined,x); }
