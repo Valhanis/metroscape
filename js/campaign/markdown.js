@@ -1,6 +1,6 @@
 /* Turns Markdown into page elements. Everything is built as text and elements, never as HTML, so nothing in a note can run as code.
    on.link(name, words) makes a [[link]]; on.tag(name) makes a #tag; on.tick(line) is called when a checkbox is clicked. */
-import { el } from '../ui.js?v=20261226041307';
+import { el } from '../ui.js?v=20261226041911';
 
 const TASK = /^\[([ xX])\]\s+/, BULLET = /^( *)([-*+]|\d{1,9}[.)])( +|$)/, HEAD = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/, FENCE = /^ {0,3}(`{3,}|~{3,})\s*(.*)$/;
 const RULE = /^ {0,3}(?:(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})$/, QUOTE = /^ {0,3}>\s?/, DASHES = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
