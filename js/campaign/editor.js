@@ -24,9 +24,9 @@ export function linkHelp(ctx, area, type = (t, from, to) => { area.focus(); area
 }
 
 /* One piece of writing: read it, or edit it as Markdown. It saves by itself. */
-import { el, button, problem } from '../ui.js?v=20261226184539';
-import { render, flip } from './markdown.js?v=20261226184539';
-import { drafts, LONGEST } from './pages.js?v=20261226184539';
+import { el, button, problem } from '../ui.js?v=20261226185225';
+import { render, flip } from './markdown.js?v=20261226185225';
+import { drafts, LONGEST } from './pages.js?v=20261226185225';
 
 /* o: { field, empty: what to say when there is nothing, name, start: open for editing } */
 export function writing(ctx, id, o = {}) {
@@ -121,7 +121,7 @@ export function writing(ctx, id, o = {}) {
   if (dirty) { say.textContent = 'Brought back words that hadn’t saved.'; timer = setTimeout(save, 1500); }
   if (o.start) requestAnimationFrame(() => area.focus({ preventScroll: true }));
   return {
-    node, set, get editing() { return editing; },
+    node, set, save, get editing() { return editing; },
     refresh(names) { if (names && !editing) last = null; draw(); },
     /* adds a line without opening the editor */
     async append(line) { if (editing) { type((area.value && !area.value.endsWith('\n') ? '\n' : '') + line, area.value.length, area.value.length); return save(); } const now = saved(); return pages.save(id, { [field]: now + (now && !now.endsWith('\n') ? '\n' : '') + line }, { [field]: now }); },

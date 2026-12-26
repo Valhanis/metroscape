@@ -1,8 +1,8 @@
 /* What Oracle can look up: the almanac, the plans and the map. Every one of these only reads.
    open: true when secrets are switched off for the service she's using, so nothing marked as secret may leave this page. */
-import { CATS } from './templates.js?v=20261226184539';
-import { HOME, WHAT, nameOf, same } from './pages.js?v=20261226184539';
-import { entryText, pageText } from './files.js?v=20261226184539';
+import { CATS } from './templates.js?v=20261226185225';
+import { HOME, WHAT, nameOf, same } from './pages.js?v=20261226185225';
+import { entryText, pageText } from './files.js?v=20261226185225';
 
 const version = new URL(import.meta.url).search;
 const tool = (name, description, fields, must = 1) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: Object.fromEntries(fields.map(([k, d]) => [k, { type: 'string', description: d }])), required: fields.slice(0, must).map(f => f[0]) } } });
@@ -79,8 +79,16 @@ function search(ctx, { words = '' }, open) {
 /* the part of a long line that holds the words */
 function around(l, W) { const at = Math.min(...W.map(w => l.toLowerCase().indexOf(w)).filter(i => i >= 0)), from = Math.max(0, at - 90); return (from ? '…' : '') + l.slice(from, from + 240) + (l.length > from + 240 ? '…' : ''); }
 
+const bareName = name => name.replace(/^\[\[|(\|.*)?\]\]$/g, '').trim();
+/* the entry or page she means by a name */
+export function entryNamed(ctx, name, open) {
+  const bare = bareName(name), e = ctx.entries.find(bare);
+  if (e && !unseen(e, open)) return e;
+  const L = everythingIn(ctx, open);
+  return L.find(q => same(titleOf(q), bare)) || L.find(q => bare.length > 3 && titleOf(q).toLowerCase().startsWith(bare.toLowerCase()));
+}
 function openPage(ctx, { name = '', part }, open, room) {
-  const bare = name.replace(/^\[\[|(\|.*)?\]\]$/g, '').trim(), L = everythingIn(ctx, open), e = ctx.entries.find(bare), x = e && !unseen(e, open) ? e : L.find(q => same(titleOf(q), bare)) || L.find(q => bare.length > 3 && titleOf(q).toLowerCase().startsWith(bare.toLowerCase()));
+  const bare = bareName(name), x = entryNamed(ctx, name, open);
   if (!x) return 'Nothing is called “' + bare + '”.' + (bare ? ' ' + search(ctx, { words: bare }, open) : '');
   const text = textOf(ctx, x, open), n = Math.max(1, Math.ceil(text.length / room)), k = Math.min(n, Math.max(1, parseInt(part, 10) || 1));
   const about = [labelOf(x), x.key && x.cat === 'place' && x.item && 'on the map', x.key && x.item && (x.item.gm || x.item.gp) && 'hidden from players', x.hero && 'belongs to a player and can’t be changed by you', n > 1 && 'part ' + k + ' of ' + n].filter(Boolean).join(', ');

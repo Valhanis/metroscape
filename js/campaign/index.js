@@ -1,24 +1,25 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226184539';
-import { sound } from '../sound.js?v=20261226184539';
-import { mark } from '../paper.js?v=20261226184539';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226184539';
-import { makeHeroes, mirror } from './heroes.js?v=20261226184539';
-import { makeFavorites } from '../favorites.js?v=20261226184539';
-import { makeEntries } from './entries.js?v=20261226184539';
-import { CATS } from './templates.js?v=20261226184539';
-import { almanac, startOn } from './almanac.js?v=20261226184539';
-import { connections } from './web.js?v=20261226184539';
-import { calendar, say } from './calendar.js?v=20261226184539';
-import { sessions } from './sessions.js?v=20261226184539';
-import { plots } from './plots.js?v=20261226184539';
-import { foes } from './foes.js?v=20261226184539';
-import { clues } from './clues.js?v=20261226184539';
-import { capture } from './capture.js?v=20261226184539';
-import { ideas } from './ideas.js?v=20261226184539';
-import { oracle } from './oracle.js?v=20261226184539';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226185225';
+import { sound } from '../sound.js?v=20261226185225';
+import { mark } from '../paper.js?v=20261226185225';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226185225';
+import { makeHeroes, mirror } from './heroes.js?v=20261226185225';
+import { makeFavorites } from '../favorites.js?v=20261226185225';
+import { makeEntries } from './entries.js?v=20261226185225';
+import { CATS } from './templates.js?v=20261226185225';
+import { almanac, startOn } from './almanac.js?v=20261226185225';
+import { connections } from './web.js?v=20261226185225';
+import { calendar, say } from './calendar.js?v=20261226185225';
+import { sessions } from './sessions.js?v=20261226185225';
+import { plots } from './plots.js?v=20261226185225';
+import { foes } from './foes.js?v=20261226185225';
+import { clues } from './clues.js?v=20261226185225';
+import { capture } from './capture.js?v=20261226185225';
+import { ideas } from './ideas.js?v=20261226185225';
+import { makeHistory, Changed } from './history.js?v=20261226185225';
+import { oracle } from './oracle.js?v=20261226185225';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000, ROOMY = 1300; // from ROOMY up, the map and Oracle can both sit beside the page
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
@@ -87,6 +88,11 @@ export function campaign(box, me) {
     },
   };
   ctx.entries = makeEntries(ctx);
+  ctx.history = makeHistory(ctx);
+  /* Finishes whatever is being typed on the page, so that a change made from outside it starts from the newest words. */
+  ctx.settle = async () => { const a = document.activeElement; if (a && page.contains(a)) a.blur(); await live?.settle?.(); ctx.entries.build(); };
+  /* An entry was changed from outside its page. If it's open, its boxes are filled in again. */
+  ctx.redrawn = key => { const e = ctx.entries.get(key); if (live?.id === 'almanac') { if (mem.id && !ctx.entries.get(mem.id)) go('almanac'); else live.redo?.(e); } };
 
   /* Oracle's panel, and the page she takes a question to be about */
   const her = oracle(ctx, () => {
@@ -122,13 +128,23 @@ export function campaign(box, me) {
   }
   function drawBar() {
     const goBack = button('Back', back); goBack.disabled = !mem.back.length;
+    const undo = button('Undo', undoIt), h = ctx.history.last; undo.disabled = !h; undo.title = h ? 'Undo ' + (h.fresh ? 'adding ' + h.name : h.label + ' on ' + h.name) : 'Nothing in the Almanac to undo';
     const list = button('List', () => box.classList.remove('reading')); list.classList.add('phoneonly'); list.hidden = rail.hidden;
     const beside = button('Map Beside', async () => { mem.beside = !mem.beside; if (mem.beside && her.open && innerWidth < ROOMY) her.show(false); drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
     const oracled = button('Oracle', () => her.show(!her.open)); oracled.setAttribute('aria-pressed', String(her.open));
     her.look();
-    bar.replaceChildren(goBack, list, ...MODULES.filter(m => ctx.has(m.id)).map(m => { const b = button(m.name, () => go(m.id)); b.setAttribute('aria-pressed', String(live?.id === m.id)); return b; }),
+    bar.replaceChildren(goBack, undo, list, ...MODULES.filter(m => ctx.has(m.id)).map(m => { const b = button(m.name, () => go(m.id)); b.setAttribute('aria-pressed', String(live?.id === m.id)); return b; }),
       el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Search', () => window.searchAll()), oracled, beside, button('Modules', switches));
   }
+  let undoing = false;
+  async function undoIt() {
+    if (undoing) return;
+    undoing = true;
+    try { await ctx.settle(); const s = await ctx.history.undo(); if (s) { ctx.redrawn(s.key); toast(s.fresh ? s.name + ' was taken out again.' : s.label + ' on ' + s.name + ' is back to what it was.'); } }
+    catch (e) { if (e instanceof Changed) toast(e.message); else problem(e); }
+    undoing = false; her.undone();
+  }
+  ctx.history.heard = drawBar;
   function switches() {
     form('Modules', MODULES.map(m => [m.id, m.name + ': ' + m.about, 'check']), Object.fromEntries(MODULES.map(m => [m.id, ctx.has(m.id)])), v => pages.set({ off: MODULES.filter(m => !v[m.id]).map(m => m.id) }));
     $('#dlg h2').after(el('p', { class: 'dim' }, 'Turning one off hides it. Nothing in it is deleted, and it all comes back when you turn it on.'));

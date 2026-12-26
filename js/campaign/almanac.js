@@ -1,20 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226184539';
-import { writing } from './editor.js?v=20261226184539';
-import { render, tagsIn } from './markdown.js?v=20261226184539';
-import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226184539';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226184539';
-import { PLACE_KINDS } from './entries.js?v=20261226184539';
-import { portraitBox, face } from './portrait.js?v=20261226184539';
-import { web, colorOf } from './web.js?v=20261226184539';
-import { tree } from './tree.js?v=20261226184539';
-import { bringIn, takeOut } from './files.js?v=20261226184539';
-import { cleanTitle, steady } from './pages.js?v=20261226184539';
-import { HERO_KEYS } from './heroes.js?v=20261226184539';
-import { ageOf } from './born.js?v=20261226184539';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261226184539';
-import { shareWith } from './assign.js?v=20261226184539';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226184539';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226185225';
+import { writing } from './editor.js?v=20261226185225';
+import { render, tagsIn } from './markdown.js?v=20261226185225';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226185225';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226185225';
+import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226185225';
+import { portraitBox, face } from './portrait.js?v=20261226185225';
+import { web, colorOf } from './web.js?v=20261226185225';
+import { tree } from './tree.js?v=20261226185225';
+import { bringIn, takeOut } from './files.js?v=20261226185225';
+import { cleanTitle, steady } from './pages.js?v=20261226185225';
+import { HERO_KEYS } from './heroes.js?v=20261226185225';
+import { ageOf } from './born.js?v=20261226185225';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261226185225';
+import { shareWith } from './assign.js?v=20261226185225';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226185225';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -68,10 +68,9 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       if (there) { toast('There is already an entry by that name.'); return false; }
       last.cat = v.cat;
       if (v.cat === 'person' || v.cat === 'faction') { // these live on the map, so there is one list of them
-        const id = ctx.app()?.make(v.cat, { n: v.name, ...(v.cat === 'person' && v.line ? { r: v.line } : {}) });
-        if (!id) { toast('The map hasn’t loaded yet. Try again in a moment.'); return false; }
-        await pages.add({ title, cat: v.cat, map: id, f: v.cat === 'faction' && v.line ? { line: v.line } : {} });
-        waiting = { id, edit: true }; await me.world.refresh(); land();
+        if (!ctx.app()) { toast('The map hasn’t loaded yet. Try again in a moment.'); return false; }
+        const id = await entries.create(v.cat, v.name, v.cat === 'person' ? { at: v.line ? { r: v.line } : {} } : { f: v.line ? { line: v.line } : {} });
+        waiting = { id, edit: true }; land();
       } else { const id = await pages.add({ title, cat: v.cat, f: v.line ? { line: v.line } : {} }); waiting = { id, edit: true }; land(); }
     });
     inputs.name.focus();
@@ -170,7 +169,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     if (tab[2]) fields(e, tab, body, focus);
     else if (tab[0] === 'notes') {
       const only = e.hero ? 'Your own notes on this character. The player can’t open them, and neither can anyone else.' : 'Anything that doesn’t fit the template. Only you can read this.';
-      const put = () => { const w = writing(ctx, now().page.id, { name: 'Notes', empty: only }); live.push(() => w.stop()); parts.notes = w; body.replaceChildren(w.node); return w; };
+      const put = () => { const w = writing(noted(now()), now().page.id, { name: 'Notes', empty: only }); live.push(() => w.stop()); parts.notes = w; body.replaceChildren(w.node); return w; };
       if (p) put(); else body.replaceChildren(el('p', { class: 'dim' }, only), button('Write Notes', async () => { try { await entries.page(now()); drawn = ''; parts.startNotes = true; refresh(true); } catch (x) { problem(x); } }));
       if (parts.startNotes && p) { parts.startNotes = false; parts.notes.set(true); }
       if (e.hero) body.append(...[e.item?.notes && el('div', { class: 'fromMap' }, el('h4', {}, 'GM Notes from the Map'), el('p', {}, e.item.notes)), ...leftOver(e).map(([[k, label], t]) => el('section', { class: 'part private' }, el('h3', {}, label), el('div', { class: 'prose' }, ...render(t, { link: ctx.link, tag: ctx.tag })), HERO_KEYS.has(k) && button('Move to the Shared Entry', () => hand(e, k, t)))), hasBlock({ sb: p?.sb }) && el('section', { class: 'part private' }, el('h3', {}, 'Your Stat Block from Before'), statView(ctx, p))].filter(Boolean));
@@ -180,6 +179,8 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     else if (tab[0] === 'stats' || tab[0] === 'sheet') statsTab(e, body);
     else { const t = tree(ctx, e.key, tab[0]); parts.tree = t; body.append(t.node); }
   }
+  /* the same notes box, but what is written in it can be undone */
+  const noted = e => Object.assign(Object.create(ctx), { pages: { get: pages.get, save: async (id, d, was) => { const old = pages.get(id)?.body || ''; await pages.save(id, d, was); if (d.body != null) ctx.history.note({ key: e.key, name: e.name, k: NOTES, label: 'Notes', was: old, now: d.body, typed: true }); } } });
   /* ---- players' characters ---- */
   const whose = h => { const L = heroes.owners(h); return L.length ? 'Shared with ' + L.join(' and ') + '. Ties, GM Notes and Players See stay with you.' : 'A player character nobody plays right now. Only you can open it.'; };
   const share = e => shareWith(me, heroes, { item: e.item, hero: e.hero, page: e.page, release: e.hero && (async () => { const id = await entries.page(e); await heroes.release(e.key, pages.get(id), d => pages.save(id, d), statText); entries.build(); draw(); }) });
@@ -226,7 +227,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     const i = e.item, put = async d => { if (!ctx.app()?.edit(e.key, d)) return toast('The map didn’t take that change. Try again in a moment.'); await me.world.refresh(); };
     const hide = el('input', { type: 'checkbox', checked: !!i.gm, onchange: ev => put({ gm: ev.target.checked ? 1 : undefined }) }), text = el('textarea', { rows: 6, value: i.pn || '', 'aria-label': 'What players can read', placeholder: 'What anyone in the city might know' });
     let was = text.value;
-    const keep = async () => { const v = text.value.trim(); if (v !== was) { was = v; await put({ pn: v || undefined }); } };
+    const keep = async () => { const v = text.value.trim(); if (v !== was) { const old = was; was = v; await put({ pn: v || undefined }); if (ctx.item(e.key)?.pn === (v || undefined)) ctx.history.note({ key: e.key, name: e.name, k: SEEN, label: 'Players See', was: old, now: v }); } };
     text.onchange = keep; boxes.push(keep);
     const seen = [e.cat === 'person' && ['Role', i.r], e.cat === 'person' && ['Status', STATUS.find(s => s[0] === (i.stt || ''))?.[1]], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => t.e.item.n + (t.how ? ' (' + t.how + ')' : '')).join(', ')]].filter(q => q && q[1]);
     body.append(el('div', { class: 'seen' }, el('label', { class: 'tick' }, el('span', {}, 'Hidden from players'), hide), el('div', { class: 'ask' }, el('label', {}, 'Players Can See'), text),
@@ -257,5 +258,8 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     if (drawn !== sigOf(e)) { const top = box.scrollTop; draw(); box.scrollTop = top; }
     else if (last.tab === 'ranks' || last.tab === 'kin') parts.tree?.refresh();
   }
-  return { show, refresh, add, stop() { live.forEach(f => f()); } };
+  return { show, refresh, add,
+    settle: async () => { await leave(); if (parts.notes?.editing && parts.notes.node.isConnected) await parts.notes.save(); },
+    redo(e) { if (key && now() && (!e || e.key === key) && !(parts.notes?.editing && parts.notes.node.isConnected)) { boxes = []; const top = box.scrollTop; draw(); box.scrollTop = top; } },
+    stop() { live.forEach(f => f()); } };
 } };
