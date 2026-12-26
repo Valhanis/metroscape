@@ -9,7 +9,7 @@ This repository holds only the app's code. No campaign material belongs here.
 - `js/sound.js`: the interface sounds, all made by code, with the mute button and volume.
 - `js/search.js`: Search Everything, opened with `\` or Ctrl+K. It only looks through what the person signed in can already open.
 - `js/campaign/`: the campaign manager. Set `campaign` to `false` in `js/config.js` to turn it off.
-- `js/campaign/oracle.js`: Oracle, the GM's assistant, in a panel beside the campaign. She chats, reads and suggests changes to the Almanac, which are saved only when the GM accepts them (`edits.js`). `voice.js` is what she's told about herself, `lookups.js` is what she can look up, and `connect.js` and `services.js` set up the language models she runs on. Their keys stay in the browser they were typed into.
+- `js/campaign/oracle.js`: Oracle, the GM's assistant, in a panel beside the campaign. She chats, reads and suggests changes to the Almanac, and drafts session plans, which are saved only when the GM accepts them (`edits.js`, `plans.js`). `voice.js` is what she's told about herself, `lookups.js` is what she can look up, and `connect.js` and `services.js` set up the language models she runs on. Their keys stay in the browser they were typed into.
 - `js/campaign/history.js`: Undo for changes to the Almanac, whoever made them. It lasts until the page is reloaded.
 - `app/js/atlas.js`: answers her questions about where things are on the map. It only reads.
 - `js/favorites.js`: the shapes, people, places and stat blocks the GM has starred. Players never see them.

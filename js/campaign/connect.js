@@ -1,6 +1,6 @@
 /* Where Oracle's services are set up and tested. */
-import { $, el, button, toast, deleter } from '../ui.js?v=20261226185225';
-import { services, KINDS, kindOf, cleanUrl, models, ask, wordsIn, tryTools, Refused } from './services.js?v=20261226185225';
+import { $, el, button, toast, deleter } from '../ui.js?v=20261226185726';
+import { services, KINDS, kindOf, cleanUrl, models, ask, wordsIn, tryTools, Refused } from './services.js?v=20261226185726';
 
 const STATE = { all: 'Ready for everything', read: 'Chat and reading', chat: 'Chat only' };
 let running = null;

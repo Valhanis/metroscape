@@ -2,14 +2,14 @@
    It only ever looks through what this person's own page has been given. Players have the players' map, released articles, the
    corkboards, the recaps, their own characters and the party's cards, so nothing hidden can turn up here, not even as a number.
    While a GM is looking as a player would, on the map or at the news, it keeps to the same things. */
-import { extras } from './config.js?v=20261226185225';
-import { el, button, problem, calm } from './ui.js?v=20261226185225';
-import { unlinked } from './paper.js?v=20261226185225';
-import { makeFavorites } from './favorites.js?v=20261226185225';
-import { makePages, wordsOf, nameOf, HOME } from './campaign/pages.js?v=20261226185225';
-import { makeHeroes } from './campaign/heroes.js?v=20261226185225';
-import { inAlmanac } from './campaign/entries.js?v=20261226185225';
-import { CATS } from './campaign/templates.js?v=20261226185225';
+import { extras } from './config.js?v=20261226185726';
+import { el, button, problem, calm } from './ui.js?v=20261226185726';
+import { unlinked } from './paper.js?v=20261226185726';
+import { makeFavorites } from './favorites.js?v=20261226185726';
+import { makePages, wordsOf, nameOf, HOME } from './campaign/pages.js?v=20261226185726';
+import { makeHeroes } from './campaign/heroes.js?v=20261226185726';
+import { inAlmanac } from './campaign/entries.js?v=20261226185726';
+import { CATS } from './campaign/templates.js?v=20261226185726';
 
 const GROUPS = [
   ['The City', [['place', 'Places'], ['street', 'Streets and Lines'], ['person', 'People'], ['faction', 'Factions']]],

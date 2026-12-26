@@ -1,12 +1,12 @@
 /* Secrets and clues: facts the players could learn anywhere, so they aren't tied to a scene until somebody looks.
    A page of kind clue has body, plot: the plot it points to, and found: { ses, day } once the players have it.
    A session lists the ones worth having ready as clues: [ids]. */
-import { sound } from '../sound.js?v=20261226185225';
-import { el, button, form, toast, problem } from '../ui.js?v=20261226185225';
-import { render } from './markdown.js?v=20261226185225';
-import { linkHelp } from './editor.js?v=20261226185225';
-import { say } from './calendar.js?v=20261226185225';
-import { forPlayers } from './recap.js?v=20261226185225';
+import { sound } from '../sound.js?v=20261226185726';
+import { el, button, form, toast, problem } from '../ui.js?v=20261226185726';
+import { render } from './markdown.js?v=20261226185726';
+import { linkHelp } from './editor.js?v=20261226185726';
+import { say } from './calendar.js?v=20261226185726';
+import { forPlayers } from './recap.js?v=20261226185726';
 
 const inline = (ctx, t) => { const n = render(t, { link: ctx.link, tag: ctx.tag }); return n.length === 1 && n[0].tagName === 'P' ? [...n[0].childNodes] : n; };
 const plotPick = ctx => [['', 'No plot'], ...ctx.pages.all('plot').sort((a, b) => a.title.localeCompare(b.title)).map(p => [p.id, p.title])];
