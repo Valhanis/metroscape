@@ -321,6 +321,26 @@ const FORMS = {
   lumberyard:{label:'Lumberyard', size:[62,46,12], c:'#8a6a4a', c2:'#55604f'},
   incinerator:{label:'City incinerator', size:[56,44,62], c:'#6e5444', c2:'#4a5254'},
   watchworks:{label:'Watch factory', size:[50,34,42], c:'#7c5444', c2:'#4f6a62'},
+  /* the red light district, see redlight.js */
+  redwindows:{label:'Row of red windows', size:[22,20,17], c:'#6b3f36', c2:'#4a3a38'},
+  madamhouse:{label:'Madam’s house', size:[26,26,23], c:'#8a5a62', c2:'#46424e'},
+  girlsclub:{label:'Gentlemen’s club', size:[26,32,18], c:'#26262c', c2:'#4a3a48'},
+  peepshow:{label:'Peep show', size:[14,22,20], c:'#5f4038', c2:'#8a7a5a'},
+  xxxcinema:{label:'Adult movie house', size:[20,36,22], c:'#7a5a50', c2:'#7a2a34'},
+  adultbooks:{label:'Adult bookshop', size:[13,18,17], c:'#66483c', c2:'#8a7f6a'},
+  hourhotel:{label:'Hotel by the hour', size:[15,22,36], c:'#64443a', c2:'#97896f'},
+  lovehotel:{label:'Love hotel', size:[32,28,30], c:'#c98a9a', c2:'#7a4a76'},
+  massage:{label:'Massage parlor', size:[14,20,20], c:'#5a4c44', c2:'#5f8a80'},
+  lingerie:{label:'Lingerie shop', size:[15,18,20], c:'#7a5058', c2:'#c0a08a'},
+  tattoo:{label:'Tattoo parlor', size:[13,18,18], c:'#4c4a48', c2:'#7d7f7a'},
+  dragclub:{label:'Drag cabaret', size:[20,28,18], c:'#4a3450', c2:'#8a6a9a'},
+  dungeon:{label:'Dungeon club', size:[20,22,17], c:'#26252b', c2:'#5a3438'},
+  dancehall:{label:'Taxi dance hall', size:[28,32,22], c:'#75503f', c2:'#8a7450'},
+  champagne:{label:'Champagne lounge', size:[14,22,26], c:'#4d3f45', c2:'#a0854a'},
+  lanternlane:{label:'Lane of little bars', size:[22,34,12], c:'#5a4038', c2:'#8a2a2c'},
+  redgate:{label:'Red light gate', size:[26,4,15], c:'#23262a', c2:'#8a2a2c'},
+  vicepost:{label:'Vice squad post', size:[16,12,9], c:'#33485e', c2:'#d8d2be'},
+  streetclinic:{label:'Street clinic', size:[18,20,14], c:'#8f948a', c2:'#3f7a6a'},
   plain:  {label:'Plain Block', size:[18,16,14], c:'#6b4a3c', c2:'#a39880', free:1, hidden:1}, // what a building with no shape is drawn as; see everyday.js
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
@@ -598,6 +618,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
     case 'conservatory': case 'bigfountain': case 'triumph': case 'horseman': case 'hedgemaze': case 'boathouse': case 'yachtclub': case 'liner': case 'fishharbor': case 'lido': case 'playpark': case 'warmemorial': case 'windmill': case 'farmyard': case 'gravegate': case 'zoogarden': parkForm(boxed()); break;
     case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': case 'millcabaret': case 'pianobar': case 'rollerrink': case 'icerink': case 'tikibar': case 'filmstudio': case 'speakeasy': case 'racetrack': case 'rockclub': case 'ballroom': stageForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
+    case 'redwindows': case 'madamhouse': case 'girlsclub': case 'peepshow': case 'xxxcinema': case 'adultbooks': case 'hourhotel': case 'lovehotel': case 'massage': case 'lingerie': case 'tattoo': case 'dragclub': case 'dungeon': case 'dancehall': case 'champagne': case 'lanternlane': case 'redgate': case 'vicepost': case 'streetclinic': redForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);
       if(!rw){ m(0,0,L*.98,.9); break; } for(const i of [-1,1]){ m(0,i*T*.46,L*.99,.9); for(const j of [-1,1]) for(let n=0;n<4;n++) m(i*(L/2-34),j*T*(.08+n*.1),30,T*.045); m(i*(L/2-330),-T*.18,46,T*.12); m(i*(L/2-330),T*.18,46,T*.12); } const n=Math.floor((L-260)/60); for(let i=0;i<n;i++) m((i-(n-1)/2)*60,0,32,1.1); break; }

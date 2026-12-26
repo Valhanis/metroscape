@@ -12,6 +12,7 @@ const STREET_LOOKS={
   flats:    {walls:['#6a563f','#6b4032','#5a554b','#7a6b52','#54423a','#5f5a52'], trims:['#b9ae96','#a09478','#c4baa2','#7f8a80'], looks:[['court',40],['crown',30],['piers',30]]},
   shops:    {walls:['#5f4030','#6b5540','#54362c','#50524e','#73604a'], trims:['#a39880','#5f6f68','#8a7a62','#6d4a3c'], looks:[['cornice',40],['stepped',34],['plain',26]]},
   chinatown:{walls:['#6b342a','#5e4334','#565040','#45564c','#74503a'], trims:['#a8823c','#4c7466','#8c3f34','#a39880'], looks:[['cornice',50],['bands',50]]},
+  redlight: {walls:['#5a3230','#4f3a34','#443a40','#63423a','#3e3a3a'], trims:['#8a6a5a','#97896f','#6d4450','#5a5f62'], looks:[['cornice',34],['bands',26],['stepped',20],['plain',20]]},
   mixed:    {walls:['#59402f','#5d564a','#4f5452','#6a4233','#6e5f49'], trims:['#a39880','#8a7a62','#5f6f68'], looks:[['cornice',28],['stepped',24],['bands',24],['plain',24]]},
   old:      {walls:['#5b4c3b','#573d30','#4f4a42','#665540','#48403a'], trims:['#8a7a62','#97896f','#5f5548'], looks:[['gable',62],['plain',38]]},
 };
@@ -24,6 +25,7 @@ function lookOf(q){ let r=_streets.get(q); if(r) return r; const L=STREET_LOOKS[
 
 /* One building. o as for drawHouse */
 function drawStreetHouse(g,q,o){ const {X,Y,s,lift}=o, D=DRESSED(q), c=q.c, W=dist(c[0],c[1]), dp=dist(c[1],c[2]), cw=area(c)>0, L=lookOf(q), {h,k,trim}=L, look=L.look, up=lift*s, H=Math.min(q.h,260), dead=q.dk, front=c[1][0]<c[0][0]===cw, fine=s>1.9, close=s>2.8;
+  const neon=D.neon&&!dead?RED_NEON[Math.floor(h(50)*RED_NEON.length)]:null, litUp=neon&&h(51)<.6?neon:INK.lit; // on a red light street the shops and many of the rooms are lit in color
   const tones=(w)=>{ const K='~'+w; let r=o.shades.get(K); if(!r) o.shades.set(K,r=[mixed(w,'#0c0e10',.46),mixed(w,'#0c0e10',.22),mixed(w,'#c8bfa4',.2)]); return r; }, T=tones(L.wall), Q=tones(mixed(trim,'#14181a',.16));
   const at=(u,v)=>[lerp(lerp(c[0][0],c[1][0],u),lerp(c[3][0],c[2][0],u),v),lerp(lerp(c[0][1],c[1][1],u),lerp(c[3][1],c[2][1],u),v)], mu=1/W, mv=1/dp, rect=(a,b,p,r)=>[at(a,p),at(b,p),at(b,r),at(a,r)];
   const ring=(p,z,col)=>{ g.beginPath(); p.forEach((e,i)=>{ const x=X(e[0]), y=Y(e[1])-z*up; i?g.lineTo(x,y):g.moveTo(x,y); }); g.closePath(); if(col){ g.fillStyle=col; g.fill(); } };
@@ -38,14 +40,14 @@ function drawStreetHouse(g,q,o){ const {X,Y,s,lift}=o, D=DRESSED(q), c=q.c, W=di
     if(blind) return tone; for(let r=0;r<rows;r++) for(let n=0;n<cols;n++){ const z=z0+low+rh*(r+.28); (!dead&&hash2(n+e*31,r+z0*10|0,q.sd)<.2?lit:dark).push([ax+ww*(n+.5-wide/2),ay+sl*(n+.5-wide/2)-z*up]); }
     const hh=rh*.5*up, win=(l,col,al)=>{ if(!l.length) return; g.beginPath(); for(const [x,y] of l){ g.moveTo(x,y); g.lineTo(x+ww*wide,y+sl*wide); g.lineTo(x+ww*wide,y+sl*wide-hh); g.lineTo(x,y-hh); g.closePath(); } g.globalAlpha=al; g.fillStyle=col; g.fill(); g.globalAlpha=1; };
     if(close&&!dead&&rh*up>5){ const t=Math.max(.7,.3*s), all=[...lit,...dark]; g.beginPath(); for(const [x,y] of all){ g.moveTo(x-ww*.05,y+t*.4); g.lineTo(x+ww*(wide+.05),y+sl*wide+t*.4); if(e===0){ g.moveTo(x-ww*.05,y-hh-t*.3); g.lineTo(x+ww*(wide+.05),y+sl*wide-hh-t*.3); } } g.strokeStyle=Q[tone]; g.lineWidth=t; g.stroke(); }
-    if(s>2.1&&rh*up>3.2) win(dark,'#0d1012',.6); win(lit,INK.lit,.85); return tone; };
+    if(s>2.1&&rh*up>3.2) win(dark,'#0d1012',.6); win(lit,litUp,.85); return tone; };
   /* a fire escape: a landing at each floor and stairs between */
   const escape=(a,b,z1,t0,t1)=>{ const n=Math.min(7,Math.floor(z1/3.3)-1); if(n<1) return; const P=(t,z)=>{ const p=mid(a,b,t); return [X(p[0]),Y(p[1])-z*up+.45*s]; }, dz=z1/(n+1); g.beginPath(); for(let r=1;r<=n;r++){ const l=P(t0,dz*r), m=P(t1,dz*r); if(close){ const l2=P(t0,dz*r+1), m2=P(t1,dz*r+1); g.moveTo(...l2); g.lineTo(...m2); g.moveTo(...l); g.lineTo(...l2); g.moveTo(...m); g.lineTo(...m2); } g.moveTo(...l); g.lineTo(...m); if(r<n){ const A=P(r&1?t0+.02:t1-.02,dz*r), B=P(r&1?t1-.02:t0+.02,dz*(r+1)); g.moveTo(...A); g.lineTo(...B); } } g.strokeStyle=dead?'#0a0c0d':'#23292b'; g.lineWidth=Math.max(.7,.17*s); g.stroke(); };
   /* everything on the street front */
   const face=(a,b,z1,t)=>{ if(!fine) return; const m=dist(a,b), st=Q[t]; const shop=q.sh, base=q.f==='flats'?4:look==='brownstone'?1.4:q.f==='walkup'?3.2:0;
     if(base&&!shop) strip(a,b,0,1,0,base*.3,Q[0]); if(look==='bands'||look==='crown'||q.f==='flats') for(const z of look==='bands'?[3.4,z1*.5+1.7,z1-3.4]:[4,z1-3.6]) if(z<z1-1.4) strip(a,b,0,1,z,z+.42,st);
     if(look==='piers'||look==='stepped'&&m>9){ const n=Math.max(1,Math.round(m/6.5)), w=.5/m; for(let i=0;i<=n;i++){ const u=clamp(i/n,w,1-w); strip(a,b,u-w,u+w,0,z1,look==='piers'?st:T[2]); } }
-    if(shop){ const z=3; strip(a,b,.05,.95,.35,z-.45,INK.lit); if(close){ const n=Math.max(2,Math.round(m/2.4)); for(let i=1;i<n;i++) strip(a,b,.05+.9*i/n-.12/m,.05+.9*i/n+.12/m,.3,z-.4,T[0]); } strip(a,b,.02,.98,z-.4,z+.5,L.paint); if(close&&!dead&&m>5) strip(a,b,.2+h(31)*.1,.7+h(32)*.1,z-.1,z+.22,'#b9ad8c'); }
+    if(shop){ const z=3; strip(a,b,.05,.95,.35,z-.45,neon||INK.lit); if(close){ const n=Math.max(2,Math.round(m/2.4)); for(let i=1;i<n;i++) strip(a,b,.05+.9*i/n-.12/m,.05+.9*i/n+.12/m,.3,z-.4,T[0]); } strip(a,b,.02,.98,z-.4,z+.5,L.paint); if(close&&!dead&&m>5) strip(a,b,.2+h(31)*.1,.7+h(32)*.1,z-.1,z+.22,'#b9ad8c'); }
     else { const u=q.f==='row'?(k(8)<.8?.2:.8):.5, w=(q.f==='flats'?1.5:.62)/m, z=q.f==='flats'?3.4:2.7, lift0=look==='brownstone'?1.1:0; strip(a,b,u-w*1.6,u+w*1.6,lift0,lift0+z+.4,st); strip(a,b,u-w,u+w,lift0,lift0+z,dead?'#111313':q.f==='flats'?'#d9bd78':L.paint); if(close&&q.f==='row') strip(a,b,u-w,u+w,lift0+z-.6,lift0+z-.1,dead?'#111313':'#d9bd78'); if(q.f==='flats'&&front){ const n=out(.5-2.4*mu,.5+2.4*mu,1.7); ring(n,3.9,L.paint); quad(n[cw?1:0],n[cw?0:1],3.4,3.9,Q[1]); } }
     if(D.esc&&look!=='bays'&&h(33)<D.esc) { const w=Math.min(.36,3.8/m), u=m>11&&h(34)<.4?.12:.5-w/2+(h(35)-.5)*.2; if(z1>9) escape(a,b,z1,u,u+w); } };
   /* ground out in front of the street wall, in metres */
@@ -83,7 +85,7 @@ function drawStreetHouse(g,q,o){ const {X,Y,s,lift}=o, D=DRESSED(q), c=q.c, W=di
   if(bayAt&&front) bays(q.sh?3.4:.3,top-.8,bayAt,bayW,1.1);
   if(look==='brownstone'&&fine&&!q.sh&&!q.co){ const u=k(8)<.8?.2:.8, w=.75*mu; for(let i=0;i<4;i++) box(rect(u-w,u+w,-(2.2-i*.55)*mv,-(1.65-i*.55)*mv),0,.3*(i+1),Q); }
   if(front) awning();
-  if(q.sh&&D.signs&&fine&&q.sd%10<D.signs*10&&!dead){ const p=at(.82,-.9*mv), z=4*up, hh=Math.min(5.5,H-5)*up; if(hh>3){ const x=X(p[0])-.5*s, y=Y(p[1])-z-hh; g.fillStyle=['#b0483c','#3f8a7a','#b08a3c','#a04a6a'][q.sd%4]; g.fillRect(x,y,s,hh); if(close){ g.fillStyle='#e6d3a0'; for(let i=0;i<4;i++) g.fillRect(x+.28*s,y+hh*(.08+i*.23),.44*s,hh*.13); } } }
+  if(q.sh&&D.signs&&fine&&q.sd%10<D.signs*10&&!dead){ const p=at(.82,-.9*mv), z=4*up, hh=Math.min(5.5,H-5)*up; if(hh>3){ const x=X(p[0])-.5*s, y=Y(p[1])-z-hh; g.fillStyle=neon?RED_NEON[q.sd%RED_NEON.length]:['#b0483c','#3f8a7a','#b08a3c','#a04a6a'][q.sd%4]; g.fillRect(x,y,s,hh); if(close){ g.fillStyle='#e6d3a0'; for(let i=0;i<4;i++) g.fillRect(x+.28*s,y+hh*(.08+i*.23),.44*s,hh*.13); } } }
   if(s<1.35) return; roofThings(g,q,o,P,H*up,roofOf(q).filter(r=>look!=='gable'||r[0]==='chim'),cw);
 }
 

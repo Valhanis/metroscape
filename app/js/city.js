@@ -38,6 +38,7 @@ const FABRICS = {
   shops:    {label:'Shops with flats above', w:[6,12], d:[15,22], gap:[0,0], set:.8, h:[8,15], fill:.97, back:1},
   twins:    {label:'Two-family houses', w:[8,11], d:[12,16], gap:[2,4.5], set:5, h:[7,10], fill:.94},
   chinatown:{label:'Packed shop-houses', w:[4.6,9], d:[12,17], gap:[0,.3], set:.6, h:[9,24], fill:.99, back:1, tint:[0,1,2,3,4,4,5,6]},
+  redlight: {label:'Red light fronts', w:[6,12], d:[13,21], gap:[0,.4], set:.8, h:[8,17], fill:.97},
   stalls:   {label:'Market stalls', w:[2.6,5.5], d:[2.6,4.2], gap:[.4,1.6], set:.5, h:[2.6,3.4], fill:.92, back:1, tint:[4,5,6,7,4,5,6,3]},
   ranch:    {label:'Low suburban houses', w:[14,20], d:[9,12], gap:[6,11], set:9, h:[4,6], fill:.93},
   estate:   {label:'Great houses on big lots', w:[32,58], d:[20,32], gap:[70,140], set:46, h:[10,18], fill:.82},
@@ -63,6 +64,7 @@ const CHARACTERS = {
   oldtown:  {label:'Old quarter', g:'City Neighborhoods', pat:'crooked', fab:'old', mx:{shops:12}},
   chinatown:{label:'Packed shop-houses and alleys', g:'City Neighborhoods', pat:'alleys', fab:'chinatown'},
   market:   {label:'Open-air market', g:'City Neighborhoods', pat:'stalls', fab:'stalls', mx:{chinatown:45}},
+  redlight: {label:'Red light district', g:'City Neighborhoods', pat:'crooked', fab:'redlight'},
   slum:     {label:'Shantytown', g:'City Neighborhoods', pat:'lanes', fab:'shack'},
   twofamily:{label:'Two-family streets', g:'Suburbs', pat:'terraces', fab:'twins', mx:{house:20,shops:5}},
   suburb:   {label:'Quiet suburb', g:'Suburbs', pat:'winding', fab:'house', mx:{ranch:15}},
@@ -99,7 +101,7 @@ function fabricAt(d,x,y,r){ if(!d) return FABRICS.mixed; if(!d.mx) return FABRIC
 /* Soft edges. An area with ez (how far its edge reaches in, percent; 100 is about two blocks) takes on some of what lies
    across the border, block by block and more of it the closer to the line. Where the two would clash, most of what
    goes there is something that belongs between them. */
-const EDGE_SORT={factory:'work',shed:'work',row:'low',old:'low',twins:'home',house:'home',ranch:'home',shack:'low',tenement:'mid',walkup:'mid',shops:'mid',mixed:'mid',chinatown:'mid',loft:'mid',flats:'high',towers:'tall',deco:'tall'};
+const EDGE_SORT={factory:'work',shed:'work',row:'low',old:'low',twins:'home',house:'home',ranch:'home',shack:'low',tenement:'mid',walkup:'mid',shops:'mid',mixed:'mid',chinatown:'mid',redlight:'mid',loft:'mid',flats:'high',towers:'tall',deco:'tall'};
 const EDGE_MIX={ 'work low':{loft:4,shed:3.4,shops:1.6,walkup:1}, 'work mid':{loft:5,shed:3.4,shops:1.6}, 'work high':{loft:5,shed:2,walkup:2}, 'work tall':{loft:5,flats:2}, 'work home':{shed:3,twins:3,shops:2},
   'tall low':{flats:4,walkup:3,shops:1}, 'tall mid':{flats:4,loft:2}, 'tall home':{flats:4,walkup:3,twins:2}, 'high low':{walkup:4,shops:1}, 'high home':{walkup:4,twins:3,shops:1}, 'mid home':{twins:5,shops:1}, 'low home':{twins:5} };
 const edgeMix=(a,b)=>{ const x=EDGE_SORT[a.fab], y=EDGE_SORT[b.fab]; return x&&y?EDGE_MIX[x+' '+y]||EDGE_MIX[y+' '+x]||null:null; };
@@ -269,7 +271,8 @@ function buildingsAlong(road, look){
       if(F.none||d&&siteKind(d)||(road.k==='alley'&&!(d&&['lanes','stalls'].includes(d.pat)))){ t+=12; continue; }
       const ht=lerp(F.h[0],F.h[1],F.h[1]>100?r[4]**2.2:r[4])*(d&&d.ht?d.ht:1), foot=q=>ht>TALL&&ht>SLIM*q?ht/SLIM:q; // a tall building needs a base to match
       const N_=PATTERNS[d&&d.pat], half=N_&&N_.front?N_.a*(d.sp||1)*.5-2.5:N_&&N_.twin?N_.a*(d.sp||1)*.37:1e9; // narrow blocks are shared between both sides
-      const w0=lerp(F.w[0],F.w[1],r[0]), w=foot(miss?lent?Math.max(9,w0*(.25+.3*r[3])):Math.max(F.w[0],w0*.6):w0), dep=Math.min(half-F.set,foot(lerp(F.d[0],F.d[1],r[1])),d&&d.mx&&DRESS[d.fab]&&!isHome(d.fab)?mixOf(d).room-F.set:1e9,lent?room0-F.set:1e9), gap=lerp(F.gap[0],F.gap[1],r[2]);
+      const w0=lerp(F.w[0],F.w[1],r[0]); let w=foot(miss?lent?Math.max(9,w0*(.25+.3*r[3])):Math.max(F.w[0],w0*.6):w0), dep=Math.min(half-F.set,foot(lerp(F.d[0],F.d[1],r[1])),d&&d.mx&&DRESS[d.fab]&&!isHome(d.fab)?mixOf(d).room-F.set:1e9,lent?room0-F.set:1e9); const gap=lerp(F.gap[0],F.gap[1],r[2]);
+      if(F.key==='redlight'){ const q=held.find(q=>t<q[1]+.3&&t+w>q[0]-.3); if(q){ const left=q[0]-.35-t; if(left<5.5){ t=q[1]+.35; miss=0; continue; } w=left; } } // close up to the places that stand there already
       if(t+w>L){ break; }
       const A=at(t),B=at(t+w),l=dist(A,B); const t0=t; t+=w+gap; if(held.length&&held.some(q=>t0<q[1]+.3&&t0+w>q[0]-.3)){ miss=0; continue; }
       const old=d&&age[d.sc], lack=hash2(midX(A,B),midY(A,B),77); if(r[3]>(F.w[1]>30&&DRESS[F.key]&&!isHome(F.key)?1:F.fill)||l<w*.8||d&&d.sf!==undefined&&lack>d.sf/100||old&&hash2(midY(A,B),midX(A,B),78)<old[0]){ miss=0; continue; }
