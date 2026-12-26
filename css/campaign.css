@@ -124,3 +124,6 @@ input.title{font:600 30px/1.15 "Josefin Sans",Futura,Georgia,serif;background:no
 .star{flex:none;width:32px;min-height:32px;padding:0;font-size:17px;line-height:1;color:var(--dim)}.star:hover{color:var(--ink);background:none}.star[aria-pressed=true]{color:#e0b83c;background:none}.leaf .star{font-size:22px;width:40px}
 @media(hover:hover){.tree .star:not([aria-pressed=true],:focus-visible){opacity:0}.tree .starrow:hover .star{opacity:1}}
 .favs{border-bottom:1px solid var(--line);margin-bottom:6px;padding-bottom:6px}
+/* oracle */
+.service{display:block;width:100%;padding:8px 12px;margin-bottom:6px;text-align:left;border-color:var(--line);overflow-wrap:anywhere}.service small{display:block;color:var(--dim);font-size:14px}
+.testing{overflow-wrap:anywhere}.testing p{margin:6px 0;padding-left:10px;border-left:3px solid var(--line)}.testing .good{border-color:#7fbdb7}.testing .bad{border-color:var(--red)}.testing select{width:100%;margin-bottom:8px}.testing+button{margin-bottom:10px}

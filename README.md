@@ -9,6 +9,7 @@ This repository holds only the app's code. No campaign material belongs here.
 - `js/sound.js`: the interface sounds, all made by code, with the mute button and volume.
 - `js/search.js`: Search Everything, opened with `\` or Ctrl+K. It only looks through what the person signed in can already open.
 - `js/campaign/`: the campaign manager. Set `campaign` to `false` in `js/config.js` to turn it off.
+- `js/campaign/oracle.js` and `services.js`: Oracle, the GM's assistant. So far it only connects and tests language models. Their keys stay in the browser they were typed into.
 - `js/favorites.js`: the shapes, people, places and stat blocks the GM has starred. Players never see them.
 - `js/characters.js`: the characters players share with the GM. It goes with the same switch.
 - `firestore.rules`: who can read and change what. Paste it into the Firebase console after changing it.
