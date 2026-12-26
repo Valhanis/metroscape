@@ -1,9 +1,9 @@
 /* Stat blocks. Every value is kept under its own key, apart from how it is laid out, so LAYOUT can change for a new edition
    without losing anything: a value whose key is no longer in the layout still shows, under Kept from Before.
    A block is { v: { key: text }, more: [[name, text]] } and is saved as sb on a person's page or a generic foe's. */
-import { el, button, problem } from '../ui.js?v=20261226063428';
-import { render } from './markdown.js?v=20261226063428';
-import { linkHelp } from './editor.js?v=20261226063428';
+import { el, button, problem } from '../ui.js?v=20261226072110';
+import { render } from './markdown.js?v=20261226072110';
+import { linkHelp } from './editor.js?v=20261226072110';
 
 /* [heading, short values shown as a grid: [key, name, short name]] or [heading, key, hint] for a longer piece of text */
 export const LAYOUT = [

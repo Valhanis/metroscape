@@ -178,22 +178,24 @@ class Lookup {
 function segBoxes(segs){ const B=new Float64Array(segs.length*4); for(let i=0,k=0;i<segs.length;i++){ const g=segs[i], w=g[4].hw; B[k++]=(g[0]<g[2]?g[0]:g[2])-w; B[k++]=(g[1]<g[3]?g[1]:g[3])-w; B[k++]=(g[0]>g[2]?g[0]:g[2])+w; B[k++]=(g[1]>g[3]?g[1]:g[3])+w; } return B; }
 
 /* Suggested streets for one district. Returns [{k, p, s}] clipped to the
-   district, stopping at water, parks, railways and most highways. */
-function suggestStreets(d, look){
+   district, stopping at water, parks, railways and most highways.
+   An area with an keeps its pattern pinned to that spot however its outline changes. zone is a box to stay
+   within, when only a part is wanted, and clear(x,y) says whether a street may go there. */
+function suggestStreets(d, look, zone, clear){
   const P=PATTERNS[d.pat]||PATTERNS.grid; if(P.none) return [];
-  const poly=path(d), bb=box(d), c=centroid(poly), seed=d.seed||1, sp=d.sp||1, a=P.a*sp, b=P.b*sp, th=(d.ang||0)*Math.PI/180, co=Math.cos(th), si=Math.sin(th);
+  const poly=path(d), bb=box(d), c=d.an||centroid(poly), seed=d.seed||1, sp=d.sp||1, a=P.a*sp, b=P.b*sp, th=(d.ang||0)*Math.PI/180, co=Math.cos(th), si=Math.sin(th);
   const R=Math.hypot(bb[2]-bb[0],bb[3]-bb[1])/2+Math.hypot(c[0]-(bb[0]+bb[2])/2,c[1]-(bb[1]+bb[3])/2);
   const node=(i,j)=>{ let u=i*a,v=j*b; if(P.jit){ u+=(hash2(i,j,seed)-.5)*2*P.jit*a; v+=(hash2(i,j,seed+7)-.5)*2*P.jit*b; } return [u,v]; };
   const place=(u,v)=>{ if(P.warp){ const n=P.warp*sp; const du=noise(u/520,v/520,seed)*n, dv=noise(u/520+40,v/520,seed+3)*n; u+=du; v+=dv; } return [c[0]+u*co-v*si, c[1]+u*si+v*co]; };
   const out=[], minRun=Math.min(a,b)*.55;
-  const okAt=(x,y,ang,over)=>{ if(!inPoly(x,y,poly)||look.wet(x,y)||look.inPark(x,y)) return false; if(d.k!=='hood'&&look.hoodAt(x,y,'pat')) return false;
+  const okAt=(x,y,ang,over)=>{ if(zone&&(x<zone[0]||y<zone[1]||x>zone[2]||y>zone[3])) return false; if(!inPoly(x,y,poly)||look.wet(x,y)||look.inPark(x,y)) return false; if(d.k!=='hood'&&look.hoodAt(x,y,'pat')||clear&&!clear(x,y)) return false;
     return look.near(x,y,Math.min(a,b)*.42+20,(s,e)=>{ const k=s[4].k; if(s[4].rp) return true;
       if(k==='metro'||(k==='highway'&&s[4].st==='raised')) return true; if(k==='river') return e>10; if(k==='rail') return over||e>8; if(k==='highway'&&!over&&e<8) return false;
       if(e<Math.min(a,b)*.36){ let q=Math.abs(ang-Math.atan2(s[3]-s[1],s[2]-s[0]))%Math.PI; if(q>Math.PI/2) q=Math.PI-q; if(q<.42) return false; }
       return true; }); };
   /* reach on a little way to meet an existing road */
   const reach=(p,q)=>{ const L=dist(p,q)||1, ux=(q[0]-p[0])/L, uy=(q[1]-p[1])/L, max=Math.min(a,b)*.75; let best=null;
-    for(let t=0;t<=max;t+=4){ const x=q[0]+ux*t,y=q[1]+uy*t; if(look.wet(x,y)||look.inPark(x,y)) return null; let hit=false;
+    for(let t=0;t<=max;t+=4){ const x=q[0]+ux*t,y=q[1]+uy*t; if(look.wet(x,y)||look.inPark(x,y)||clear&&!clear(x,y)) return null; let hit=false;
       look.near(x,y,20,(s,e)=>{ if(s[4].k==='river'||s[4].k==='rail'||s[4].k==='metro') return true; if(e+s[4].hw<4){hit=s[4].k!=='highway';return false;} }); if(hit){best=[x,y];break;} } return best; };
   const emit=(pts,kind,over)=>{ let run=[]; const flush=()=>{ if(run.length>1&&pathLen(run)>minRun){
         const h=reach(run[1],run[0]), t=reach(run[run.length-2],run[run.length-1]); if(h) run[0]=h; if(t) run[run.length-1]=t;
