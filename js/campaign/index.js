@@ -1,33 +1,33 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226173236';
-import { sound } from '../sound.js?v=20261226173236';
-import { mark } from '../paper.js?v=20261226173236';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226173236';
-import { makeHeroes, mirror } from './heroes.js?v=20261226173236';
-import { makeFavorites } from '../favorites.js?v=20261226173236';
-import { makeEntries } from './entries.js?v=20261226173236';
-import { CATS } from './templates.js?v=20261226173236';
-import { almanac, startOn } from './almanac.js?v=20261226173236';
-import { connections } from './web.js?v=20261226173236';
-import { calendar, say } from './calendar.js?v=20261226173236';
-import { sessions } from './sessions.js?v=20261226173236';
-import { plots } from './plots.js?v=20261226173236';
-import { foes } from './foes.js?v=20261226173236';
-import { clues } from './clues.js?v=20261226173236';
-import { capture } from './capture.js?v=20261226173236';
-import { ideas } from './ideas.js?v=20261226173236';
-import { oracle } from './oracle.js?v=20261226173236';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226180619';
+import { sound } from '../sound.js?v=20261226180619';
+import { mark } from '../paper.js?v=20261226180619';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226180619';
+import { makeHeroes, mirror } from './heroes.js?v=20261226180619';
+import { makeFavorites } from '../favorites.js?v=20261226180619';
+import { makeEntries } from './entries.js?v=20261226180619';
+import { CATS } from './templates.js?v=20261226180619';
+import { almanac, startOn } from './almanac.js?v=20261226180619';
+import { connections } from './web.js?v=20261226180619';
+import { calendar, say } from './calendar.js?v=20261226180619';
+import { sessions } from './sessions.js?v=20261226180619';
+import { plots } from './plots.js?v=20261226180619';
+import { foes } from './foes.js?v=20261226180619';
+import { clues } from './clues.js?v=20261226180619';
+import { capture } from './capture.js?v=20261226180619';
+import { ideas } from './ideas.js?v=20261226180619';
+import { oracle } from './oracle.js?v=20261226180619';
 
-const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
+const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000, ROOMY = 1300; // from ROOMY up, the map and Oracle can both sit beside the page
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
 
 export function campaign(box, me) {
-  const pages = makePages(me), heroes = makeHeroes(me), favs = makeFavorites(me.fb, me.db, problem), bar = el('div', { class: 'row bar campbar' }), rail = el('div', { class: 'rail' }), page = el('div', { class: 'pagebox' });
+  const pages = makePages(me), heroes = makeHeroes(me), favs = makeFavorites(me.fb, me.db, problem), bar = el('div', { class: 'row bar campbar' }), rail = el('div', { class: 'rail' }), page = el('div', { class: 'pagebox' }), main = el('div', { class: 'campmain' }, rail, page);
   let live = null, app = null, sig = null, asked = null;
   box.className = 'camp';
-  box.append(bar, el('div', { class: 'campmain' }, rail, page));
+  box.append(bar, main);
 
   const ctx = { me, pages, heroes, favs, HOME, WHAT, go,
     app: () => app,
@@ -51,7 +51,7 @@ export function campaign(box, me) {
     },
     openStats(key) { startOn('stats'); ctx.open({ sort: 'entry', id: key }); },
     async zoom(id) {
-      if (innerWidth < WIDE) return me.show(id);
+      if (innerWidth < (her.open ? ROOMY : WIDE)) return me.show(id);
       if (!mem.beside) { mem.beside = true; drawBar(); }
       await me.dock(true);
       const a = await me.city(), i = a?.M.items.get(id);
@@ -88,6 +88,14 @@ export function campaign(box, me) {
   };
   ctx.entries = makeEntries(ctx);
 
+  /* Oracle's panel, and the page she takes a question to be about */
+  const her = oracle(ctx, () => {
+    if (!mem.id) return null;
+    const e = ctx.entries.get(mem.id), p = !e && pages.get(mem.id), name = e?.name || p?.title;
+    return name ? { sort: e ? 'entry' : p.kind, id: mem.id, name } : null;
+  }, on => { if (on && mem.beside && innerWidth < ROOMY) { mem.beside = false; me.dock(false); } drawBar(); });
+  main.append(her.node);
+
   function go(mod, id = null, start = false) {
     if (!(typeof id === 'object' && id) && (mem.mod !== mod || mem.id !== id)) { mem.back.push([mem.mod, mem.id]); mem.back.splice(0, mem.back.length - 40); if (typeof id === 'string' && mod !== 'web') sound('sheet'); }
     show(mod, id, start);
@@ -115,9 +123,11 @@ export function campaign(box, me) {
   function drawBar() {
     const goBack = button('Back', back); goBack.disabled = !mem.back.length;
     const list = button('List', () => box.classList.remove('reading')); list.classList.add('phoneonly'); list.hidden = rail.hidden;
-    const beside = button('Map Beside', async () => { mem.beside = !mem.beside; drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
+    const beside = button('Map Beside', async () => { mem.beside = !mem.beside; if (mem.beside && her.open && innerWidth < ROOMY) her.show(false); drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
+    const oracled = button('Oracle', () => her.show(!her.open)); oracled.setAttribute('aria-pressed', String(her.open));
+    her.look();
     bar.replaceChildren(goBack, list, ...MODULES.filter(m => ctx.has(m.id)).map(m => { const b = button(m.name, () => go(m.id)); b.setAttribute('aria-pressed', String(live?.id === m.id)); return b; }),
-      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Search', () => window.searchAll()), button('Oracle', oracle), beside, button('Modules', switches));
+      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Search', () => window.searchAll()), oracled, beside, button('Modules', switches));
   }
   function switches() {
     form('Modules', MODULES.map(m => [m.id, m.name + ': ' + m.about, 'check']), Object.fromEntries(MODULES.map(m => [m.id, ctx.has(m.id)])), v => pages.set({ off: MODULES.filter(m => !v[m.id]).map(m => m.id) }));
@@ -134,6 +144,7 @@ export function campaign(box, me) {
     sig = now;
     if (!live || pages.off.includes(live.id)) show(mem.mod, mem.id);
     else { if (names) drawBar(); live.refresh(names); }
+    if (names) her.names();
     answer();
     mirror(ctx);
   }
@@ -164,5 +175,5 @@ export function campaign(box, me) {
   drawBar();
   me.city().then(a => { app = a; return me.world.refresh(); }).then(heard);
   if (mem.beside && innerWidth >= WIDE) me.dock(true);
-  return () => { gone = true; stop.forEach(f => f()); live?.stop(); pages.stop(); heroes.stop(); favs.stop(); me.dock(false); };
+  return () => { gone = true; stop.forEach(f => f()); live?.stop(); her.stop(); pages.stop(); heroes.stop(); favs.stop(); me.dock(false); };
 }
