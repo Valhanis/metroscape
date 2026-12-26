@@ -1,23 +1,24 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226143658';
-import { sound } from '../sound.js?v=20261226143658';
-import { mark } from '../paper.js?v=20261226143658';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226143658';
-import { makeHeroes, mirror } from './heroes.js?v=20261226143658';
-import { makeFavorites } from '../favorites.js?v=20261226143658';
-import { makeEntries } from './entries.js?v=20261226143658';
-import { CATS } from './templates.js?v=20261226143658';
-import { almanac, startOn } from './almanac.js?v=20261226143658';
-import { connections } from './web.js?v=20261226143658';
-import { calendar, say } from './calendar.js?v=20261226143658';
-import { sessions } from './sessions.js?v=20261226143658';
-import { plots } from './plots.js?v=20261226143658';
-import { foes } from './foes.js?v=20261226143658';
-import { clues } from './clues.js?v=20261226143658';
-import { capture } from './capture.js?v=20261226143658';
-import { ideas } from './ideas.js?v=20261226143658';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226173236';
+import { sound } from '../sound.js?v=20261226173236';
+import { mark } from '../paper.js?v=20261226173236';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226173236';
+import { makeHeroes, mirror } from './heroes.js?v=20261226173236';
+import { makeFavorites } from '../favorites.js?v=20261226173236';
+import { makeEntries } from './entries.js?v=20261226173236';
+import { CATS } from './templates.js?v=20261226173236';
+import { almanac, startOn } from './almanac.js?v=20261226173236';
+import { connections } from './web.js?v=20261226173236';
+import { calendar, say } from './calendar.js?v=20261226173236';
+import { sessions } from './sessions.js?v=20261226173236';
+import { plots } from './plots.js?v=20261226173236';
+import { foes } from './foes.js?v=20261226173236';
+import { clues } from './clues.js?v=20261226173236';
+import { capture } from './capture.js?v=20261226173236';
+import { ideas } from './ideas.js?v=20261226173236';
+import { oracle } from './oracle.js?v=20261226173236';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
@@ -116,7 +117,7 @@ export function campaign(box, me) {
     const list = button('List', () => box.classList.remove('reading')); list.classList.add('phoneonly'); list.hidden = rail.hidden;
     const beside = button('Map Beside', async () => { mem.beside = !mem.beside; drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
     bar.replaceChildren(goBack, list, ...MODULES.filter(m => ctx.has(m.id)).map(m => { const b = button(m.name, () => go(m.id)); b.setAttribute('aria-pressed', String(live?.id === m.id)); return b; }),
-      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Search', () => window.searchAll()), beside, button('Modules', switches));
+      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Search', () => window.searchAll()), button('Oracle', oracle), beside, button('Modules', switches));
   }
   function switches() {
     form('Modules', MODULES.map(m => [m.id, m.name + ': ' + m.about, 'check']), Object.fromEntries(MODULES.map(m => [m.id, ctx.has(m.id)])), v => pages.set({ off: MODULES.filter(m => !v[m.id]).map(m => m.id) }));
