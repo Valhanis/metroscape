@@ -1,23 +1,23 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226134706';
-import { sound } from '../sound.js?v=20261226134706';
-import { mark } from '../paper.js?v=20261226134706';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226134706';
-import { makeHeroes, mirror } from './heroes.js?v=20261226134706';
-import { makeFavorites } from '../favorites.js?v=20261226134706';
-import { makeEntries } from './entries.js?v=20261226134706';
-import { CATS } from './templates.js?v=20261226134706';
-import { almanac, startOn } from './almanac.js?v=20261226134706';
-import { connections } from './web.js?v=20261226134706';
-import { calendar, say } from './calendar.js?v=20261226134706';
-import { sessions } from './sessions.js?v=20261226134706';
-import { plots } from './plots.js?v=20261226134706';
-import { foes } from './foes.js?v=20261226134706';
-import { clues } from './clues.js?v=20261226134706';
-import { capture } from './capture.js?v=20261226134706';
-import { ideas } from './ideas.js?v=20261226134706';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226143658';
+import { sound } from '../sound.js?v=20261226143658';
+import { mark } from '../paper.js?v=20261226143658';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226143658';
+import { makeHeroes, mirror } from './heroes.js?v=20261226143658';
+import { makeFavorites } from '../favorites.js?v=20261226143658';
+import { makeEntries } from './entries.js?v=20261226143658';
+import { CATS } from './templates.js?v=20261226143658';
+import { almanac, startOn } from './almanac.js?v=20261226143658';
+import { connections } from './web.js?v=20261226143658';
+import { calendar, say } from './calendar.js?v=20261226143658';
+import { sessions } from './sessions.js?v=20261226143658';
+import { plots } from './plots.js?v=20261226143658';
+import { foes } from './foes.js?v=20261226143658';
+import { clues } from './clues.js?v=20261226143658';
+import { capture } from './capture.js?v=20261226143658';
+import { ideas } from './ideas.js?v=20261226143658';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
 const mem = { mod: 'almanac', id: null, back: [], beside: false };

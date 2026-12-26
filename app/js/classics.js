@@ -1,9 +1,9 @@
 /* The everyday landmarks a city starts with: halls, churches, a firehouse, a manor, a clock tower, a movie theater, a pavilion, a temple,
-   a cathedral, an observatory, two arenas and a substation. All but the pitched-roof hall are drawn at one size in metres and stretched to
+   a cathedral, an observatory, two arenas, a substation and a private club. All but the pitched-roof hall are drawn at one size in metres and stretched to
    fit; the hall is laid out in the metres it is given, because it is a shed on one lot and an assembly hall on the next. */
 'use strict';
 
-const CLASSIC_SIZE={ church:[14,27,22], firehouse:[26,24,16], manor:[52,30,17], clock:[22,22,75], cinema:[36,52,20], pavilion:[34,34,16], temple:[62,46,26], cathedral:[54,92,78], observe:[60,40,28], arena:[130,110,36], goldarena:[168,166,46], substation:[60,46,15] };
+const CLASSIC_SIZE={ church:[14,27,22], firehouse:[26,24,16], manor:[52,30,17], clock:[22,22,75], cinema:[36,52,20], pavilion:[34,34,16], temple:[62,46,26], cathedral:[54,92,78], observe:[60,40,28], arena:[130,110,36], goldarena:[168,166,46], substation:[60,46,15], krakenclub:[62,60,46] };
 
 function classicForm(T0){ const T=CLASSIC_SIZE[T0.it.bf]?drawnAt(CLASSIC_SIZE[T0.it.bf],T0):T0, {S,R,O,gable,it,w,d,H,floor}=T, {x,p1,both,dead,roofC,m,G,B,near,on,pane,peak,round,rose,ledged,spire,cross,star,turned,DOME,pinnacle,trees,flag,fence,C,lit,glow,rnd,main,trim,deep,pale,stone,cream,white,iron,steel,dark,warm,bulb,red,gold,PAINT,Bx,flat,disk,box,pic,sorted,ac,word,car,truck,holes,fill,tube,TALL_,loop,ground:ground_}=signKit(T);
   const all=[0,1,2,3], ground=c=>ground_(C(c)), path=(X,Y,a,b,c)=>floor(()=>flat(X,Y,a,b,.16,C(c))), slate=C(it.c2||FORMS[it.bf].c2);
@@ -166,6 +166,40 @@ function classicForm(T0){ const T=CLASSIC_SIZE[T0.it.bf]?drawnAt(CLASSIC_SIZE[T0
       /* a gold player on a plinth, flags, and the trucks behind */
       G(10,-74,7,7); Bx(10,-74,6.4,6.4,0,1,stone); Bx(10,-74,4.4,4.4,1,5,C('#3a3f42')); for(const u of both) S(R(10+u*1.1,-74,1.1,1.2),m(5),m(8.6),leaf,R(10+u*.4,-74,1.1,1.2),x); Bx(10,-74,2.4,1.4,8.6,12.2,leaf); S(R(11.6,-74,.9,.9),m(11.4),m(16.4),leaf,R(12.6,-74,.8,.8),x); S(R(8.2,-74,.9,.9),m(8.8),m(12),leaf,R(9,-74,.9,.9),x); disk(10,-74,1.5,12.2,14.2,leaf,1.3,8); disk(12.7,-74,1.9,16.4,18.4,lit('#ffe2a0'),1.6,8,glow);
       for(const X of [76,66,56,-30,-22]) flag(X,-72,17); for(let i=0;i<5;i++) truck(-12+i*13,78,1,[white,'#7a8a8c',cream,'#8a4a3a','#4a5a6a'][i],1,9); trees([[77,-54,3.4],[78,-40,3],[78,74,3.6],[66,77,3],[-78,74,3.4],[-68,78,2.8]]); break; }
+
+    /* a private club in black stone, a cross of four wings round a domed hall. A copper kraken lies over it: eight arms come down the
+       dome, two to a wing, and curl up on the roofs. A red lantern burns at the top. Tall windows end every wing but the front one */
+    case 'krakenclub': { ground('#23272a'); const N=19, W=15, R0=15.4, D1=33, night=C('#2a343c'), verd=C('#4f9a86'), shade=C('#1b3a36'), pip=C('#a9d2bd'), brass=dead?'#5f5640':'#c9a04a', ember=lit('#ff5238','#33201e');
+      const zAt=r=>{ const k=Math.min(1,r/14.6); return N+1+(D1-N-1)*Math.sqrt(Math.max(0,1-k*k)); };
+      floor(()=>{ flat(0,-28.4,13,3,.16,C('#5a5850')); });
+      G(0,-1,60,59); Bx(0,0,60,54,0,1.6,C('#33383b')); Bx(0,0,60.6,54.6,1.6,2,C('#7d7c74')); flat(0,0,58.6,52.6,2,C('#454a4b')); for(const X of [-24,-18,18,24]) flat(X,0,.3,52.6,2.02,C('#383d3f'));
+      /* wing k: 0 right, 1 back, 2 left, 3 front; at() turns [out from the middle, across] into the lot's own metres */
+      const wing=k=>{ const long=k%2===0, out=long?28.5:25.5, V=[[1,0],[0,1],[-1,0],[0,-1]][k], at=(u,v)=>[V[0]*u-V[1]*v,V[1]*u+V[0]*v], [X,Y]=at((11+out)/2,0), a=long?out-11:18, b=long?18:out-11, end=[1,2,3,0][k];
+        Bx(X,Y,a,b,2,3.4,pale); Bx(X,Y,a-.4,b-.4,3.4,W-1,main,p1);
+        for(const s of all) if(s===end){ if(k===3) continue; for(let i=0;i<5;i++){ const c=(i-2)*3.4; pane(s,X,Y,a,b,c,2.7,m(3.6),m(13.4),pale,1); pane(s,X,Y,a,b,c,2.1,m(3.9),m(12.9),warm,1); pic(s,X,Y,a,b,c,.22,3.9,12.4,dark); pic(s,X,Y,a,b,c,2.1,8,8.35,dark); } }
+          else if(s%2!==end%2){ const L=long?a:b, n=long?4:3; for(let i=0;i<n;i++){ const c=(s%2?Y:X)+(i-(n-1)/2)*3.4+(long?V[0]:V[1])*1.4; pane(s,X,Y,a,b,c,1.9,m(4.4),m(12.4),pale,1); pane(s,X,Y,a,b,c,1.3,m(4.8),m(11.9),rnd(i+k*7,s)<.7?warm:'#1d2427',1); } }
+        Bx(X,Y,a+.8,b+.8,W-1,W,pale); S(R(X,Y,a+.2,b+.2),m(W),m(W+2),night,R(X,Y,a-1.8,b-1.8),x); flat(X,Y,a-1.8,b-1.8,W+2,C('#364047')); if(k===2) holes(X,Y,a,b,W+2.05,2);
+        for(const v of both){ const p=at(out-.6,v*8.4); Bx(p[0],p[1],1.5,1.5,W,W+3,stone); S(R(p[0],p[1],1.7,1.7),m(W+3),m(W+6),brass,R(p[0],p[1],.15,.15),x); }
+        /* the two arms: off the dome's edge, down to the roof and round into a curl */
+        for(const v of both){ const P=[[R0-1.4,5.7,N+1.6,2.5],[R0+1.2,6.3,W+2.6,2.3]], cu=out-5.4, cv=3.7, n=22; for(let i=0;i<=n;i++){ const q=i/n, t=Math.PI/2-q*Math.PI*2.7, r=lerp(3.5,.7,q); P.push([cu+Math.cos(t)*r,cv+Math.sin(t)*r,W+2.6,lerp(2.1,.8,q)]); } limb(P.map(([u,w,z,t])=>[...at(u,v*w),z,t])); } };
+      /* one arm through points [x, y, height, width]: a dark edge, the copper on it, and pale suckers */
+      const limb=P=>{ const side=P.map((p,i)=>{ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1; return [-(b[1]-a[1])/l,(b[0]-a[0])/l]; });
+        for(const [k,up,c] of [[1.45,0,shade],[1,.25,verd]]) for(let i=1;i<P.length;i++){ const p=P[i-1], q=P[i], e=side[i-1], f=side[i], h=k/2, z=[p[2],q[2],q[2],p[2]].map(z=>m(z+up)); S([[p[0]-e[0]*p[3]*h,p[1]-e[1]*p[3]*h],[q[0]-f[0]*q[3]*h,q[1]-f[1]*q[3]*h],[q[0]+f[0]*q[3]*h,q[1]+f[1]*q[3]*h],[p[0]+e[0]*p[3]*h,p[1]+e[1]*p[3]*h]],Math.min(...z)-m(.1),z,c,undefined,{...x,sheet:1}); }
+        P.forEach((p,i)=>{ if(p[3]>1.9) disk(p[0],p[1],1.15,p[2]+.3,p[2]+.4,pip,1.15,6); }); };
+      const hall=()=>{ const oct=(a,z0,z1,c,a2=a,o=x)=>S(O(0,0,a*1.04,undefined,8),m(z0),m(z1),c,O(0,0,a2*1.04,undefined,8),o);
+        oct(30,2,N,main,30,p1); oct(31.4,N,N+1,pale); 
+        const rows=9; for(let i=0;i<rows;i++){ const a=14.6*Math.cos(i*Math.PI/2/rows), b=14.6*Math.cos((i+1)*Math.PI/2/rows); S(O(0,0,a*2,undefined,24),m(zAt(a)),m(zAt(b)),i%2?night:mixed(night,'#d8d2be',.05),O(0,0,Math.max(.6,b*2),undefined,24),x); }
+        for(let k=0;k<8;k++){ const t=(k+.5)*Math.PI/4, u=Math.cos(t), v=Math.sin(t), P=[]; for(const r of [3,4.4,5.8,7.2,8.6,10,11.2,12.4,13.6,14.4,15.2]) if(near(u,v)||r<13) P.push([u*r+Math.sin(r*.55)*-v*.7,v*r+Math.sin(r*.55)*u*.7,Math.max(N+1.3,zAt(r)+.35),lerp(1.7,2.6,r/15)]); limb(P); }
+        /* the head, with its light, and a trident over it */
+        disk(0,0,8.4,zAt(4)-.4,zAt(4)+1.4,verd,7,12); disk(0,0,6.4,D1+1,D1+1.6,brass,6.4,12); disk(0,0,4.8,D1+1.6,D1+5,ember,4.8,10,glow); for(let i=0;i<6;i++){ const t=(i+.5)*Math.PI/3; if(near(Math.cos(t),Math.sin(t))) Bx(Math.cos(t)*2.5,Math.sin(t)*2.5,.4,.4,D1+1.6,D1+5,dark); } disk(0,0,6.2,D1+5,D1+5.6,brass,6.2,12); turned(0,0,5.6,D1+5.6,D1+9,DOME,verd,12);
+        Bx(0,0,.45,.45,D1+9,D1+13,brass); Bx(0,0,3,.45,D1+10,D1+10.5,brass); for(const e of both) Bx(e*1.4,0,.45,.45,D1+10,D1+12.4,brass); };
+      const stoop=()=>{ for(let i=0;i<4;i++) Bx(0,-27-(3-i)*.4,12,2.8-(3-i)*.9+1,i*.5,(i+1)*.5,i&1?stone:mixed(stone,'#0c0e10',.2)); };
+      const pool=(X,Y)=>{ Bx(X,Y,11.4,7.4,2,2.6,stone); flat(X,Y,10.2,6.2,2.6,dead?'#24282a':'#16323a'); for(const [a,c] of [[7.4,'#1f4650'],[4.6,'#2a5a62']]) if(!dead) flat(X,Y,a,a*.56,2.65,c); disk(X,Y,1.8,2.6,3.8,C('#23282a'),2.4,8); if(!dead) disk(X,Y,1.9,3.8,5.6,ember,.3,8,glow); };
+      const lampAt=(X,Y)=>{ Bx(X,Y,.35,.35,2,6,iron); disk(X,Y,1.1,6,7.2,lit('#ffd98a'),1.1,8,glow); };
+      /* the front door: a tall red pair under a pointed arch, with steps down to the street */
+      const frontDoor=()=>{ if(!near(0,-1)) return; const Q=[0,-25.5,18,.1], arch=(t,h,c)=>fill(0,Q,0,[[-t/2,2],[t/2,2],[t/2,h*.6],[t*.36,h*.8],[0,h],[-t*.36,h*.8],[-t/2,h*.6]],c); arch(8.6,14,brass); arch(7.6,13.4,dark); arch(6.4,12.6,warm); pic(0,...Q,0,5.4,2,8.4,lit('#9a2c28')); pic(0,...Q,0,.3,2,8.4,dark); pic(0,...Q,0,6,8.4,8.9,brass); for(const e of both){ pane(0,...Q,e*6.6,1.9,m(4.4),m(12),pale,1); pane(0,...Q,e*6.6,1.3,m(4.8),m(11.5),warm,1); } };
+      const L=[[0,0,hall],[0,-30,stoop]]; for(let k=0;k<4;k++){ const V=[[1,0],[0,1],[-1,0],[0,-1]][k]; L.push([V[0]*20,V[1]*20,()=>{ wing(k); if(k===3) frontDoor(); }]); } for(const u of both) for(const v of both){ L.push([u*21,v*19,()=>pool(u*21,v*19)]); for(const X of [13.2,28.4]) L.push([u*X,v*25.4,()=>lampAt(u*X,v*25.4)]); } sorted(L);
+      break; }
 
     /* a city substation: a brick control house beside three transformers, and steel gantries with their wires behind a fence */
     case 'substation': { ground('#4b4a42'); floor(()=>{ flat(0,-20.4,59,4,.15,C('#3a3d3e')); flat(12,-9,34,13,.15,C('#6a675b')); for(const y of [4,17]) flat(4,y,48,3,.15,C('#6a675b')); });
