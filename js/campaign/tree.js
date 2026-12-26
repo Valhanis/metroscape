@@ -1,7 +1,7 @@
 /* Ranks and family trees. Both are a list of boxes: { i, who: entry key, name: if there's no entry, t: title, up: the box above, w: a partner's key, wn: their name }.
    In the ranks a box can also be k: 'post' (a position nobody holds yet) or 'unit' (w is who leads it), with n: how many, and note. */
-import { $, el, button, form as ask, toast, problem } from '../ui.js?v=20261226033633';
-import { face } from './portrait.js?v=20261226033633';
+import { $, el, button, form as ask, toast, problem } from '../ui.js?v=20261226034634';
+import { face } from './portrait.js?v=20261226034634';
 
 const NS = 'http://www.w3.org/2000/svg', W = 176, GAP = 22, ROW = 64;
 const uid = () => Math.random().toString(36).slice(2, 9);

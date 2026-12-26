@@ -90,7 +90,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
   if(road.k==='avenue') shopsAlong(road,look,at,L,o.held,settle,spots);
   for(const z of small){ if(yours(z,45)) continue; const [t,side]=along(z), [bf,w,full,least]=CORNER_SHAPES[z.kind], home=isHome(z.d.fab)&&DRESS[z.d.fab].yard!=='garden', room=roomOf(z.d), near=Math.min(full,Math.max(room,18)), deep=[full,...full>near?[near]:[]].filter(D=>D>=least); z.bf=bf; if(deep.length) settle(z,side,t,home?w+6:w,home?[full+6]:deep,near,room,home,[...cornersNear(z,t,w),0,12,-12,26,-26,42,-42]); }
   function roomOf(d){ const F=FABRICS[d.fab||'mixed']; return d.mx?mixOf(d).room:F.d[1]+F.set; }
-  function yours(z,r){ return look.blds.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(b.rl&&b.rl.as)&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<r); }
+  function yours(z,r){ return look.lots.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(b.rl&&b.rl.as)&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<r); }
   /* where along the road a place is, and on which side */
   function along(z){ let best=1e9, t=0, side=1, run=0; for(let i=1;i<p.length;i++){ const a=p[i-1], b=p[i], l=dist(a,b); if(l<.01) continue; const f=clamp(((z.x-a[0])*(b[0]-a[0])+(z.y-a[1])*(b[1]-a[1]))/l/l,0,1), e=Math.hypot(z.x-lerp(a[0],b[0],f),z.y-lerp(a[1],b[1],f)); if(e<best){ best=e; t=run+f*l; side=(b[0]-a[0])*(z.y-a[1])-(b[1]-a[1])*(z.x-a[0])>0?1:-1; } run+=l; } return [t,side]; }
   /* how far to slide a lot w metres wide so that it stands on a street corner, nearest corner first */
@@ -104,11 +104,11 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
       const segs=look.around(M[0],M[1],w/2+D+room); let ok=true; const ni=sub?Math.ceil(w/13):4, Ys=D>near?[1,D*.25,D*.5,near+.5,(near+D)/2,D]:[1,D/2,D];
       for(let i=0;i<=ni&&ok;i++) for(let j=0;j<Ys.length&&ok;j++){ const y=Ys[j], c=to(w*i/ni,y); if(look.wet(c[0],c[1])||look.inPark(c[0],c[1])) ok=false; for(const g of segs){ const q=g[4], e=segDist(c[0],c[1],g[0],g[1],g[2],g[3])-q.hw; if(q.id===road.id?e<y*.88-.8:q.k==='metro'?e<.5:q.k==='river'||q.k==='rail'||q.k==='highway'?e<6:q.rp||q.k==='alley'?e<1.5:e<(q.rank>rank?room:1)||y>near&&(e<room+1||e<y-1&&Math.abs((g[2]-g[0])*ux+(g[3]-g[1])*uy)>.75*Math.hypot(g[2]-g[0],g[3]-g[1]))){ ok=false; break; } } }
       if(ok&&(tips.some(t=>clash(t.lot,lot))||o.plots.some(q=>clash(q,lot)))) ok=false; if(ok&&onLine(lot,segs,road.id)) ok=false;
-      if(ok){ const b=boxOf(lot); if(look.blds.some(q=>boxHit(box(q),b,1)&&polysMeet(path(q),lot)&&!keptPiece(q,lotTag(z)))) ok=false; } if(!ok) continue;
+      if(ok){ const b=boxOf(lot); if(look.lots.some(q=>boxHit(box(q),b,1)&&polysMeet(path(q),lot)&&!keptPiece(q,lotTag(z)))) ok=false; } if(!ok) continue;
       o.held[side].push([t0,t0+w]); o.plots.push(lot); if(z.kind==='market') z.wet=Array.from({length:12},(_,i)=>i*Math.PI/6).some(a=>look.wet(M[0]+Math.cos(a)*170,M[1]+Math.sin(a)*170)); furnish(o,z,w,D,to,lot,Math.atan2(uy,ux)); return [t0,t0+w]; }
     return null; }
   for(const t of tips) if(t.own===road.id) fillTip(o,t);
-  const kept=look.blds.filter(b=>b.rl&&b.rl.as); if(kept.length) for(const q of o.parts){ const b=kept.find(b=>keptPiece(b,q.it.id,1)); if(b) q.own=b.id; }
+  const kept=look.lots.filter(b=>b.rl&&b.rl.as); if(kept.length) for(const q of o.parts){ const b=kept.find(b=>keptPiece(b,q.it.id,1)); if(b) q.own=b.id; }
   return o; }
 /* ---- the sharp end of a block ----
    Where two streets part at a narrow angle no ordinary lot fits between them. The tip belongs to one of the two:
@@ -133,7 +133,7 @@ function tipOf(look,x,y,a,b,g){ const m=[a.d[0]+b.d[0],a.d[1]+b.d[1]], l=Math.hy
   const ha=a.hw+set, hb=b.hw+set, s0=(ha+hb)/2/sin, off=(ha-hb)/2/Math.cos(g/2), o=[x+u[0]*s0+n[0]*off,y+u[1]*s0+n[1]*off], P=(t,v)=>[o[0]+u[0]*t+n[0]*v,o[1]+u[1]*t+n[1]*v], most=Math.min(a.len,b.len)-s0*Math.cos(g/2)-8;
   const wide=green?home?17:14:clamp(F.w[1]*1.3,13,21), near=green?2.4:wide*.14; for(const f of green?[1,.75,.55]:[1,.82,.68]){ const w=wide*f, t0=(green?near:w*.14)/2/k, t1=Math.min(w/2/k,green?52:46); if(t1>most||t1-t0<(green?7:9)||!green&&2*t1*k<9) continue; const w1=t1*k, w0=t0*k, lot=[P(t0,-w0),P(t0,w0),P(t1,w1),P(t1,-w1)]; let ok=true; const c=P((t0+t1)/2,0), segs=look.around(c[0],c[1],t1), B=boxOf(lot);
     for(let i=0;i<=4&&ok;i++) for(const v of [-.92,0,.92]){ const q=P(lerp(t0,t1,i/4),v*lerp(w0,w1,i/4)); if(look.wet(q[0],q[1])||look.inPark(q[0],q[1])||look.districtAt(q[0],q[1])!==F0){ ok=false; break; } for(const z of segs){ const r=z[4]; if(r.k==='metro') continue; if(segDist(q[0],q[1],z[0],z[1],z[2],z[3])-r.hw<(r.k==='rail'||r.k==='river'||r.k==='highway'?6:.4)){ ok=false; break; } } if(!ok) break; }
-    if(!ok||onLine(lot,segs.filter(z=>z[4].id!==a.it.id&&z[4].id!==b.it.id&&z[4].k!=='metro'),'')||look.blds.some(q=>boxHit(box(q),B,1)&&polysMeet(path(q),lot)&&!keptPiece(q,'~tip'+sd.toString(36),1))) continue;
+    if(!ok||onLine(lot,segs.filter(z=>z[4].id!==a.it.id&&z[4].id!==b.it.id&&z[4].k!=='metro'),'')||look.lots.some(q=>boxHit(box(q),B,1)&&polysMeet(path(q),lot)&&!keptPiece(q,'~tip'+sd.toString(36),1))) continue;
     return {lot,own,of:[a.it.id,b.it.id],green,home,d:F0,F,sd,P,t0,t1,w0,w1,ang:Math.atan2(u[1],u[0])}; }
   return null; }
 function fillTip(o,t){ const {P,t0,t1,w0,w1,sd,d,F}=t, h=k=>hash2(sd,k,19), dead=d.sc==='dead', L=t1-t0; o.plots.push(t.lot);

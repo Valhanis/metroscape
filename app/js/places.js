@@ -2,7 +2,8 @@
    the Pin tool made it one), and a place carries its own pin.
      pl  a place even without a name     pk  its icon, or 'none' for no pin
      pc  its pin's colour                gp  players see only an ordinary building
-   A 'pin' item is a plain marker: something with no building of its own. */
+   A 'pin' item is a plain marker: something with no building of its own.
+   A building off the street that was only given another shape is no place: it stays an ordinary building until it is made one. */
 'use strict';
 
 const PIN_RED='#c8372d', PIN_GREEN='#4c7a58';
@@ -13,6 +14,7 @@ const canHold = i => i.k==='building'||i.k==='park';
 /* what its shape, or a plain word in its name, suggests */
 const guessPin = i => isLot(i) ? 'parking' : i.k==='park' ? 'park' : /\b(precinct|police)\b/i.test(i.n||'') ? 'police' : /\bhospital\b/i.test(i.n||'') ? 'hospital' : FORM_PIN[i.bf]||'landmark';
 const isPlace = i => i.k==='pin' || canHold(i)&&!!(i.n||i.pl);
+const ordinary = i => i.k==='building'&&!!i.kp&&!isPlace(i)&&!['notes','pn','sh','lk','ad','tg','fo','gm','gp','pk'].some(k=>i[k]);
 const _pin = new WeakMap();
 /* the pin something shows: {pt: icon, c: colour}, or null */
 function pinOf(i){ if(i.k==='pin') return i; if(!canHold(i)||i.pk==='none'||!isPlace(i)) return null; let q=_pin.get(i); if(!q) _pin.set(i,q={pt:i.pk||guessPin(i),c:i.pc||(isLot(i)?'#5f6e78':i.k==='park'?PIN_GREEN:PIN_RED)}); return q; }
