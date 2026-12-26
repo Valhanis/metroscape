@@ -1,5 +1,5 @@
 /* A relationship map, drawn from the ties. Click someone to put them in the middle, or drag them where you want them. */
-import { el, button, problem } from '../ui.js?v=20261226180619';
+import { el, button, problem } from '../ui.js?v=20261226184539';
 
 const NS = 'http://www.w3.org/2000/svg', COLOR = { person: '#e0a96d', place: '#7fbdb7', thing: '#c9b6dd', faction: '#d5695f', lore: '#a9b7c0' };
 const s = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) if (at[k] != null) n.setAttribute(k, at[k]); n.append(...kids); return n; };

@@ -1,14 +1,14 @@
 /* Notes in from Obsidian, and everything back out as plain Markdown files. */
-import { $, el, button, toast, problem } from '../ui.js?v=20261226180619';
-import { cleanTitle, LONGEST } from './pages.js?v=20261226180619';
-import { cleanFolder } from './almanac.js?v=20261226180619';
-import { frontmatter } from './markdown.js?v=20261226180619';
-import { CATS, fieldsOf, leftOver, catFrom } from './templates.js?v=20261226180619';
-import { outline } from './tree.js?v=20261226180619';
-import { statText } from './stats.js?v=20261226180619';
-import { sayBorn } from './born.js?v=20261226180619';
-import { fighter } from './fights.js?v=20261226180619';
-import { saveFile } from './save.js?v=20261226180619';
+import { $, el, button, toast, problem } from '../ui.js?v=20261226184539';
+import { cleanTitle, LONGEST } from './pages.js?v=20261226184539';
+import { cleanFolder } from './almanac.js?v=20261226184539';
+import { frontmatter } from './markdown.js?v=20261226184539';
+import { CATS, fieldsOf, leftOver, catFrom } from './templates.js?v=20261226184539';
+import { outline } from './tree.js?v=20261226184539';
+import { statText } from './stats.js?v=20261226184539';
+import { sayBorn } from './born.js?v=20261226184539';
+import { fighter } from './fights.js?v=20261226184539';
+import { saveFile } from './save.js?v=20261226184539';
 
 /* What would come in: { add: [{ title, folder, body, map }], had, big, other } */
 export async function plan(ctx, files) {

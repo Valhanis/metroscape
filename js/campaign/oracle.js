@@ -1,13 +1,13 @@
 /* Oracle, the GM's assistant: a panel beside the campaign, opened only when the GM asks for it.
    She reads and talks. Nothing here can change an entry, a plan or the map. The only thing it writes is a
    brainstorming note, when the GM presses Save to Brainstorm. A conversation is gone when the page is reloaded. */
-import { el, button, toast, problem } from '../ui.js?v=20261226180619';
-import { render } from './markdown.js?v=20261226180619';
-import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226180619';
-import { connect } from './connect.js?v=20261226180619';
-import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226180619';
-import { voice } from './voice.js?v=20261226180619';
-import { say } from './calendar.js?v=20261226180619';
+import { el, button, toast, problem } from '../ui.js?v=20261226184539';
+import { render } from './markdown.js?v=20261226184539';
+import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226184539';
+import { connect } from './connect.js?v=20261226184539';
+import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226184539';
+import { voice } from './voice.js?v=20261226184539';
+import { say } from './calendar.js?v=20261226184539';
 
 const PICK = 'metroscape-oracle-now', ROUNDS = 12;
 /* How many characters each part may take. A model at home has little room, and forgets the start when it runs out. */
