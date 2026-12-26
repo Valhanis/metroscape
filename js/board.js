@@ -1,11 +1,11 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226042116';
-import { shrink, picture, addPicture } from './pictures.js?v=20261226042116';
-import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226042116';
-import { sound } from './sound.js?v=20261226042116';
-import { FIRST, GONE } from './boards.js?v=20261226042116';
-import { makeStrings } from './string.js?v=20261226042116';
-import { swaying } from './sway.js?v=20261226042116';
-import { nameList } from './articles.js?v=20261226042116';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226045107';
+import { shrink, picture, addPicture } from './pictures.js?v=20261226045107';
+import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226045107';
+import { sound } from './sound.js?v=20261226045107';
+import { FIRST, GONE } from './boards.js?v=20261226045107';
+import { makeStrings } from './string.js?v=20261226045107';
+import { swaying } from './sway.js?v=20261226045107';
+import { nameList } from './articles.js?v=20261226045107';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const STRINGS = [['red', '#c4281f'], ['white', '#eee7d6'], ['yellow', '#e2b92f'], ['blue', '#2f78b5'], ['green', '#3d8f4e'], ['black', '#17191a'], ['purple', '#8a4fa3']];

@@ -343,6 +343,45 @@ const FORMS = {
   vicepost:{label:'Vice squad post', size:[16,12,9], c:'#33485e', c2:'#d8d2be'},
   streetclinic:{label:'Street clinic', size:[18,20,14], c:'#8f948a', c2:'#3f7a6a'},
   plain:  {label:'Plain Block', size:[18,16,14], c:'#6b4a3c', c2:'#a39880', free:1, hidden:1}, // what a building with no shape is drawn as; see everyday.js
+  /* restaurants, see kitchens.js */
+  pizzeria:{label:'Pizzeria', size:[15,18,19], c:'#7a4a3a', c2:'#c9bfa4'},
+  deli:{label:'Delicatessen', size:[17,18,15], c:'#8a8674', c2:'#2f5a72'},
+  steaks:{label:'Cheesesteak stand', size:[20,20,13], c:'#a49a80', c2:'#c8702a'},
+  hotdog:{label:'Hot dog stand', size:[14,12,9], c:'#a8443a', c2:'#d2a03e'},
+  automat:{label:'Automat', size:[20,24,20], c:'#8a7f68', c2:'#b9ae90'},
+  pancakes:{label:'Pancake house', size:[22,22,18], c:'#8a5f44', c2:'#2f6f9a'},
+  friedchicken:{label:'Fried chicken place', size:[22,22,18], c:'#c9bfa4', c2:'#b8342c'},
+  soulfood:{label:'Soul food kitchen', size:[20,24,15], c:'#8f9a7a', c2:'#7a3f36'},
+  smokehouse:{label:'Barbecue smokehouse', size:[28,26,15], c:'#6e4a34', c2:'#4a3426'},
+  crabhouse:{label:'Crab house', size:[28,28,16], c:'#7f8a88', c2:'#33586a'},
+  taqueria:{label:'Taqueria', size:[18,22,15], c:'#3f8f8a', c2:'#b84e36'},
+  jerk:{label:'Jerk shack', size:[18,20,12], c:'#2f7a4a', c2:'#e0b22e'},
+  cuban:{label:'Cuban café', size:[20,22,16], c:'#c98a6e', c2:'#d8c89a'},
+  rotisserie:{label:'Peruvian chicken house', size:[16,20,18], c:'#8a6a54', c2:'#a82c24'},
+  takeout:{label:'Chinese takeout', size:[12,16,16], c:'#6f5648', c2:'#a83a30'},
+  noodlehouse:{label:'Ramen shop', size:[13,20,19], c:'#4f443c', c2:'#3a3432'},
+  koreanbbq:{label:'Korean barbecue', size:[20,22,17], c:'#46484a', c2:'#6a6f70'},
+  phohouse:{label:'Vietnamese pho house', size:[10,20,24], c:'#c2a85c', c2:'#2f7a4a'},
+  kebab:{label:'Kebab shop', size:[12,16,18], c:'#6a5648', c2:'#d08a2e'},
+  taverna:{label:'Greek taverna', size:[24,22,13], c:'#cfccbf', c2:'#2f6a9c'},
+  ethiopian:{label:'Ethiopian restaurant', size:[22,24,15], c:'#a8784e', c2:'#a8854a'},
+  pierogi:{label:'Polish kitchen', size:[18,18,17], c:'#7a5634', c2:'#5c463a'},
+  trucklot:{label:'Food truck lot', size:[32,26,8], c:'#3f8a86', c2:'#c8402e'},
+  steakhouse:{label:'Steakhouse', size:[26,28,17], c:'#5a3630', c2:'#8a7a58'},
+  brasserie:{label:'French brasserie', size:[24,24,20], c:'#a89c80', c2:'#5a666c'},
+  finedining:{label:'Fine dining room', size:[18,26,19], c:'#8f8b7c', c2:'#d8d2be'},
+  oyster:{label:'Oyster house', size:[20,20,18], c:'#6e4236', c2:'#1f4448'},
+  sushi:{label:'Sushi house', size:[18,26,13], c:'#7a5c40', c2:'#3c464a'},
+  dimsum:{label:'Dim sum palace', size:[34,30,22], c:'#8a3a30', c2:'#3f7a62'},
+  thai:{label:'Thai restaurant', size:[24,26,20], c:'#7a4e30', c2:'#b8622e'},
+  indian:{label:'Indian restaurant', size:[24,24,24], c:'#a8604c', c2:'#d6cba8'},
+  meze:{label:'Lebanese courtyard restaurant', size:[26,28,13], c:'#b8a888', c2:'#3f8a8a'},
+  tapas:{label:'Spanish tapas house', size:[22,26,16], c:'#c29a5c', c2:'#5a3426'},
+  tearoom:{label:'Russian tea room', size:[16,20,24], c:'#2f5f52', c2:'#c9a54a'},
+  beerhall:{label:'German beer hall', size:[34,36,23], c:'#c2b596', c2:'#7a4032'},
+  greenhouse:{label:'Farm-to-table restaurant', size:[28,30,14], c:'#744a3a', c2:'#8a7f6a'},
+  foodhall:{label:'Food hall', size:[44,36,20], c:'#7a4c3c', c2:'#40584f'},
+  revolving:{label:'Revolving restaurant', size:[34,34,110], c:'#a8a698', c2:'#6a7276'},
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -618,6 +657,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
     case 'conservatory': case 'bigfountain': case 'triumph': case 'horseman': case 'hedgemaze': case 'boathouse': case 'yachtclub': case 'liner': case 'fishharbor': case 'lido': case 'playpark': case 'warmemorial': case 'windmill': case 'farmyard': case 'gravegate': case 'zoogarden': parkForm(boxed()); break;
     case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': case 'millcabaret': case 'pianobar': case 'rollerrink': case 'icerink': case 'tikibar': case 'filmstudio': case 'speakeasy': case 'racetrack': case 'rockclub': case 'ballroom': stageForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
+    case 'pizzeria': case 'deli': case 'steaks': case 'hotdog': case 'automat': case 'pancakes': case 'friedchicken': case 'soulfood': case 'smokehouse': case 'crabhouse': case 'taqueria': case 'jerk': case 'cuban': case 'rotisserie': case 'takeout': case 'noodlehouse': case 'koreanbbq': case 'phohouse': case 'kebab': case 'taverna': case 'ethiopian': case 'pierogi': case 'trucklot': case 'steakhouse': case 'brasserie': case 'finedining': case 'oyster': case 'sushi': case 'dimsum': case 'thai': case 'indian': case 'meze': case 'tapas': case 'tearoom': case 'beerhall': case 'greenhouse': case 'foodhall': case 'revolving': foodForm(boxed()); break;
     case 'redwindows': case 'madamhouse': case 'girlsclub': case 'peepshow': case 'xxxcinema': case 'adultbooks': case 'hourhotel': case 'lovehotel': case 'massage': case 'lingerie': case 'tattoo': case 'dragclub': case 'dungeon': case 'dancehall': case 'champagne': case 'lanternlane': case 'redgate': case 'vicepost': case 'streetclinic': redForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);

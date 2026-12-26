@@ -20,6 +20,7 @@ const PINS = { // 24 x 24 outlines
   crime:['Crime scene','M5 2l7 7 7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7z'], landmark:['Landmark','M12 2l9 5v3H3V7zM5 11h3v7H5zm5.500 0h3v7h-3zM16 11h3v7h-3zM3 19h18v3H3z'],
   police:['Police','M12 2l8 3v7c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10V5z'], hospital:['Hospital','M9 3h6v6h6v6h-6v6H9v-6H3V9h6z'],
   contact:['Contact','M12 3a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zM3 21c0-5 4-7.500 9-7.500s9 2.500 9 7.500z'], bar:['Bar or club','M3 4h18l-7.500 8.500V19H17v2H7v-2h3.500v-6.500z'],
+  food:['Restaurant','M5 2h1.500v6h1.200V2h1.600v6h1.200V2H12v7.500c0 1.700-1 2.700-2.300 3.100V22H7.300v-9.400C6 12.200 5 11.200 5 9.500zM19 2v20h-2.500v-7H14V8c0-3.500 2-6 5-6z'],
   note:['Note','M5 2h10l4 4v16H5zM8 9h8v1.800H8zm0 4h8v1.800H8z'],
   park:['Park or garden','M12 1.500l6 8h-3l4.500 6.500h-6v6h-3v-6h-6L9 9.500H6z'],
   parking:['Parking','M6 2.500h8a6 6 0 0 1 0 12h-3.500v7H6zM10.500 6.500v4h3.200a2 2 0 0 0 0-4z'],
