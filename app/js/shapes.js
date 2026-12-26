@@ -411,6 +411,7 @@ const FORMS = {
   ballpark:{label:'Classic ballpark', size:[214,204,34], c:'#7d4b3d', c2:'#3d5a4d'},
   arena:  {label:'Covered arena', size:[130,110,36], c:'#5c6468', c2:'#7f8a8e'},
   goldarena:{label:'Grand arena with a gold ring', size:[168,166,46], c:'#6d6a60', c2:'#4a5258'},
+  krakenclub:{label:'Private club with a kraken roof', size:[62,60,46], c:'#4a5159', c2:'#4f9a86'},
   opera:  {label:'Theater or opera house', size:[56,80,34], c:'#8d7d58', c2:'#5f7f73'},
   pavilion:{label:'Round pavilion', size:[34,34,16], c:'#8a5a4a', c2:'#b0695a'},
   green:  {label:'Greenhouse', size:[46,54,13], c:'#7a5646', c2:'#4d5a56'},
@@ -528,7 +529,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
       const k=Math.min(2,w*.09), p=[[-w*.07-k*.2,-d/2+k],[-w*.045,-d/2],[w*.045,-d/2],[w*.07+k*.2,-d/2+k],[w/2,d/2],[-w/2,d/2]], z=v=>Math.min(.4,v/H), q=to(p,1.012), x={dull:1,plain:1}, lamp=it.dk?'#1b1f20':'#e8c67e'; /* shops at street level, their lights on round the point */ S(q,0,z(4.2),'#3a322b',undefined,x); for(const [a,b] of [[q[5],q[0]],[q[3],q[4]]]){ const l=dist(a,b), n=Math.max(2,Math.round(l/5)), L=[]; for(let i=0;i<n;i++) if(hash2(i,a[0]>0?1:2,hashStr(it.id||'x'))<.75) L.push([[(i+.14)*l/n,z(.7)],[(i+.86)*l/n,z(.7)],[(i+.86)*l/n,z(3.3)],[(i+.14)*l/n,z(3.3)]]); wallArt(a,b,L,{c:lamp}); } wallArt(q[1],q[2],[[[0,0],[w*.09,0],[w*.09,z(3.3)],[0,z(3.3)]]],{c:lamp}); S(to(p,1.04),z(4.2),z(4.8),1,undefined,x); S(p,z(4.8),.94);
       S(to(p,1.05),.94,.97,1); S(to(p,.95),.97,.972,'#3a3c3b',undefined,x); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,x); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,x); if(w>9) S(O(0,-d*.3,Math.min(2.4,w*.16),undefined,8),.97,.97+2.4/H,1,O(0,-d*.3,.2,undefined,8),x); break; }
     case 'dome': case 'decohall': case 'quad': case 'green': case 'mast': case 'wings': case 'wardhouse': hallForm(boxed()); break;
-    case 'hall': case 'church': case 'firehouse': case 'manor': case 'clock': case 'cinema': case 'pavilion': case 'temple': case 'cathedral': case 'observe': case 'arena': case 'goldarena': case 'substation': classicForm(boxed()); break;
+    case 'hall': case 'church': case 'firehouse': case 'manor': case 'clock': case 'cinema': case 'pavilion': case 'temple': case 'cathedral': case 'observe': case 'arena': case 'goldarena': case 'substation': case 'krakenclub': classicForm(boxed()); break;
     case 'fort': fortForm(boxed()); break;
     case 'obelisk': S(R(0,0,w,d),0,.05,1); S(R(0,0,w*.66,d*.66),.05,.1,1); S(R(0,0,w*.26,d*.26),.1,.92,0,R(0,0,w*.17,d*.17),{plain:1}); S(R(0,0,w*.17,d*.17),.92,1,0,R(0,0,.2,.2)); break;
     case 'stadium': case 'football': bowlForm({S,R,group,mass:()=>mass,F,w,d,H,it}); break;

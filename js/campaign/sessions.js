@@ -1,20 +1,20 @@
 /* Game sessions: a plan made of scenes and fights, a log for the table, and the recap players get.
    A page of kind session holds its scenes: [{ id, t: title, b: text, done, plot, moved, who if it's a fight (see fights.js) }],
    plots: the ids of the plots in play, and clues: the ids of the clues to have ready. body is the overview. */
-import { sound } from '../sound.js?v=20261226134706';
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226134706';
-import { dayOf } from '../casebook.js?v=20261226134706';
-import { say } from './calendar.js?v=20261226134706';
-import { writing } from './editor.js?v=20261226134706';
-import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261226134706';
-import { fight, roster, sizeOf, makeId } from './fights.js?v=20261226134706';
-import { plotPanel, stageOf } from './plots.js?v=20261226134706';
-import { cluePanel } from './clues.js?v=20261226134706';
-import { peek } from './peek.js?v=20261226134706';
-import { face } from './portrait.js?v=20261226134706';
-import { forPlayers } from './recap.js?v=20261226134706';
-import { linksIn } from './markdown.js?v=20261226134706';
-import { drafts, wordsOf } from './pages.js?v=20261226134706';
+import { sound } from '../sound.js?v=20261226143658';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226143658';
+import { dayOf } from '../casebook.js?v=20261226143658';
+import { say } from './calendar.js?v=20261226143658';
+import { writing } from './editor.js?v=20261226143658';
+import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261226143658';
+import { fight, roster, sizeOf, makeId } from './fights.js?v=20261226143658';
+import { plotPanel, stageOf } from './plots.js?v=20261226143658';
+import { cluePanel } from './clues.js?v=20261226143658';
+import { peek } from './peek.js?v=20261226143658';
+import { face } from './portrait.js?v=20261226143658';
+import { forPlayers } from './recap.js?v=20261226143658';
+import { linksIn } from './markdown.js?v=20261226143658';
+import { drafts, wordsOf } from './pages.js?v=20261226143658';
 
 export const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 export const clock = () => new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
