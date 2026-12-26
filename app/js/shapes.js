@@ -19,7 +19,8 @@ const FORMS = {
   decohall:{label:'City hall with a star tower', size:[96,64,186], c:'#9c927a', c2:'#4b6a60'},
   temple: {label:'Columned hall', size:[62,46,26], c:'#a39a80', c2:'#6d6a5c'},
   quad:   {label:'Around a courtyard', size:[80,64,37], c:'#7a4f3e', c2:'#4d5a60'},
-  wings:  {label:'Hospital or ministry', size:[110,70,48], c:'#8b8674', c2:'#5c6361'},
+  wardhouse:{label:'Working asylum', size:[200,120,44], c:'#8a7b5e', c2:'#3d484c'},
+  wings:  {label:'Hospital or ministry', size:[110,70,48], c:'#8b8674', c2:'#4b6a60'},
   fort:   {label:'Prison in an old fort', size:[430,405,25], c:'#8a5644', c2:'#5d6668'},
   policehq:{label:'Police headquarters', size:[60,50,66], c:'#7d7462', c2:'#4d5a5e'},
   precinct:{label:'Brick station house', size:[34,26,20], c:'#74463a', c2:'#3b4a52'},
@@ -444,10 +445,9 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
     case 'wedge': { if(!it.tar){ skylineForm(boxed()); break; } /* one among a street's own buildings: a tarred roof like theirs, with a stair and a water tank */
       const p=[[-w*.07,-d/2],[w*.07,-d/2],[w/2,d/2],[-w/2,d/2]]; S(p,0,.94); S(to(p,1.05),.94,.97,1); S(to(p,.95),.97,.972,'#3a3c3b',undefined,{dull:1,plain:1}); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,{dull:1,plain:1}); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,{dull:1,plain:1}); break; }
     case 'clock': { S(R(0,0,w,d),0,.14); S(R(0,0,w*.72,d*.72),.14,.6); S(R(0,0,w*.84,d*.84),.6,.76,0,undefined,{face:1}); S(R(0,0,w*.92,d*.92),.76,.78,1); S(R(0,0,w*.6,d*.6),.78,.84); S(R(0,0,w*.74,d*.74),.84,1,1,R(0,0,.4,.4)); break; }
-    case 'dome': case 'decohall': case 'quad': case 'green': case 'mast': hallForm(boxed()); break;
+    case 'dome': case 'decohall': case 'quad': case 'green': case 'mast': case 'wings': case 'wardhouse': hallForm(boxed()); break;
     case 'temple': S(R(0,0,w,d),0,.1); S(R(0,d*.06,w*.84,d*.78),.1,.68); group(); columns(-d*.42,w*.86,8,.1,.68); group(); S(R(0,0,w*.94,d*.94),.68,.76); gable(0,0,w*.94,d*.94,.76,1); break;
     case 'fort': fortForm(boxed()); break;
-    case 'wings': S(R(0,d*.3,w*.96,d*.3),0,.72); group(); S(R(-w*.36,-d*.06,w*.2,d*.8),0,.6); group(); S(R(w*.36,-d*.06,w*.2,d*.8),0,.6); group(); S(R(0,d*.04,w*.26,d*.72),0,.86); S(R(0,d*.1,w*.16,d*.4),.86,1,1); break;
     case 'observe': S(R(0,0,w,d),0,.42); { const k=Math.min(w*.62,d*.96); S(O(0,0,k),.42,.56); dome(0,0,k,.56,1); S(R(0,-k*.24,k*.09,k*.5),.8,.93,'#15181a'); } break;
     case 'obelisk': S(R(0,0,w,d),0,.05,1); S(R(0,0,w*.66,d*.66),.05,.1,1); S(R(0,0,w*.26,d*.26),.1,.92,0,R(0,0,w*.17,d*.17),{plain:1}); S(R(0,0,w*.17,d*.17),.92,1,0,R(0,0,.2,.2)); break;
     case 'church': { const t=Math.min(w*.4,d*.24); S(R(0,t*.4,w*.82,d-t*.8),0,.3); gable(0,t*.4,w*.9,d-t*.8,.3,.52); group(); S(R(0,-d/2+t/2,t,t),0,.6); S(R(0,-d/2+t/2,t*1.1,t*1.1),.6,1,1,R(0,-d/2+t/2,.3,.3)); break; }
