@@ -1,13 +1,13 @@
-import * as fb from '../vendor/firebase.js?v=20261226040520';
-import { config, local, extras } from './config.js?v=20261226040520';
-import { $, el, button, toast, problem } from './ui.js?v=20261226040520';
-import { articles } from './articles.js?v=20261226040520';
-import { board } from './board.js?v=20261226040520';
-import { people } from './people.js?v=20261226040520';
-import { makeBoards } from './boards.js?v=20261226040520';
-import { makeDesk } from './desk.js?v=20261226040520';
-import { sound, soundControl, warmSounds } from './sound.js?v=20261226040520';
-import { makeWorld } from './world.js?v=20261226040520';
+import * as fb from '../vendor/firebase.js?v=20261226042116';
+import { config, local, extras } from './config.js?v=20261226042116';
+import { $, el, button, toast, problem } from './ui.js?v=20261226042116';
+import { articles } from './articles.js?v=20261226042116';
+import { board } from './board.js?v=20261226042116';
+import { people } from './people.js?v=20261226042116';
+import { makeBoards } from './boards.js?v=20261226042116';
+import { makeDesk } from './desk.js?v=20261226042116';
+import { sound, soundControl, warmSounds } from './sound.js?v=20261226042116';
+import { makeWorld } from './world.js?v=20261226042116';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;

@@ -379,7 +379,7 @@ class Renderer {
 pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it of by[k]){ const b=this.bcache.get(it.id); if(b&&b.dr&&(k!=='alley'||b.length)) for(const D of b.dr) if(boxHit(D.box,this.view,0)) L.push(typeof readyPiece==='undefined'?D:readyPiece(D)); } return L; }
   grounds(g,by,X,Y,s){ const L=this.pieces(by); if(!L.length) return; g.save(); g.transform(s,0,0,s,X(0),Y(0)); g.lineCap='butt'; drawGround(g,L,s,clamp((s-.6)/.2,0,1),this.view); g.restore(); }
   /* light from the shop windows, on the pavement */
-  glow(g,by,X,Y,s){ g.save(); g.transform(s,0,0,s,X(0),Y(0)); g.fillStyle=INK.lit; g.globalAlpha=.09; for(const D of this.pieces(by)) if(D.q.glow) g.fill(D.q.glow); g.restore(); }
+  glow(g,by,X,Y,s){ g.save(); g.transform(s,0,0,s,X(0),Y(0)); g.fillStyle=INK.lit; g.globalAlpha=.09; for(const D of this.pieces(by)) if(D.q.glow) g.fill(D.q.glow); redGlow(g,this.pieces(by),s); g.restore(); }
 
   buildings(g,m,v,by,view,X,Y,s){ if(s>1.1) this.glow(g,by,X,Y,s);
     const look=v.cached?null:this.lookup(m), list=[], small=s<=.6, plain=[];

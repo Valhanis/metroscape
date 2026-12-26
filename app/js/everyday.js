@@ -20,7 +20,7 @@ const lotUse=(kind,ward)=>LOT_USE[kind]||ward.pu||'modern';
 /* what stands on its own in each kind of street: [low ones, taller ones], one taken by the building's own number */
 const STREET_USE={
   row:[['shops','flats'],['flats']], twins:[['shops','flats'],['flats']], house:[['shops'],['flats','modern']], ranch:[['shops'],['modern']], mansion:[['shops'],['offices']], estate:[['shops'],['offices']],
-  tenement:[['shops'],['flats','flats','offices']], walkup:[['shops'],['flats','flats','offices']], flats:[['shops'],['flats','flats','offices']], old:[['shops','bar'],['flats','offices']], shops:[['shops'],['offices','flats','shops']], chinatown:[['shops'],['flats','shops']], stalls:[['shops'],['flats']], shack:[['shops','storage'],['flats']],
+  tenement:[['shops'],['flats','flats','offices']], walkup:[['shops'],['flats','flats','offices']], flats:[['shops'],['flats','flats','offices']], old:[['shops','bar'],['flats','offices']], shops:[['shops'],['offices','flats','shops']], chinatown:[['shops'],['flats','shops']], redlight:[['bar','shops'],['flats','bar']], stalls:[['shops'],['flats']], shack:[['shops','storage'],['flats']],
   mixed:[['shops','bar'],['offices','flats']], loft:[['works'],['works','offices']], deco:[['shops'],['offices']], towers:[['shops'],['offices','modern']],
   factory:[['works','storage'],['works','storage']], shed:[['storage','works'],['storage','works']], slab:[['civic'],['flats']], campus:[['civic'],['civic','modern']], stores:[['shops'],['modern']] };
 function autoUse(it,d){ if(d&&d.pu) return d.pu; const f=frameOf(it.p), A=Math.abs(area(it.p)), H=it.h||20, sd=hashStr(it.id||'x'), fab=d&&d.fab, L=STREET_USE[fab]||[['shops'],['flats','offices']], low=H<8;
