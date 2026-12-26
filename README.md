@@ -7,6 +7,7 @@ This repository holds only the app's code. No campaign material belongs here.
 - `app/`: the map itself. `edit.html` is for the GMs and `player.html` is the public one.
 - `js/` and `css/`: the site around it. It's plain JavaScript with no build step.
 - `js/sound.js`: the interface sounds, all made by code, with the mute button and volume.
+- `js/search.js`: Search Everything, opened with `\` or Ctrl+K. It only looks through what the person signed in can already open.
 - `js/campaign/`: the campaign manager. Set `campaign` to `false` in `js/config.js` to turn it off.
 - `js/favorites.js`: the shapes, people, places and stat blocks the GM has starred. Players never see them.
 - `js/characters.js`: the characters players share with the GM. It goes with the same switch.

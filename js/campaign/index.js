@@ -1,27 +1,25 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226072110';
-import { sound } from '../sound.js?v=20261226072110';
-import { mark } from '../paper.js?v=20261226072110';
-import { makePages, wordsOf, nameOf } from './pages.js?v=20261226072110';
-import { makeHeroes, mirror } from './heroes.js?v=20261226072110';
-import { makeFavorites } from '../favorites.js?v=20261226072110';
-import { makeEntries } from './entries.js?v=20261226072110';
-import { CATS } from './templates.js?v=20261226072110';
-import { excerpt } from './parts.js?v=20261226072110';
-import { almanac, startOn } from './almanac.js?v=20261226072110';
-import { connections } from './web.js?v=20261226072110';
-import { calendar, say } from './calendar.js?v=20261226072110';
-import { sessions } from './sessions.js?v=20261226072110';
-import { plots } from './plots.js?v=20261226072110';
-import { foes } from './foes.js?v=20261226072110';
-import { clues } from './clues.js?v=20261226072110';
-import { capture } from './capture.js?v=20261226072110';
-import { ideas } from './ideas.js?v=20261226072110';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226134706';
+import { sound } from '../sound.js?v=20261226134706';
+import { mark } from '../paper.js?v=20261226134706';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226134706';
+import { makeHeroes, mirror } from './heroes.js?v=20261226134706';
+import { makeFavorites } from '../favorites.js?v=20261226134706';
+import { makeEntries } from './entries.js?v=20261226134706';
+import { CATS } from './templates.js?v=20261226134706';
+import { almanac, startOn } from './almanac.js?v=20261226134706';
+import { connections } from './web.js?v=20261226134706';
+import { calendar, say } from './calendar.js?v=20261226134706';
+import { sessions } from './sessions.js?v=20261226134706';
+import { plots } from './plots.js?v=20261226134706';
+import { foes } from './foes.js?v=20261226134706';
+import { clues } from './clues.js?v=20261226134706';
+import { capture } from './capture.js?v=20261226134706';
+import { ideas } from './ideas.js?v=20261226134706';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
-const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
 
 export function campaign(box, me) {
@@ -118,38 +116,12 @@ export function campaign(box, me) {
     const list = button('List', () => box.classList.remove('reading')); list.classList.add('phoneonly'); list.hidden = rail.hidden;
     const beside = button('Map Beside', async () => { mem.beside = !mem.beside; drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
     bar.replaceChildren(goBack, list, ...MODULES.filter(m => ctx.has(m.id)).map(m => { const b = button(m.name, () => go(m.id)); b.setAttribute('aria-pressed', String(live?.id === m.id)); return b; }),
-      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Find', find), beside, button('Modules', switches));
+      el('span', { class: 'gap' }), pages.today && ctx.has('calendar') ? el('span', { class: 'dim cityline', title: 'Today in the city' }, say(pages.today)) : '', button('Quick Capture', () => capture(ctx, ctx.log)), button('Search', () => window.searchAll()), beside, button('Modules', switches));
   }
   function switches() {
     form('Modules', MODULES.map(m => [m.id, m.name + ': ' + m.about, 'check']), Object.fromEntries(MODULES.map(m => [m.id, ctx.has(m.id)])), v => pages.set({ off: MODULES.filter(m => !v[m.id]).map(m => m.id) }));
     $('#dlg h2').after(el('p', { class: 'dim' }, 'Turning one off hides it. Nothing in it is deleted, and it all comes back when you turn it on.'));
   }
-
-  /* Find anything: names first, then words inside pages. */
-  function find() {
-    const dlg = $('#dlg'), i = el('input', { type: 'search', placeholder: 'A name, or words from a page', 'aria-label': 'Find anything' }), out = el('div', { class: 'found' });
-    let L = [], at = 0;
-    const take = t => { dlg.close(); ctx.open(t); };
-    const draw = () => out.replaceChildren(...(L.length ? L.map((t, n) => el('button', { type: 'button', 'aria-pressed': String(n === at), onclick: () => take(t) }, el('span', {}, t.name, t.bit && el('small', {}, t.bit)), el('small', {}, t.what))) : [el('p', { class: 'dim' }, i.value.trim() ? 'Nothing matches.' : 'Type to search every page and every name on the map.')]));
-    i.oninput = () => {
-      const q = i.value.trim().toLowerCase(); at = 0;
-      L = q ? ctx.names(q).slice(0, 30) : [];
-      if (q.length > 1) {
-        const had = new Set(L.map(t => t.id)), look = (text, t) => { const bit = !had.has(t.id) && excerpt(text, q); if (bit) L.push({ ...t, bit }); };
-        for (const e of ctx.entries.all()) look(ctx.entries.text(e), { sort: 'entry', id: e.key, name: e.name, what: CATS[e.cat].one });
-        for (const p of pages.all()) if (p.kind !== 'entry' && ctx.has(HOME[p.kind])) look(wordsOf(p).join('\n'), { sort: p.kind, id: p.id, name: p.title || nameOf(p), what: WHAT[p.kind] });
-      }
-      L = L.slice(0, 50); draw();
-    };
-    i.onkeydown = ev => {
-      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); if (L.length) at = (at + (ev.key === 'ArrowDown' ? 1 : L.length - 1)) % L.length; draw(); out.children[at]?.scrollIntoView({ block: 'nearest' }); }
-      else if (ev.key === 'Escape') { ev.preventDefault(); dlg.close(); }
-      else if (ev.key === 'Enter' && L[at]) { ev.preventDefault(); take(L[at]); }
-    };
-    dlg.replaceChildren(el('h2', {}, 'Find Anything'), i, out); draw(); dlg.showModal(); i.focus();
-  }
-  const keys = ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && !$('#dlg').open) { ev.preventDefault(); find(); } };
-  document.addEventListener('keydown', keys);
 
   let gone = false;
   const heard = calm(() => { if (!gone) take(); }), restar = calm(() => { if (!gone) starred(); });
@@ -172,16 +144,18 @@ export function campaign(box, me) {
     for (const b of box.querySelectorAll('.star')) b.look();
     if (held && !document.activeElement.dataset.star) [...box.querySelectorAll('.star')].find(b => b.dataset.star === held)?.focus({ preventScroll: true });
   }
-  /* The Lore button on the map's panel. It may have to wait for the names to load. */
-  me.openLore = id => { asked = id; me.world.refresh().then(heard); };
+  /* What the map's Lore buttons and the search window ask for: { sort, id }. It may have to wait for the names to load. */
+  me.aim = () => { asked = me.take('campaign'); me.world.refresh().then(heard); };
   function answer() {
-    if (!asked || !app || !me.world.list().length) return;
-    const w = me.world.get(asked), e = ctx.entries.get(asked); asked = null;
+    if (!asked) return;
+    if (asked.sort !== 'entry') { const t = asked; asked = null; return pages.get(t.id) ? ctx.open(t) : toast('That page isn’t there any more.'); }
+    if (!app || !me.world.list().length) return;
+    const w = me.world.get(asked.id), e = ctx.entries.get(asked.id); asked = null;
     if (e) ctx.open({ sort: 'entry', id: e.key });
     else if (w) ctx.entries.page({ key: w.id, label: w.label, cat: 'place' }).then(() => { ctx.entries.build(); go('almanac', w.id); }).catch(problem);
     else toast('Give it a name first.');
   }
-  if (me.lore) { asked = me.lore; me.lore = null; }
+  asked = me.take('campaign');
 
   pages.renamed.add(heroes.relink);
   const stop = [pages.listen(heard), heroes.listen(heard), me.world.listen(heard), favs.listen(restar)];
@@ -189,5 +163,5 @@ export function campaign(box, me) {
   drawBar();
   me.city().then(a => { app = a; return me.world.refresh(); }).then(heard);
   if (mem.beside && innerWidth >= WIDE) me.dock(true);
-  return () => { gone = true; stop.forEach(f => f()); live?.stop(); pages.stop(); heroes.stop(); favs.stop(); document.removeEventListener('keydown', keys); me.openLore = null; me.dock(false); };
+  return () => { gone = true; stop.forEach(f => f()); live?.stop(); pages.stop(); heroes.stop(); favs.stop(); me.dock(false); };
 }

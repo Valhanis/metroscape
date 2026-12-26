@@ -1,11 +1,13 @@
 /* The almanac's entries: what is on the map and what is written here, as one list.
    An entry's key is its map id if it is on the map, and its page id if it isn't. */
-import { same, wordsOf } from './pages.js?v=20261226072110';
-import { CATS } from './templates.js?v=20261226072110';
-import { HERO_KEYS } from './heroes.js?v=20261226072110';
+import { same, wordsOf } from './pages.js?v=20261226134706';
+import { CATS } from './templates.js?v=20261226134706';
+import { HERO_KEYS } from './heroes.js?v=20261226134706';
 
 const SPOTS = new Set(['building', 'pin', 'district', 'hood', 'park', 'land']);
 export const PLACE_KINDS = { district: 'Districts', hood: 'Neighborhoods', land: 'Islands and Land', building: 'Buildings', pin: 'Pins', park: 'Parks', station: 'Stations' };
+/* what on the map has an entry before anything is written about it here */
+export const inAlmanac = (i, page) => !!(page || i.k === 'person' || i.k === 'faction' || SPOTS.has(i.k) || i.notes || i.pn);
 const catOf = i => i.k === 'person' || i.k === 'faction' ? i.k : 'place';
 
 export function makeEntries(ctx) {
@@ -19,7 +21,7 @@ export function makeEntries(ctx) {
       const put = e => { e.hero = heroes.get(e.item ? e.key : e.page?.map); e.own = e.hero || e.page; /* whichever holds its stat block and picture */ list.push(e); byKey.set(e.key, e); if (!byName.has(e.name.toLowerCase())) byName.set(e.name.toLowerCase(), e); if (e.page) byKey.set(e.page.id, e); };
       for (const w of me.world.list()) {
         const item = ctx.item(w.id), page = mapped.get(w.id);
-        if (!item || !(page || w.sort !== 'place' || SPOTS.has(item.k) || item.notes || item.pn)) continue;
+        if (!item || !inAlmanac(item, page)) continue;
         if (page) done.add(page.id);
         put({ key: w.id, cat: catOf(item), name: page?.title || w.label, label: w.label, item, page, hidden: w.hidden });
       }

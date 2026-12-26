@@ -406,7 +406,7 @@ function openMenu(px,py){ if(demo||helper||swap) return; const at=[r1(wx(px)),r1
   const t=tagTarget(L,it), tag=t?[null,...tagRows(t,px,py),null]:[];
   const reshaped_=it&&ordinary(it); if(reshaped_&&!sel.has(it.id)) select([it.id]);
   if(plain||reshaped_&&!helper){ showMenu([plain&&plain.as?FORMS[plain.as.bf].label:'Ordinary Building',['Make This a Place',()=>{ if(!plain){ makePlace(it.id); return; } select([]); pinSpot=null; const q=keepBuilding(plain,'pin'+Date.now()); if(q){ select([q.id]); goField('','f-n'); } }],!helper&&['Change Shape',()=>plain?changeGhost(plain):changeShape(it.id)],areaToClear(plain?plain.c:it.p)&&['Clear This Spot',()=>plain?clearSpot(plain):clearShaped(it.id),{key:'Del'}],ward&&['Select '+(ward.n||word('district')),()=>select([ward.id])],...tag,...here().filter(q=>!q||q[0]!=='Add a Pin Here'),...last],px,py); return; }
-  if(!it||['water','land'].includes(it.k)&&!it.n){ if(it) select([it.id]); else select([]); showMenu([...tag,...here(),...last,['Find a Place',findPlace,{key:'\\'}],it&&['Delete '+kindName(it.k,it),removeSel,{danger:1}]],px,py); return; }
+  if(!it||['water','land'].includes(it.k)&&!it.n){ if(it) select([it.id]); else select([]); showMenu([...tag,...here(),...last,[everything()?'Search Everything':'Find a Place',findPlace,{key:'\\'}],it&&['Delete '+kindName(it.k,it),removeSel,{danger:1}]],px,py); return; }
   if(!sel.has(it.id)) select([it.id]); const id=it.id, K=KINDS[it.k], road=isRoad(it.k), edge=nodal(it)&&onLine(it,px,py), kinds=['highway','avenue','street','alley'];
   showMenu([...(t===it?tag.slice(1):[it.n||kindName(it.k,it),...(tag.length?[...tag.slice(1)]:[])]),
     sheetKind(it.k)&&['Open Full Sheet',()=>openSheet(id)],
@@ -441,7 +441,7 @@ function removeVertex(){ const it=one(), v=corner; if(!it||!v||v.id!==it.id) ret
   const same=KINDS[it.k].shape==='area'?mates(it,it.p[v.i]).filter(([o,i])=>{ const l=o.p.length, a=o.p[(i+1)%l], b=o.p[(i+l-1)%l]; return l>3&&KINDS[o.k].shape==='area'&&(dist(a,next[0])<.15&&dist(b,next[1])<.15||dist(a,next[1])<.15&&dist(b,next[0])<.15); }):[];
   const key='corner'+Date.now(), list=[cut(it,v.i),...same.map(([o,i])=>cut(o,i))]; if(WAITS.includes(it.k)){ reshape(list.map(([id,o])=>[M.items.get(id),o.p])); panel(); return true; } commit(list,key); if(same.length){ const ids=list.map(q=>q[0]).filter(id=>isDist(M.items.get(id).k)&&streetsOf(id).length); if(ids.length||joined()) refit(ids,key); } panel(); return true; }
 addEventListener('keydown',e=>{ const typing=/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!['range','checkbox','radio','color'].includes(e.target.type), k=e.key.toLowerCase(), cmd=e.ctrlKey||e.metaKey;
-  if(!$('sheet').hidden){ if(k==='escape'&&!demo) sheet(null); return; } if(typing){ if(k==='escape'||k==='enter'&&e.target.tagName==='INPUT') e.target.blur(); return; }
+  if(!$('sheet').hidden){ if(k==='escape'&&!demo) sheet(null); return; } if(cmd&&k==='k'&&!swap&&everything()){ e.preventDefault(); findPlace(); return; } if(typing){ if(k==='escape'||k==='enter'&&e.target.tagName==='INPUT') e.target.blur(); return; }
   if(swap&&!(cmd&&k==='z')){ const b=e.target.tagName==='BUTTON'||e.target.tagName==='INPUT'; if(k==='escape') endSwap('cancel'); else if(k==='enter'&&!b) endSwap('keep'); if(!k.startsWith('arrow')&&!['+','=','-'].includes(k)) return; }
   if(cmd&&k==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; } if(cmd&&k==='y'){ e.preventDefault(); redo(); return; } if(cmd&&!e.shiftKey&&!e.altKey&&['c','x','v','d'].includes(k)){ if(k==='c'&&String(getSelection())) return; e.preventDefault(); if(e.repeat) return; if(k==='v') paste(); else if(k==='d') duplicate(); else if(copy()&&k==='x') removeSel(); return; } if(cmd||e.altKey) return; const btn=e.target.tagName==='BUTTON';
   if(e.key==='\\'){ e.preventDefault(); findPlace(); return; }
@@ -449,7 +449,9 @@ addEventListener('keydown',e=>{ const typing=/INPUT|TEXTAREA|SELECT/.test(e.targ
   else if(k==='delete'||k==='backspace'){ e.preventDefault(); if(mode==='measure'){ ruler=ruler.slice(0,-1); rulerRun(); hint(); } else if(draft) backPoint(); else if(ghost) clearSpot(ghost); else removeVertex()||removeSel(); } else if(k==='g') $('player').click(); else if(k==='m') $('board').click(); else if(k==='c') $('book').click(); else if(k==='+'||k==='=') zoomAt(W/2,H/2,1.4); else if(k==='-') zoomAt(W/2,H/2,1/1.4);
   else if(k.startsWith('arrow')&&!btn&&e.target.type!=='range'){ const d=80/cam.s; if(k==='arrowleft')cam.x-=d; if(k==='arrowright')cam.x+=d; if(k==='arrowup')cam.y-=d; if(k==='arrowdown')cam.y+=d; moved(); }
   else { const t=TOOLS.find(q=>q[4]&&q[4].toLowerCase()===k); if(t) setTool(t[0]); } });
-function findPlace(){ if(demo) return; if(book) closeBook(); if(board) openBoard(false); setTool('select'); select([]); filterBar(); goField('places','f-find',true); }
+/* on the site, the window that searches every tab; in a copy of the map on its own, the box in the panel */
+const everything=()=>{ try{ return window.parent!==window&&window.parent.searchAll||null; }catch(e){ return null; } };
+function findPlace(){ const all=everything(); if(all){ all(); return; } if(demo) return; if(book) closeBook(); if(board) openBoard(false); setTool('select'); select([]); filterBar(); goField('places','f-find',true); }
 addEventListener('keyup',e=>{ if(e.key===' '){ space=false; canvas.style.cursor=tool==='select'?'default':'crosshair'; } });
 
 /* ---------- side panel ---------- */
@@ -811,7 +813,7 @@ function districtPanel(it){ const id=it.id, cur=()=>M.items.get(id), mine=()=>st
 
 let finding='';
 function cityPanel(){ if(demo&&!M.items.size) return []; const S=[['districts','District Colors and Borders'],['roads','Roads'],['buildings','Buildings'],['height','Building Height'],['transit','Transit'],['turf','Turf'],['labels','Names and Labels'],['pins','Pins'],['events','Session Events']]; let out=[];
-  out.push(h('h1',{},M.name||'City')); const wait=!player&&!demo&&!helper?waiting():[], find=h('label',{},h('span',{},'Find a Place',h('kbd',{},'\\')),h('input',{id:'f-find',placeholder:'Name or note',autocomplete:'off',oninput(e){ finding=e.target.value; F.draw(); },onkeydown(e){ if(e.key==='Enter'){ const b=finding.trim()&&document.querySelector('[data-sec=places] .line2'); if(b){ e.preventDefault(); e.stopPropagation(); b.click(); } } },value:finding}));
+  out.push(h('h1',{},M.name||'City')); const wait=!player&&!demo&&!helper?waiting():[], find=h('label',{},h('span',{},'Find a Place',!everything()&&h('kbd',{},'\\')),h('input',{id:'f-find',placeholder:'Name or note',autocomplete:'off',oninput(e){ finding=e.target.value; F.draw(); },onkeydown(e){ if(e.key==='Enter'){ const b=finding.trim()&&document.querySelector('[data-sec=places] .line2'); if(b){ e.preventDefault(); e.stopPropagation(); b.click(); } } },value:finding}));
   const rank={land:-1,district:0,hood:.5,person:.6,faction:.7,pin:1,building:2,turf:3,station:4}, order=i=>pinOf(i)&&(i.k!=='park'||i.pl)?1:rank[i.k]??9, F=folderList('place',{q:()=>finding,none:'Nothing named yet.',row:i=>({side:pinOf(i)?(PINS[pinOf(i).pt]||PINS.note)[0].replace(/ \(.*/,''):kindOf(i)}),
     items:q=>[...M.items.values()].filter(i=>(i.n||i.notes||i.pn)&&!(player&&(!known(i)||i.un&&!isBook(i.k)))&&i.k!=='zone'&&(q?searchText(i).includes(q):!i.un&&LISTED.includes(i.k)&&(i.n||i.k!=='building'))).sort((a,b)=>order(a)-order(b)||(a.n||'').localeCompare(b.n||''))}), all=S.filter(q=>!show[q[0]]);
   out.push(...wait.slice(0,-1),sec('places','Places','',()=>[find,...F.out,...wait.slice(-1)],true),sec('layers','Layers',all.length?all.map(q=>q[1]).join(', ')+' off':'All on',()=>S.map(([k,t])=>fTick('show-'+k,t,show[k],v=>{ show[k]=v; local.set('show',show); redraw(); })),player));
@@ -825,7 +827,8 @@ function cityPanel(){ if(demo&&!M.items.size) return []; const S=[['districts','
   add.push(sec('settings','City Settings','',()=>out)); return add; }
 
 function streetSection(){ const on=joined(); return sec('join','Street Connections',on?JOINS[M.join]:'Not joined up',()=>[on&&fPick('join','Where Areas Meet',Object.entries(JOINS),M.join,v=>{ M.join=v; saveMeta(); connectAll(); }),on&&fPick('shore','Where Streets Reach the Water',Object.entries(SHORES),M.shore||'none',v=>{ M.shore=v; saveMeta(); connectAll(); }),h('div',{class:'row'},h('button',{class:on?'line':'main',onclick:connectAll},on?'Connect Again':'Connect the Streets'),h('button',{class:'line',onclick(){ if(locked()) return; const ops=[], seen=new Map(M.items), key='ends'+Date.now(); for(const [id,v] of levelCrossings(seen,M.ground)) seen.set(id,v); for(let k=0;k<3;k++){ const l=looseEnds(seen,M.ground); if(!l.length) break; for(const [id,v] of l) seen.set(id,v); } for(const [id,v] of seen) if(M.items.get(id)!==v) ops.push([id,v]); if(ops.length) commit(ops,key,true); toast(ops.length?`Tidied ${ops.length} street${ops.length===1?'':'s'}. Undo puts them back.`:'No loose ends to tidy.'); }},'Tidy Loose Ends'))].filter(Boolean)); }
-const searchText=i=>[i.n,i.ad,i.r,i.pn,...(player?[]:[i.notes,...Object.values(i.sh||{})])].filter(Boolean).join(' ').toLowerCase();
+/* what has been written about something. open: only what players may read */
+const wordsOn=(i,open=player)=>[i.ad,i.r,i.pn,...(open?[]:[i.notes,...Object.values(i.sh||{})])].filter(Boolean), searchText=i=>[i.n,...wordsOn(i)].filter(Boolean).join(' ').toLowerCase();
 /* things that exist but have no spot yet */
 function waiting(){ const L=[...M.items.values()].filter(i=>i.un&&!isBook(i.k)&&i.k!=='event').sort((a,b)=>(a.n||'').localeCompare(b.n||'')); return [L.length>0&&h('details',{class:'wait',open:false},h('summary',{},`Not on the Map Yet (${L.length})`),h('p',{},'Pick one, then click its building or any spot.'),h('div',{class:'list'},L.map(i=>h('button',{onclick:()=>goTo(i)},h('span',{},i.n||'(no name)'),h('small',{},i.at||''))))),
   h('div',{class:'row'},h('button',{class:'line',onclick:()=>!locked()&&bulkSheet()},'Add a List of Places'))].filter(Boolean); }
@@ -913,6 +916,8 @@ const LISTED=['land','district','hood','pin','building','turf','park','yard','hi
 /* ---------- the campaign: people, factions, sessions ---------- */
 /* book: null when shut, else {tab, id: the page that is open, q: search} */
 const TABS=[['person','People'],['faction','Factions'],['session','Sessions']];
+/* whether players may know of something, whoever is looking */
+const isOpen=i=>{ const q=i.ses&&M.items.get(i.ses); return !(i.gm||i.gp||ordinary(i)||i.un&&!isBook(i.k)&&i.k!=='event'||q&&q.gm); };
 const known=i=>{ if(!player) return true; const q=i.ses&&M.items.get(i.ses); return !secret(i)&&!(q&&q.gm); };
 const tiesOf=(id,L)=>(L||new Links(M.items)).of(id).filter(q=>known(q.it)&&!(player&&q.l.gm));
 const kindOf=i=>isDist(i.k)?kindName(i.k,i):i.k==='event'?'Event':kindName(i.k,i);
@@ -1275,5 +1280,5 @@ function placePicture(id,w=640,hh=520){ const it=asDrawn(M.items.get(id),()=>M.i
   else { const pen=new Renderer(true), b=box(it), up=solid?Math.min(it.h||20,400)*.24:0, wide=Math.max(b[2]-b[0],solid?12:160), tall=Math.max(b[3]-b[1]+up,solid?12:130), v={W:w,H:hh,x:(b[0]+b[2])/2,y:(b[1]+b[3]-up)/2,s:clamp(Math.min(w/wide,hh/tall)*(solid?.8:.92),.006,solid?14:3),show:{...show,events:false,sketch:false},player:false,export:true};
     if(solid) pen.draw(q,M,{...v,only:[it]}); else { pen.prep(M,v,pen.worldOf(v,v,0),4000); pen.draw(q,M,v); } }
   return cv; }
-window.__app={edit,link,make,drop:dropItem,putBack,snap:placePicture,setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one};
+window.__app={edit,link,make,drop:dropItem,putBack,snap:placePicture,setTool,goTo,suggest,get cam(){return cam},set cam(c){cam=c;redraw()},M,R,store,select,get sel(){return sel},one,get player(){return player},isOpen,wordsOn,kindOf,title:shown};
 }

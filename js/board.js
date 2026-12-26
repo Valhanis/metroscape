@@ -1,11 +1,11 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226072110';
-import { shrink, picture, addPicture } from './pictures.js?v=20261226072110';
-import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226072110';
-import { sound } from './sound.js?v=20261226072110';
-import { FIRST, GONE } from './boards.js?v=20261226072110';
-import { makeStrings } from './string.js?v=20261226072110';
-import { swaying } from './sway.js?v=20261226072110';
-import { nameList } from './articles.js?v=20261226072110';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226134706';
+import { shrink, picture, addPicture } from './pictures.js?v=20261226134706';
+import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226134706';
+import { sound } from './sound.js?v=20261226134706';
+import { FIRST, GONE } from './boards.js?v=20261226134706';
+import { makeStrings } from './string.js?v=20261226134706';
+import { swaying } from './sway.js?v=20261226134706';
+import { nameList } from './articles.js?v=20261226134706';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const STRINGS = [['red', '#c4281f'], ['white', '#eee7d6'], ['yellow', '#e2b92f'], ['blue', '#2f78b5'], ['green', '#3d8f4e'], ['black', '#17191a'], ['purple', '#8a4fa3']];
@@ -20,6 +20,7 @@ export function board(box, me) {
   const items = new Map(), els = new Map();
   let drag = null, pull = null, pop = null, menu = null, chosen = new Set();
   const boards = me.boards;
+  let sought = null; // the card to bring into view, once it's there
 
   // Strings are drawn over the cards, but the part you click sits under them, so a string never blocks a card.
   const under = document.createElementNS(NS, 'svg'), over = document.createElementNS(NS, 'svg');
@@ -166,6 +167,7 @@ export function board(box, me) {
     }
     for (const id of els.keys()) size(id);
     strings();
+    if (sought && els.has(sought)) { const e = els.get(sought); sought = null; requestAnimationFrame(() => { e.scrollIntoView({ block: 'center', inline: 'center' }); e.classList.remove('sought'); void e.offsetWidth; e.classList.add('sought'); setTimeout(() => e.classList.remove('sought'), 2600); }); }
   }
   const linksOf = c => Array.isArray(c.links) ? c.links.filter(l => typeof l === 'string').slice(0, LINKS) : [];
   function place(id) {
@@ -454,6 +456,10 @@ export function board(box, me) {
       await done;
     }, c && el('span', { class: 'row' }, a && button('Open Article', () => { desk.article = a.id; desk.source = null; $('#dlg').close(); me.go('newsstand'); }), button('Take Down', async () => { try { $('#dlg').close(); await takeDown([c.id]); } catch (e) { problem(e); } }, 'line danger')));
   }
+  /* the search window asks for { board, card } */
+  me.aim = () => { const g = me.take('corkboard'); if (!g) return; sought = g.card; openBoard(g.board); draw(); };
+  const g = me.take('corkboard');
+  if (g) { boards.open = g.board; sought = g.card; }
   drawTabs(); drawBar(); draw(); if (boards.ready) stampIt();
   return () => { stop.forEach(f => f()); ropes.stop(); sway.stop(); removeEventListener('pointerdown', away); removeEventListener('keydown', keys); };
 }

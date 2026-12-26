@@ -1,13 +1,13 @@
-import * as fb from '../vendor/firebase.js?v=20261226072110';
-import { config, local, extras } from './config.js?v=20261226072110';
-import { $, el, button, toast, problem } from './ui.js?v=20261226072110';
-import { articles } from './articles.js?v=20261226072110';
-import { board } from './board.js?v=20261226072110';
-import { people } from './people.js?v=20261226072110';
-import { makeBoards } from './boards.js?v=20261226072110';
-import { makeDesk } from './desk.js?v=20261226072110';
-import { sound, soundControl, warmSounds } from './sound.js?v=20261226072110';
-import { makeWorld } from './world.js?v=20261226072110';
+import * as fb from '../vendor/firebase.js?v=20261226134706';
+import { config, local, extras } from './config.js?v=20261226134706';
+import { $, el, button, toast, problem } from './ui.js?v=20261226134706';
+import { articles } from './articles.js?v=20261226134706';
+import { board } from './board.js?v=20261226134706';
+import { people } from './people.js?v=20261226134706';
+import { makeBoards } from './boards.js?v=20261226134706';
+import { makeDesk } from './desk.js?v=20261226134706';
+import { sound, soundControl, warmSounds } from './sound.js?v=20261226134706';
+import { makeWorld } from './world.js?v=20261226134706';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
@@ -68,6 +68,7 @@ const later = (file, name) => (box, who) => {
   return () => { left = true; stop?.(); };
 };
 function closeTab() {
+  if (me) me.aim = null;
   document.body.classList.remove('split');
   stopTab?.(); stopTab = null;
   if ($('#dlg').open) $('#dlg').close();
@@ -94,6 +95,7 @@ window.mapSound = name => sound(name);
 
 function setTabs(list) {
   tabs = list;
+  finder?.then(f => f?.stop()); finder = null; looker.hidden = false; ready();
   if (!list.some(t => t[1] === frame?.dataset.page)) { frame?.remove(); frame = null; }
   nav.replaceChildren(...list.map(([t]) => button(t, () => { if (here() === t.toLowerCase()) open(here()); else location.hash = t.toLowerCase(); })));
   nav.hidden = false;
@@ -102,6 +104,28 @@ function setTabs(list) {
   open(here());
 }
 const PUBLIC = ['Map', 'app/player.html'];
+/* Shows something on the map, whatever tab is open. */
+const shower = page => async id => {
+  if (here() !== 'map') location.hash = 'map';
+  const a = await mapApp(page);
+  await new Promise(r => setTimeout(r, 120)); // let it take its full size again first
+  const i = a?.M.items.get(id);
+  if (i) a.goTo(i); else toast("That isn't on this map any more.");
+};
+/* somebody who isn't signed in, or hasn't been added: they have the players' map and nothing else */
+const visitor = { city: () => mapApp(PUBLIC[1]), show: shower(PUBLIC[1]) };
+
+/* Search Everything. Its file is fetched ahead of time, so the window can open the moment it's asked for. */
+let finder = null;
+const looker = button('Search', () => window.searchAll()), ready = () => finder ||= import('./search.js' + version).then(m => m.makeSearch(me || visitor)).catch(e => { console.error(e); finder = null; });
+looker.title = 'Search everything (\\)'; looker.hidden = true;
+$('#whoami').before(looker);
+window.searchAll = () => ready().then(f => { if (!f) toast('Search couldn’t load. Reload the page to try again.'); else if (!$('dialog[open]')) f.open(); });
+addEventListener('keydown', ev => {
+  const typing = ev.target.isContentEditable || /TEXTAREA|SELECT/.test(ev.target.tagName) || ev.target.tagName === 'INPUT' && !/range|checkbox|radio|color|file/.test(ev.target.type), cmd = ev.ctrlKey || ev.metaKey;
+  if (nav.hidden || $('dialog[open]') || !(cmd ? ev.key.toLowerCase() === 'k' : ev.key === '\\' && !typing)) return;
+  ev.preventDefault(); window.searchAll();
+});
 
 const volume = soundControl();
 let warm = false;
@@ -145,16 +169,14 @@ fb.onAuthStateChanged(auth, user => {
     me.go = tab => { location.hash = tab; };
     me.city = () => mapApp(page);
     me.dock = on => dock(on, page);
-    me.show = async id => {
-      me.go('map');
-      const a = await mapApp(page);
-      await new Promise(r => setTimeout(r, 120)); // let it take its full size again first
-      const i = a?.M.items.get(id);
-      if (i) a.goTo(i); else toast("That isn't on this map any more.");
-    };
+    me.show = shower(page);
+    /* Opens a tab at one thing in it. Each tab says what it can be asked for, takes it with me.take when it opens, and sets me.aim to be told while it's open. */
+    me.visit = (tab, goal) => { me.goal = { tab, goal }; if (here() === tab && me.aim) me.aim(); else me.go(tab); };
+    me.take = tab => { if (me.goal?.tab !== tab) return null; const g = me.goal.goal; me.goal = null; return g; };
+    me.tab = here;
     // The map's Lore buttons look for this. Without it they don't show.
     const manager = extras.campaign && role === 'admin';
-    window.openLore = manager ? id => { me.openLore ? me.openLore(id) : (me.lore = id, me.go('campaign')); } : null;
+    window.openLore = manager ? id => me.visit('campaign', { sort: 'entry', id }) : null;
     // The map calls this when somebody is deleted there, or brought back, so the rest of what is kept about them goes the same way.
     window.loreGone = manager ? (ids, back) => { const who = me; return who.losing = import('./campaign/remove.js' + version).then(m => m.lose(who, ids, back)).then(() => who.world.refresh()).catch(e => { problem(e); throw e; }); } : null;
     setTabs([staff ? ['Map', 'app/edit.html'] : PUBLIC, ['Newsstand', articles, me], ['Corkboard', board, me], ...(extras.campaign ? [['Casebook', later('./casebook.js', 'casebook'), me], ...(role !== 'admin' ? [['Characters', later('./characters.js', 'characters'), me]] : [])] : []), ...(manager ? [['Campaign', later('./campaign/index.js', 'campaign'), me]] : []), ...(staff ? [['People', people, me]] : [])]);

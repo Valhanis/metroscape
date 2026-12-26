@@ -1,14 +1,14 @@
 /* A player's own characters, and the cards of everyone else's. It reads only what the player has been given: their characters,
    the party's cards and the names on the players' map. */
-import { el, button, form, toast, problem, calm } from './ui.js?v=20261226072110';
-import { makeHeroes } from './campaign/heroes.js?v=20261226072110';
-import { HERO, STATUS } from './campaign/templates.js?v=20261226072110';
-import { readFields, askFields, inlineOf } from './campaign/fields.js?v=20261226072110';
-import { statView, statEdit, blockOf } from './campaign/stats.js?v=20261226072110';
-import { portraitBox } from './campaign/portrait.js?v=20261226072110';
-import { cleanTitle, steady } from './campaign/pages.js?v=20261226072110';
-import { ageOf } from './campaign/born.js?v=20261226072110';
-import { render } from './campaign/markdown.js?v=20261226072110';
+import { el, button, form, toast, problem, calm } from './ui.js?v=20261226134706';
+import { makeHeroes } from './campaign/heroes.js?v=20261226134706';
+import { HERO, STATUS } from './campaign/templates.js?v=20261226134706';
+import { readFields, askFields, inlineOf } from './campaign/fields.js?v=20261226134706';
+import { statView, statEdit, blockOf } from './campaign/stats.js?v=20261226134706';
+import { portraitBox } from './campaign/portrait.js?v=20261226134706';
+import { cleanTitle, steady } from './campaign/pages.js?v=20261226134706';
+import { ageOf } from './campaign/born.js?v=20261226134706';
+import { render } from './campaign/markdown.js?v=20261226134706';
 
 const mem = { id: null, tab: 'profile' };
 export function characters(box, me) {
@@ -73,6 +73,8 @@ export function characters(box, me) {
     if (drawn !== sig()) { const top = page.scrollTop; draw(); page.scrollTop = top; }
   }
   const stop = [heroes.listen(heard), me.world.listen(() => { drawn = ''; heard(); }), fb.onSnapshot(fb.query(fb.collection(db, 'party'), fb.where('shown', '==', true)), s => { party = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name)); heard(); }, e => { party = []; problem(e); heard(); })];
+  me.aim = () => { const id = me.take('characters'); if (id) go(id); };
+  mem.id = me.take('characters') || mem.id;
   me.world.refresh(); draw();
   return () => { gone = true; leave(); stop.forEach(f => f()); heroes.stop(); };
 }
