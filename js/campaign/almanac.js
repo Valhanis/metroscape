@@ -1,20 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226185726';
-import { writing } from './editor.js?v=20261226185726';
-import { render, tagsIn } from './markdown.js?v=20261226185726';
-import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226185726';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226185726';
-import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226185726';
-import { portraitBox, face } from './portrait.js?v=20261226185726';
-import { web, colorOf } from './web.js?v=20261226185726';
-import { tree } from './tree.js?v=20261226185726';
-import { bringIn, takeOut } from './files.js?v=20261226185726';
-import { cleanTitle, steady } from './pages.js?v=20261226185726';
-import { HERO_KEYS } from './heroes.js?v=20261226185726';
-import { ageOf } from './born.js?v=20261226185726';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261226185726';
-import { shareWith } from './assign.js?v=20261226185726';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226185726';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226190955';
+import { writing } from './editor.js?v=20261226190955';
+import { render, tagsIn } from './markdown.js?v=20261226190955';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226190955';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226190955';
+import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226190955';
+import { portraitBox, face } from './portrait.js?v=20261226190955';
+import { web, colorOf } from './web.js?v=20261226190955';
+import { tree } from './tree.js?v=20261226190955';
+import { bringIn, takeOut } from './files.js?v=20261226190955';
+import { cleanTitle, steady } from './pages.js?v=20261226190955';
+import { HERO_KEYS } from './heroes.js?v=20261226190955';
+import { ageOf } from './born.js?v=20261226190955';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261226190955';
+import { shareWith } from './assign.js?v=20261226190955';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226190955';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */

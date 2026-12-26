@@ -1,6 +1,6 @@
 /* Giving players their characters. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226185726';
-import { ask } from './remove.js?v=20261226185726';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226190955';
+import { ask } from './remove.js?v=20261226190955';
 
 const HAND = 'Share what I’ve already written: profile, looks, backstory, picture and stat block. Secrets, table notes and my own notes always stay with me';
 const reach = (app, id) => app?.M.items.get(id);

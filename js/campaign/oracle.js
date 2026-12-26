@@ -1,15 +1,15 @@
 /* Oracle, the GM's assistant: a panel beside the campaign, opened only when the GM asks for it.
    She reads, talks and suggests changes to the almanac and drafts session plans. Nothing is written unless the GM accepts a suggestion (see edits.js and
    plans.js) or presses Save to Brainstorm on a reply. She can't touch the map. A conversation is gone when the page is reloaded. */
-import { el, button, toast, problem } from '../ui.js?v=20261226185726';
-import { render } from './markdown.js?v=20261226185726';
-import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226185726';
-import { connect } from './connect.js?v=20261226185726';
-import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226185726';
-import { offers, suggest, note, accept, cardOf, replaces, boxList, Not } from './edits.js?v=20261226185726';
-import { Changed } from './history.js?v=20261226185726';
-import { voice } from './voice.js?v=20261226185726';
-import { say } from './calendar.js?v=20261226185726';
+import { el, button, toast, problem } from '../ui.js?v=20261226190955';
+import { render } from './markdown.js?v=20261226190955';
+import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226190955';
+import { connect } from './connect.js?v=20261226190955';
+import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226190955';
+import { offers, suggest, note, accept, cardOf, replaces, boxList, Not } from './edits.js?v=20261226190955';
+import { Changed } from './history.js?v=20261226190955';
+import { voice } from './voice.js?v=20261226190955';
+import { say } from './calendar.js?v=20261226190955';
 
 const PICK = 'metroscape-oracle-now', ROUNDS = 12, CARDS = 12;
 /* How many characters each part may take. A model at home has little room, and forgets the start when it runs out. */
@@ -122,7 +122,7 @@ export function oracle(ctx, seeing, turned) {
   box.oninput = () => { talk.draft = box.value; };
   box.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); put(box.value); } };
 
-  const drawn = new Map();
+  const drawn = new Map(); let lines = 0;
   /* What the buttons on a suggestion do. */
   const cardActs = q => {
     const c = q.card, redraw = () => { touch(q); paint?.(); }, tell = w => talk.shown.includes(q) && talk.news.push(w), what = c.kind === 'plan' ? 'the plan for ' + c.name : c.kind === 'new' ? 'the new entry ' + c.name : c.label + ' on ' + c.name;
@@ -167,15 +167,22 @@ export function oracle(ctx, seeing, turned) {
   }
   /* She keeps nothing from before, so what one service was shown never reaches another. */
   function restart(why) { talk.log = []; talk.read.clear(); talk.news = []; if (talk.shown.length) talk.shown.push({ line: why + ' She starts fresh from here.' }); draw(true); }
+  /* What the GM is reading stays where it is on the screen. The chat only moves by itself for something new, and only if they were at the end of it. */
   function draw(down) {
-    const s = current(), stay = down || said.scrollHeight - said.scrollTop - said.clientHeight < 60, last = talk.shown.at(-1);
+    const s = current(), last = talk.shown.at(-1), end = said.scrollHeight - said.scrollTop - said.clientHeight < 60, grew = talk.shown.length > lines, view = said.getBoundingClientRect().top, was = [...said.children], at = was.findIndex(n => n.getBoundingClientRect().bottom > view), off = at < 0 ? 0 : was[at].getBoundingClientRect().top - view, left = at < 0 ? 0 : Math.min(60, was[at].offsetHeight + off);
+    lines = talk.shown.length;
     const start = s ? [el('p', {}, canEdit(s) ? 'She can read your Almanac, your plans and the map, suggest changes to the Almanac, and draft session plans. Nothing is saved until you accept it.' : canRead(s) ? 'She can read your Almanac, your plans and the map, and talk them through with you. This model can’t suggest changes or plans.' : 'This model can chat but can’t look things up. She only sees the page you have open.'), el('p', {}, 'What she reads to answer you is sent to ' + s.name + '. The chat is gone when you reload the page.')] : [el('p', {}, 'Connect a language model first. Then she can talk.')];
-    said.replaceChildren(...(talk.shown.length ? talk.shown.map(q => { const key = q.card ? q.v : [q.state, q.saved, q === talk.shown.findLast(x => x.text && !x.her), !!talk.run].join(); let d = drawn.get(q); if (!d || (!q.her && d.key !== key)) drawn.set(q, d = { key, n: bubble(q) }); return d.n; }) : [el('div', { class: 'dim start' }, ...start)]));
+    const now = talk.shown.length ? talk.shown.map(q => { const key = q.card ? q.v : [q.state, q.saved, q === talk.shown.findLast(x => x.text && !x.her), !!talk.run].join(); let d = drawn.get(q); if (!d || (!q.her && d.key !== key)) drawn.set(q, d = { key, n: bubble(q) }); return d.n; }) : [el('div', { class: 'dim start' }, ...start)];
+    // Only what's different is touched, so a box being typed in keeps its cursor.
+    now.forEach((n, i) => { const old = said.children[i]; if (old !== n) old ? old.replaceWith(n) : said.append(n); });
+    while (said.children.length > now.length) said.lastChild.remove();
     busy.textContent = talk.doing ? talk.doing + '…' : '';
     send.textContent = talk.run ? 'Stop' : 'Send'; send.className = talk.run ? 'line' : 'main'; send.disabled = !s;
     again.disabled = !talk.shown.length;
     drawFoot(); look();
-    if (stay) said.scrollTop = said.scrollHeight;
+    if (down || (grew && end)) said.scrollTop = said.scrollHeight;
+    // a card that got shorter is kept in sight
+    else if (now[at]) said.scrollTop += now[at].getBoundingClientRect().top - view - Math.max(off, Math.min(0, left - now[at].offsetHeight));
     // A reply is read from its top, not its end.
     if (down && last?.her) { const n = drawn.get(last).n; if (n.offsetHeight > said.clientHeight - 40) said.scrollTop = n.offsetTop - said.offsetTop - 8; }
   }
@@ -190,7 +197,7 @@ export function oracle(ctx, seeing, turned) {
     isOpen = on; node.hidden = !on; turned(on);
     if (on) { draw(true); box.focus(); }
   }
-  const mine = paint = done => { if (!node.hidden) draw(done); };
+  const mine = paint = done => { if (!node.hidden) draw(done && said.scrollHeight - said.scrollTop - said.clientHeight < 60); };
   node.hidden = !isOpen;
   if (isOpen) requestAnimationFrame(() => draw(true)); // once it's on the page, so that it can scroll to the end
   return { node, show, look, get open() { return !node.hidden; },
