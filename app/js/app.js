@@ -239,13 +239,14 @@ canvas.addEventListener('pointerdown',e=>{ if(document.activeElement&&document.a
   clearTimeout(press); if(e.pointerType==='touch') press=setTimeout(()=>{ if(!drag||drag.moved||pinch) return; if(drag.before) drop(true); drag=null; openMenu(px,py); },520); if(e.button) { drag=null; return; }
   if(mode==='sketch'){ drag.kind='sketch'; drag.o={...M.sketch}; return; }
   const it=one(); if(mode==='place'){ drag.kind='place'; return; } if(mode==='move'&&it){ drag.kind='move'; drag.it=it; return; } if(mode==='move'&&sel.size>1){ drag.kind='group'; return; } if(mode==='name'||mode==='measure'||mode==='link'){ drag.kind='pan'; return; }
-  if(tool==='select'&&(mode==='box'||e.shiftKey)){ drag.kind='box'; return; }
+  const reach=e.pointerType==='touch'?20:10, grips=e.shiftKey&&!mode&&!player&&!helper&&it&&KINDS[it.k].shape==='area'&&onNode(it,px,py,reach); // Shift resizes from a node, and draws a selection box from anywhere else
+  if(tool==='select'&&!grips&&(mode==='box'||e.shiftKey)){ drag.kind='box'; return; }
   if(tool==='select'&&sel.size>1){ const top=hits(px,py)[0]; if(typeof top==='string'&&sel.has(top)){ drag.kind='group'; return; } }
   if(tool!=='select'){ drag.kind='draw'; hover=snap(x,y); drag.at=hover; return; }
-  if(it&&it.k==='building'){ const b=turnKnob(it)[1]; if(Math.hypot(b[0]-px,b[1]-py)<(e.pointerType==='touch'?22:12)){ drag.kind='turn'; drag.it=it; return; } }
-  if(it&&KINDS[it.k].shape!=='point'){ const reach=e.pointerType==='touch'?20:10; let b=-1,bd=reach; it.p.forEach((q,i)=>{ const d=Math.hypot(sx(q[0])-px,sy(q[1])-py); if(d<bd){bd=d;b=i;} });
-    if(b>=0){ const q=it.p[b]; drag.kind='vertex'; drag.i=b; drag.it=it; drag.linked=e.altKey||boxy(it)?[]:mates(it,q); return; }
-    const closed=KINDS[it.k].shape==='area',n=it.p.length; for(let i=0;i<(boxy(it)?0:closed?n:n-1);i++){ if(dist(it.p[i],it.p[(i+1)%n])*cam.s<=40) continue; const m=halfway(it,i); if(Math.hypot(sx(m[0])-px,sy(m[1])-py)<reach-1){ drag.kind='vertex'; const p=[...it.p]; p.splice(i+1,0,m); drag.i=i+1; drag.it={...it,p}; const a=it.p[i],b=it.p[(i+1)%n]; drag.linked=e.altKey||it.s?[]:mates(it,a).filter(([o])=>!o.s&&KINDS[o.k].shape==='area').map(([o,j])=>{ const l=o.p.length, at=dist(o.p[(j+1)%l],b)<.15?j+1:dist(o.p[(j+l-1)%l],b)<.15?j:-1; if(at<0) return null; const p=[...o.p]; p.splice(at,0,m); return [{...o,p},at]; }).filter(Boolean); drag.isNew=true; return; } } }
+  if(it&&it.k==='building'&&!grips){ const b=turnKnob(it)[1]; if(Math.hypot(b[0]-px,b[1]-py)<(e.pointerType==='touch'?22:12)){ drag.kind='turn'; drag.it=it; return; } }
+  if(it&&KINDS[it.k].shape!=='point'){ drag.base=it; let b=-1,bd=reach; it.p.forEach((q,i)=>{ const d=Math.hypot(sx(q[0])-px,sy(q[1])-py); if(d<bd){bd=d;b=i;} });
+    if(b>=0){ const q=it.p[b]; drag.kind='vertex'; drag.grip=q; drag.i=b; drag.it=it; drag.linked=e.altKey||boxy(it)?[]:mates(it,q); return; }
+    const closed=KINDS[it.k].shape==='area',n=it.p.length; for(let i=0;i<(boxy(it)?0:closed?n:n-1);i++){ if(dist(it.p[i],it.p[(i+1)%n])*cam.s<=40) continue; const m=halfway(it,i); if(Math.hypot(sx(m[0])-px,sy(m[1])-py)<reach-1){ drag.kind='vertex'; drag.grip=m; const p=[...it.p]; p.splice(i+1,0,m); drag.i=i+1; drag.it={...it,p}; const a=it.p[i],b=it.p[(i+1)%n]; drag.linked=e.altKey||it.s?[]:mates(it,a).filter(([o])=>!o.s&&KINDS[o.k].shape==='area').map(([o,j])=>{ const l=o.p.length, at=dist(o.p[(j+1)%l],b)<.15?j+1:dist(o.p[(j+l-1)%l],b)<.15?j:-1; if(at<0) return null; const p=[...o.p]; p.splice(at,0,m); return [{...o,p},at]; }).filter(Boolean); drag.isNew=true; return; } } }
   const h0=R.lab.filter(l=>px>=l[1]&&px<=l[3]&&py>=l[2]&&py<=l[4]).pop(), t=h0&&M.items.get(h0[0]);
   if(t&&KINDS[t.k].shape==='point'){ drag.kind='move'; drag.it=t; return; } if(t&&it&&t.id===it.id&&h0[5]&&it.k==='building'){ drag.kind='move'; drag.it=it; return; } if(t&&it&&t.id===it.id&&KINDS[t.k].shape==='area'){ drag.kind='name'; drag.it=t; const m=t.lx!=null?[t.lx,t.ly]:middle(t); drag.n0=m; return; }
   if(it&&it.k==='building'&&inItem(x,y,it)){ drag.kind='move'; drag.it=it; return; }
@@ -259,7 +260,7 @@ canvas.addEventListener('pointermove',e=>{ const [px,py]=pos(e); if(ptr.has(e.po
     case 'draw': if(KINDS[tool].shape==='point') break;
       if((tool==='building'||toolKey==='parking')&&(!draft||draft.rect)){ if(!draft){ let a=0,bd=90; for(const it of M.items.values()) if(isRoad(it.k)&&boxHit(box(it),[drag.x,drag.y,drag.x,drag.y],90)){ const n=nearest(drag.x,drag.y,path(it)); if(n.d<bd){bd=n.d;a=n.ang;} } draft={k:tool,p:[],a}; } const c=Math.cos(draft.a),s=Math.sin(draft.a),u=dx*c+dy*s,v=-dx*s+dy*c,o=[drag.x,drag.y],q=(m,n)=>[o[0]+m*c-n*s,o[1]+m*s+n*c]; draft.rect=[q(0,0),q(u,0),q(u,v),q(0,v)]; redraw(); break; }
       if(!draft) draft={k:tool,p:[[drag.at.x,drag.at.y]],fresh:true}; if(!draft.free){ draft.free=true; draft.from=draft.p.length; if(!draft.fresh) draft.p.push([drag.at.x,drag.at.y]); draft.fresh=draft.fresh&&draft.p.length===1; } if(dist(draft.p[draft.p.length-1],[x,y])*cam.s>4) draft.p.push([x,y]); redraw(); break;
-    case 'vertex': { if(locked()){drag=null;break;} drag.edit=true; const t=KINDS[drag.it.k].shape; let q=[x,y]; if(t!=='point'){ const tl=tool; tool=drag.it.k; const s=snap(x,y,drag.it.id); tool=tl; q=[r1(s.x),r1(s.y)]; } if(boxy(drag.it)){ const o=drag.it, f=frameOf(o.p), z=o.p[(drag.i+2)%4], c=[(q[0]+z[0])/2,(q[1]+z[1])/2], along=v=>Math.max(3,Math.abs((q[0]-z[0])*v[0]+(q[1]-z[1])*v[1])); live([[o,()=>({p:boxAt(c,along(f.u),along(f.v),f.ang,f.cw)})]]); break; } live([[drag.it,o=>{ const p=[...o.p]; p[drag.i]=q; return {p}; }],...drag.linked.map(([o,i])=>[o,o2=>{ const p=[...o2.p]; p[i]=q; return {p}; }])]); break; }
+    case 'vertex': if(locked()){drag=null;break;} drag.last=[x,y]; pullNode(x,y,e.shiftKey); break;
     case 'turn': { if(locked()){drag=null;break;} drag.edit=true; const f=frameOf(drag.it.p); let d=Math.atan2(x-f.c[0],-(y-f.c[1]))*180/Math.PI; if(!e.altKey) d=besideRoad(f.c,d)??d; live([[drag.it,o=>({p:turnTo(o.p,Math.round(d))})]]); break; }
     case 'move': if(locked()){drag=null;break;} drag.edit=true; if(!sel.has(drag.it.id)) sel=new Set([drag.it.id]); live([[drag.it,o=>({p:o.k==='station'&&!e.altKey?[onTrack(o,[r1(o.p[0][0]+dx),r1(o.p[0][1]+dy)])]:o.p.map(q=>[r1(q[0]+dx),r1(q[1]+dy)]),...(o.lx!=null?{lx:o.lx+dx,ly:o.ly+dy}:{})})]]); break;
     case 'box': drag.to=[px,py]; redraw(); break;
@@ -267,6 +268,20 @@ canvas.addEventListener('pointermove',e=>{ const [px,py]=pos(e); if(ptr.has(e.po
     case 'name': if(locked()){drag=null;break;} drag.edit=true; live([[drag.it,()=>({lx:r1(drag.n0[0]+dx),ly:r1(drag.n0[1]+dy)})]]); break;
     case 'sketch': M.sketch={...drag.o,x:drag.o.x+dx,y:drag.o.y+dy}; redraw(); break;
   } });
+/* ---- dragging a node ----
+   On its own a node moves by itself. With Shift held, the whole area grows or shrinks around its middle instead. */
+/* is a screen point on one of its nodes, or on the small knob halfway along an edge? */
+function onNode(it,px,py,reach){ const near=(q,r)=>Math.hypot(sx(q[0])-px,sy(q[1])-py)<r, n=it.p.length; return it.p.some(q=>near(q,reach))||!boxy(it)&&it.p.some((q,i)=>dist(q,it.p[(i+1)%n])*cam.s>40&&near(halfway(it,i),reach-1)); }
+function pullNode(x,y,shift){ const whole=shift&&KINDS[drag.it.k].shape==='area'; if(drag.whole!==undefined&&drag.whole!==whole) drop(true); drag.whole=whole; drag.edit=true; if(whole){ resize(x,y); return; }
+  const t=KINDS[drag.it.k].shape; let q=[x,y]; if(t!=='point'){ const tl=tool; tool=drag.it.k; const s=snap(x,y,drag.it.id); tool=tl; q=[r1(s.x),r1(s.y)]; } if(boxy(drag.it)){ const o=drag.it, f=frameOf(o.p), z=o.p[(drag.i+2)%4], c=[(q[0]+z[0])/2,(q[1]+z[1])/2], along=v=>Math.max(3,Math.abs((q[0]-z[0])*v[0]+(q[1]-z[1])*v[1])); live([[o,()=>({p:boxAt(c,along(f.u),along(f.v),f.ang,f.cw)})]]); return; } live([[drag.it,o=>{ const p=[...o.p]; p[drag.i]=q; return {p}; }],...drag.linked.map(([o,i])=>[o,o2=>{ const p=[...o2.p]; p[i]=q; return {p}; }])]); }
+/* neighbours that share a corner follow it, as they do when one node moves; Alt leaves them be */
+function resize(x,y){ const it=drag.base, c=centroid(it.p), b=boxOf(it.p), g0=drag.grip, L=dist(g0,c), v=L>.1?[(g0[0]-c[0])/L,(g0[1]-c[1])/L]:[0,-1], far=Math.max(...it.p.map(q=>dist(q,c)));
+  const f=boxy(it)?frameOf(it.p):null, least=Math.min(1,(it.k==='building'?3:6)/(f?Math.min(f.w,f.d):Math.min(b[2]-b[0],b[3]-b[1])||1)); // a node close to the middle would otherwise make the size jump about
+  const k=Math.max(least,1+((x-g0[0])*v[0]+(y-g0[1])*v[1])/Math.max(L,far*.35)), to=q=>[r1(c[0]+(q[0]-c[0])*k),r1(c[1]+(q[1]-c[1])*k)];
+  if(!drag.kin){ const kin=drag.kin=new Map(); if(!drag.alt&&!f) it.p.forEach(q=>{ for(const [o,i] of mates(it,q)){ if(!kin.has(o.id)) kin.set(o.id,[o,new Map()]); kin.get(o.id)[1].set(i,q); } }); }
+  live([[it,o=>{ const l=o.lx!=null&&to([o.lx,o.ly]); return {p:o.p.map(to),...(l?{lx:l[0],ly:l[1]}:{})}; }],...[...drag.kin.values()].map(([o,at])=>[o,()=>({p:o.p.map((q,i)=>at.has(i)?to(at.get(i)):q)})])]); }
+/* pressing or letting go of Shift partway through a drag takes effect at once */
+for(const t of ['keydown','keyup']) addEventListener(t,e=>{ if(e.key==='Shift'&&!e.repeat&&drag&&drag.kind==='vertex'&&drag.last) pullNode(...drag.last,t==='keydown'); });
 /* ---- nodes on a line or outline: double-click puts one in, alt-click carries the line on ---- */
 const nodal=it=>it&&KINDS[it.k].shape!=='point'&&!boxy(it);
 /* where a screen point falls on it: {i: the node it follows, at, d: pixels away} */
@@ -298,7 +313,7 @@ const up=e=>{ clearTimeout(press); ptr.delete(e.pointerId); if(pinch){ if(!ptr.s
   if(d.moved) return; clearTimeout(pickLater);
   if(tool==='select'&&!mode&&!player&&!d.shift){ const now=e.timeStamp, k=node&&M.items.get(node.id), cur=one(); if(k&&now-node.t<420&&Math.hypot(px-node.px,py-node.py)<7){ node=null; lastClick=null; putNode(k,px,py); return; } node=null;
     if(nodal(cur)&&d.alt&&(d.kind!=='vertex'||d.isNew)){ lastClick=null; addNode(cur,px,py); return; } if(nodal(cur)&&(d.kind!=='vertex'||d.isNew)&&onLine(cur,px,py).d<8) node={id:cur.id,t:now,px,py}; }
-  if(d.kind==='vertex'&&!d.isNew){ const it=one(); if(it){ corner={id:it.id,i:d.i}; vertexHint(); redraw(); } return; }
+  if(d.kind==='vertex'&&!d.isNew&&!d.shift){ const it=one(); if(it){ corner={id:it.id,i:d.i}; vertexHint(); redraw(); } return; }
   if(tool!=='select'||mode&&mode!=='box') return; const l=hits(px,py); let pick=l[0]; const cur=ghost||[...sel][0]; if(lastClick&&Math.hypot(px-lastClick[0],py-lastClick[1])<5&&!d.shift){ const same=l.findIndex(q=>q===cur||(ghost&&q&&q.c&&q.sd===ghost.sd)); if(same>=0) pick=l[(same+1)%l.length]; } lastClick=[px,py];
   // over the selected line, wait a moment before moving on to what lies under it: this may be a double-click
   if(node&&pick!==node.id){ const id=node.id; pickLater=setTimeout(()=>{ if(!sel.has(id)||sel.size!==1||drag) return; node=null; pickOne(pick,false); },430); return; }
@@ -554,7 +569,7 @@ function itemPanel(it){ const K=KINDS[it.k], id=it.id, out=[], cur=()=>M.items.g
   if(K.shape==='line') show_.push(fRange(it,'w','Width',2,it.k==='river'?500:it.k==='pier'?120:70,1,it.k==='pier'?pierOf(it).w:K.w,v=>length(v)));
   if(K.shape!=='point') show_.push(fTick('s','Smooth Curves',it.s,v=>{ edit(id,{s:v?1:0}); }));
   if(isRoad(it.k)&&it.k!=='highway') show_.push(fTick('nb','No Buildings',it.nb,v=>edit(id,{nb:v?1:undefined})));
-  if(LISTED.includes(it.k)) show_.push(folderField(it,'place')); if(nodal(it)) show_.push(h('p',{},'Double-click its '+(K.shape==='line'?'line':'edge')+' to add a node. Alt-click anywhere to pull it out to that spot.'));
+  if(LISTED.includes(it.k)) show_.push(folderField(it,'place')); if(nodal(it)) show_.push(h('p',{},'Double-click its '+(K.shape==='line'?'line':'edge')+' to add a node. Alt-click anywhere to pull it out to that spot.')); if(K.shape==='area') show_.push(h('p',{},'Hold Shift while you drag a node to grow or shrink the whole shape.'));
   const order=v=>{ const os=[...M.items.values()].filter(q=>KINDS[q.k].shape==='area').map(q=>q.o||0); edit(id,{o:v>0?Math.max(...os)+1:Math.min(...os)-1}); };
   if(['water','land','district','hood','zone','turf'].includes(it.k)) show_.push(h('div',{class:'row'},h('button',{class:'line',onclick:()=>order(1)},'Bring to Front'),h('button',{class:'line',onclick:()=>order(-1)},'Send to Back')));
   add_(sec('display','Display','',()=>show_));
