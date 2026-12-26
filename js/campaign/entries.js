@@ -1,9 +1,9 @@
 /* The almanac's entries: what is on the map and what is written here, as one list.
    An entry's key is its map id if it is on the map, and its page id if it isn't. */
-import { same, wordsOf, cleanTitle } from './pages.js?v=20261226193731';
-import { CATS, fieldsOf } from './templates.js?v=20261226193731';
-import { HERO_KEYS } from './heroes.js?v=20261226193731';
-import { aliasOf } from '../alias.js?v=20261226193731';
+import { same, wordsOf, cleanTitle } from './pages.js?v=20261226195417';
+import { CATS, fieldsOf } from './templates.js?v=20261226195417';
+import { HERO_KEYS } from './heroes.js?v=20261226195417';
+import { aliasOf } from '../alias.js?v=20261226195417';
 
 const SPOTS = new Set(['building', 'pin', 'district', 'hood', 'park', 'land']);
 export const PLACE_KINDS = { district: 'Districts', hood: 'Neighborhoods', land: 'Islands and Land', building: 'Buildings', pin: 'Pins', park: 'Parks', station: 'Stations' };

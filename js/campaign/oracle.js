@@ -1,15 +1,15 @@
 /* Oracle, the GM's assistant: a panel beside the campaign, opened only when the GM asks for it.
    She reads, talks and suggests changes to the almanac and drafts session plans. Nothing is written unless the GM accepts a suggestion (see edits.js and
    plans.js) or presses Save to Brainstorm on a reply. She can't touch the map. A conversation is gone when the page is reloaded. */
-import { el, button, toast, problem } from '../ui.js?v=20261226193731';
-import { render } from './markdown.js?v=20261226193731';
-import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226193731';
-import { connect } from './connect.js?v=20261226193731';
-import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226193731';
-import { offers, suggest, note, accept, cardOf, replaces, boxList, Not } from './edits.js?v=20261226193731';
-import { Changed } from './history.js?v=20261226193731';
-import { voice } from './voice.js?v=20261226193731';
-import { say } from './calendar.js?v=20261226193731';
+import { el, button, toast, problem } from '../ui.js?v=20261226195417';
+import { render } from './markdown.js?v=20261226195417';
+import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226195417';
+import { connect } from './connect.js?v=20261226195417';
+import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226195417';
+import { offers, suggest, note, accept, cardOf, replaces, boxList, Not } from './edits.js?v=20261226195417';
+import { Changed } from './history.js?v=20261226195417';
+import { voice } from './voice.js?v=20261226195417';
+import { say } from './calendar.js?v=20261226195417';
 
 const PICK = 'metroscape-oracle-now', ROUNDS = 12, CARDS = 12;
 /* How many characters each part may take. A model at home has little room, and forgets the start when it runs out. */

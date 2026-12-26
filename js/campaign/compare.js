@@ -1,5 +1,5 @@
 /* Old text and new text as one, with what goes crossed out and what comes in marked. */
-import { el } from '../ui.js?v=20261226193731';
+import { el } from '../ui.js?v=20261226195417';
 
 export const NAMES = { saved: 'Saved.', undone: 'Undone.', no: 'Declined.', old: 'Replaced by a newer suggestion.' };
 const MOST = 4e6;

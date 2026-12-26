@@ -1,22 +1,24 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226193731';
-import { writing } from './editor.js?v=20261226193731';
-import { render, tagsIn } from './markdown.js?v=20261226193731';
-import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226193731';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226193731';
-import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226193731';
-import { portraitBox, faceBox, face } from './portrait.js?v=20261226193731';
-import { web, colorOf } from './web.js?v=20261226193731';
-import { tree } from './tree.js?v=20261226193731';
-import { bringIn, takeOut } from './files.js?v=20261226193731';
-import { cleanTitle, steady } from './pages.js?v=20261226193731';
-import { HERO_KEYS } from './heroes.js?v=20261226193731';
-import { ageOf } from './born.js?v=20261226193731';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261226193731';
-import { shareWith } from './assign.js?v=20261226193731';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226193731';
-import { aliasOf, newFace, tells } from '../alias.js?v=20261226193731';
-import { Changed } from './history.js?v=20261226193731';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226195417';
+import { unlinked } from '../paper.js?v=20261226195417';
+import { writing } from './editor.js?v=20261226195417';
+import { render, tagsIn } from './markdown.js?v=20261226195417';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226195417';
+import { CATS, COMMON, STATUS, TYPES, tabsOf, leftOver } from './templates.js?v=20261226195417';
+import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226195417';
+import { portraitBox, faceBox, face } from './portrait.js?v=20261226195417';
+import { web, colorOf } from './web.js?v=20261226195417';
+import { tree } from './tree.js?v=20261226195417';
+import { bringIn, takeOut } from './files.js?v=20261226195417';
+import { cleanTitle, steady } from './pages.js?v=20261226195417';
+import { HERO_KEYS } from './heroes.js?v=20261226195417';
+import { ageOf } from './born.js?v=20261226195417';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261226195417';
+import { linkHelp } from './editor.js?v=20261226195417';
+import { shareWith } from './assign.js?v=20261226195417';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226195417';
+import { aliasOf, newFace, tells } from '../alias.js?v=20261226195417';
+import { Changed } from './history.js?v=20261226195417';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -207,7 +209,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       return;
     }
     const onMap = 'Kept on the map, so players see it if ' + (e.cat === 'person' ? 'this person isn’t' : 'this faction isn’t') + ' hidden';
-    const ask = askFields(ctx, F, k => entries.value(e, k), (k, v, was) => entries.put(entries.get(e.key) || e, k, v, was), { today: pages.today, note: k => k[0] === '@' && e.item && onMap });
+    const ask = askFields(ctx, F, k => entries.value(e, k), (k, v, was) => entries.put(entries.get(e.key) || e, k, v, was), { today: pages.today, note: k => k[0] === '@' && e.item && (entries.alias(e) && k !== SEEN ? 'Only you see this. Players see the alter ego’s, set under Players See' : onMap) });
     boxes.push(...ask.keeps); body.append(...ask.nodes);
     if (focus) requestAnimationFrame(() => body.querySelector('.ask input, .ask textarea')?.focus({ preventScroll: true }));
   }
@@ -225,23 +227,47 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
 
   /* The fields the map already shows players. They are changed here and there alike, because there is only one copy. */
   function playersTab(e, body) {
-    boxes = []; parts.alias = null;
+    boxes = []; parts.alias = parts.also = null;
     const i = e.item, put = async d => { if (!ctx.app()?.edit(e.key, d)) return toast('The map didn’t take that change. Try again in a moment.'); await me.world.refresh(); };
     const hide = el('input', { type: 'checkbox', checked: !!i.gm, onchange: ev => put({ gm: ev.target.checked ? 1 : undefined }) }), text = el('textarea', { rows: 6, value: i.pn || '', 'aria-label': 'What players can read', placeholder: 'What anyone in the city might know' });
     let was = text.value;
     const keep = async () => { const v = text.value.trim(); if (v !== was) { const old = was; was = v; await put({ pn: v || undefined }); if (ctx.item(e.key)?.pn === (v || undefined)) ctx.history.note({ key: e.key, name: e.name, k: SEEN, label: 'Players See', was: old, now: v }); parts.alias?.(); } };
     text.onchange = keep; boxes.push(keep);
-    const seen = [e.cat === 'person' && ['Role', i.r], e.cat === 'person' && ['Status', STATUS.find(s => s[0] === (i.stt || ''))?.[1]], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => (aliasOf(t.e.item)?.n || t.e.item.n) + (t.how ? ' (' + t.how + ')' : '')).join(', ')]].filter(q => q && q[1]);
+    const also = el('div', {});
+    parts.also = () => {
+      const i = ctx.item(e.key) || e.item, a = aliasOf(i), app = ctx.app(), v = a ? { r: a.r, stt: a.s, ft: a.ft } : i;
+      const ties = (app?.tiedTo(e.key) || []).filter(t => !t.gm && t.open && (!a || a.show?.includes(t.id)) && !t.alias).map(t => app.title(app.M.items.get(t.id), true) + (t.how ? ' (' + t.how + ')' : ''));
+      const seen = [e.cat === 'person' && ['Role', v.r], e.cat === 'person' && (v.stt || !a) && ['Status', STATUS.find(s => s[0] === (v.stt || ''))?.[1]], e.cat === 'faction' && v.ft && ['Type', TYPES.find(t => t[0] === v.ft)?.[1]], ['Ties', ties.join(', ')]].filter(q => q && q[1]);
+      also.replaceChildren(...(seen.length ? [el('p', { class: 'dim' }, i.gm ? 'Once shown, they will also see:' : 'They can also see:'), el('dl', { class: 'facts' }, ...seen.flatMap(([k, t]) => [el('dt', {}, k), el('dd', {}, unlinked(t))]))] : []));
+    };
     body.append(el('div', { class: 'seen' }, el('label', { class: 'tick' }, el('span', {}, 'Hidden from players'), hide), ...(['person', 'faction'].includes(e.cat) ? alterEgo(e, put) : []), el('div', { class: 'ask' }, el('label', {}, 'Players Can See'), text),
-      seen.length > 0 && el('p', { class: 'dim' }, i.gm ? 'Once shown, they will also see:' : 'They can also see:'), el('dl', { class: 'facts' }, ...seen.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])),
+      also,
       el('p', { class: 'dim' }, 'These are the map’s own fields. Players get changes when you update the players’ map. ' + (e.hero ? 'The rest of the party sees the name, picture, role, status and this text on the Characters tab right away, unless this character is hidden or has an alter ego.' : 'Everything else in this entry is only yours.'))));
+    parts.also();
   }
-  /* The name players get in place of the real one. It is kept when it's switched off, so it can be switched on again. */
+  /* What players get in place of the real thing: a name, portrait, role and status of their own, and only the ties picked here. It is all kept
+     when it's switched off, so it can be switched on again. */
   function alterEgo(e, put) {
-    const item = () => ctx.item(e.key) || e.item, them = e.cat === 'person' ? 'them' : 'it';
-    const on = el('input', { type: 'checkbox', checked: !!aliasOf(item()) }), name = el('input', { id: 'f-alias', maxlength: 120, autocomplete: 'off', placeholder: 'The name players know', value: item().ae?.n || '' }), about = el('div', {}), more = el('div', { class: 'ask' }, el('label', { for: 'f-alias' }, 'Name Players See'), name),
-      pic = faceBox(ctx, () => item().ae?.p, id => save(id)), hint = el('p', { class: 'dim' });
-    more.append(el('label', {}, 'Portrait Players See'), el('div', { class: 'facerow' }, pic.node, hint), about);
+    const item = () => ctx.item(e.key) || e.item, had = item().ae || {}, one = e.cat === 'person', pick = (id, opts, v) => { const s = el('select', { id }, ...opts.map(([k, t]) => el('option', { value: k }, t))); s.value = v || ''; return s; };
+    const on = el('input', { type: 'checkbox', checked: !!aliasOf(item()) }), name = el('input', { id: 'f-alias', maxlength: 120, autocomplete: 'off', placeholder: 'The name players know', value: had.n || '' });
+    const role = el('input', { id: 'f-aliasrole', maxlength: 400, autocomplete: 'off', placeholder: 'What the city thinks they do', value: had.r || '' }), help = linkHelp(ctx, role);
+    role.addEventListener('input', help.look); role.addEventListener('keydown', ev => { help.key(ev); });
+    const kind = one ? pick('f-aliaskind', [['', 'Tell players nothing'], ...STATUS.filter(s => s[0])], had.s) : pick('f-aliaskind', [['', 'Tell players nothing'], ...TYPES.filter(t => t[0] !== 'other')], had.ft);
+    const pic = faceBox(ctx, () => item().ae?.p, id => save({ p: id })), hint = el('p', { class: 'dim' }), adder = el('select', { id: 'f-aliasties' }), picked = el('div', {}), about = el('div', {});
+    const more = el('div', { class: 'ask' }, el('label', { for: 'f-alias' }, 'Name Players See'), name, el('label', {}, 'Portrait Players See'), el('div', { class: 'facerow' }, pic.node, hint),
+      ...(one ? [el('label', { for: 'f-aliasrole' }, 'Role Players See'), help.node, role] : []), el('label', { for: 'f-aliaskind' }, one ? 'Status Players See' : 'Type Players See'), kind,
+      el('label', { for: 'f-aliasties' }, 'Ties Players See'), el('div', { class: 'pickties' }, adder, picked), about);
+    const GROUPS = [['Places', k => !['person', 'faction', 'event', 'session'].includes(k)], ['People', k => k === 'person'], ['Factions', k => k === 'faction'], ['Sessions and Events', k => k === 'event' || k === 'session']];
+    const drawTies = () => {
+      const show = item().ae?.show || [], all = (ctx.app()?.tiedTo(e.key) || []).sort((a, b) => a.name.localeCompare(b.name)), free = all.filter(t => !t.gm && !show.includes(t.id)), secret = all.filter(t => t.gm).length;
+      const words = t => t.name + (t.how ? ' (' + t.how + ')' : '') + (t.open ? '' : ', hidden from players');
+      adder.replaceChildren(el('option', { value: '' }, free.length ? 'Choose one to show…' : all.length ? 'Nothing more to show' : 'No ties yet'), ...GROUPS.map(([g, is]) => [g, free.filter(t => is(t.k))]).filter(g => g[1].length).map(([g, L]) => el('optgroup', { label: g }, ...L.map(t => el('option', { value: t.id }, words(t))))));
+      adder.disabled = !free.length;
+      const L = all.filter(t => show.includes(t.id));
+      picked.replaceChildren(...[L.length > 0 && el('ul', {}, ...L.map(t => el('li', {}, el('span', {}, t.name, t.how && el('small', {}, ' ' + t.how), t.gm ? el('small', { class: 'gm' }, ' Secret, so players still don’t see it') : !t.open ? el('small', {}, ' Hidden, so players still don’t see it') : t.alias && el('small', {}, ' Has an alter ego too, so pick this tie there as well')), button('Hide', () => save({ show: (item().ae?.show || []).filter(q => q !== t.id) }).catch(problem))))),
+        el('p', { class: 'dim' }, (L.length ? 'Every other tie stays with you.' : 'Players see none of these until you choose them.') + (secret ? ' Ties marked Secret aren’t offered.' : ''))].filter(Boolean));
+    };
+    adder.onchange = () => { const id = adder.value; if (id) save({ show: [...(item().ae?.show || []), id] }).catch(problem); };
     const look = () => {
       const i = item(), a = aliasOf(i), says = [], other = a && entries.all().find(q => q.key !== e.key && [q.name, q.label].some(n => n.toLowerCase() === a.n.toLowerCase()));
       more.hidden = !on.checked;
@@ -249,17 +275,19 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       else {
         says.push(['dim', 'Players only get “' + a.n + '”. In news and recaps, link [[' + a.n + ']] for what players know. A link to [[' + i.n + ']] is plain text to them.']);
         if (me.world.get(e.key)?.hidden === false) says.push(['warn', 'The players’ map still shows “' + i.n + '” until you update it.']);
-        if (other) says.push(['warn', 'There is another entry called “' + a.n + '”. If it’s the same ' + (e.cat === 'person' ? 'person' : 'group') + ', delete or hide it, or players will see both.']);
-        const open = [['Players Can See', i.pn], e.cat === 'person' && ['Role', i.r], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => t.how).join('\n')]].filter(q => q && tells(i.n, a.n, q[1])).map(q => q[0]);
+        if (other) says.push(['warn', 'There is another entry called “' + a.n + '”. If it’s the same ' + (one ? 'person' : 'group') + ', delete or hide it, or players will see both.']);
+        const open = [['Players Can See', i.pn], ['Role Players See', a.r], ['Ties Players See', (ctx.app()?.tiedTo(e.key) || []).filter(t => !t.gm && a.show?.includes(t.id)).map(t => t.how).join('\n')]].filter(q => tells(i.n, a.n, q[1])).map(q => q[0]);
         if (open.length) says.push(['warn', 'The real name is in: ' + open.join(', ') + '. Players can read that.']);
-        says.push(['dim', 'Role, status and ties stay the same under either name, so check that none of them gives ' + them + ' away. A tie marked Secret stays with you.']);
       }
-      pic.look(); hint.textContent = i.ae?.p ? 'Players see this one on the map, under Dossiers. The picture at the top of this page stays with you.' : 'Optional. Players see it on the map, under Dossiers. Without one they get no picture, and the one at the top of this page always stays with you.';
+      pic.look(); drawTies(); parts.also?.();
+      hint.textContent = i.ae?.p ? 'Players see this one on the map, under Dossiers. The picture at the top of this page stays with you.' : 'Optional. Players see it on the map, under Dossiers. Without one they get no picture, and the one at the top of this page always stays with you.';
       about.replaceChildren(...says.map(([c, t]) => el('p', { class: c }, t)));
     };
     const same = (a, b) => steady(a || null) === steady(b || null);
-    const save = async (p = item().ae?.p) => {
-      const was = item().ae, n = name.value.replace(/\s+/g, ' ').trim(), next = n || p ? { n, i: was?.i || newFace(), ...(p ? { p } : {}), ...(on.checked ? {} : { off: 1 }) } : undefined;
+    /* d: what changes besides the boxes. Anything empty is left out. */
+    const save = async (d = {}) => {
+      const was = item().ae, all = { p: was?.p, show: was?.show, n: name.value.replace(/\s+/g, ' ').trim(), r: role.value.trim(), [one ? 's' : 'ft']: kind.value, ...d }, kept = Object.fromEntries(Object.entries(all).filter(([, v]) => v?.length));
+      const next = Object.keys(kept).length ? { ...kept, i: was?.i || newFace(), ...(on.checked ? {} : { off: 1 }) } : undefined;
       if (!same(was, next)) {
         await put({ ae: next });
         if (same(item().ae, next)) ctx.history.note({ key: e.key, name: e.name, label: 'the alter ego of ' + e.name, back: async () => {
@@ -269,10 +297,10 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
         } });
         entries.build();
       }
-      on.checked = on.checked && (!!aliasOf(item()) || !n); look();
+      on.checked = on.checked && (!!aliasOf(item()) || !name.value.trim()); look();
     };
-    on.onchange = async () => { try { await save(); if (on.checked) name.focus(); } catch (x) { problem(x); } };
-    name.onchange = () => save().catch(problem); boxes.push(() => save());
+    on.onchange = async () => { try { await save(); if (on.checked && !name.value) name.focus(); } catch (x) { problem(x); } };
+    name.onchange = role.onchange = kind.onchange = () => save().catch(problem); boxes.push(() => save());
     parts.alias = look; look();
     return [el('label', { class: 'tick' }, el('span', {}, 'Alter Ego'), on), more];
   }

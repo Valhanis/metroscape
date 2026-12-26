@@ -1,6 +1,8 @@
 /* Alter egos. Somebody can have a second name, the only one players ever get. The map keeps it on the person or faction:
      ae: { n: the name players see, i: the id players' data uses in place of the real one, off: 1 if it's switched off,
-           p: the portrait players see, an id in portraits. Only the admin can open those, so it goes into the players' map as a copy }
+           p: the portrait players see, an id in portraits. Only the admin can open those, so it goes into the players' map as a copy,
+           r, s, ft: the role, status and type players see. Left out, players are told nothing, never the real one,
+           show: the ids of what they may know the alter ego is tied to. Every other tie stays with the GM }
    The second id matters as much as the name. An old article may link [[#real id|Lizzy Holland]], and if the players' map had that id
    under another name, the link itself would tell them who she is. */
 export const aliasOf = i => i?.ae && !i.ae.off && i.ae.n && i.ae.i ? i.ae : null;

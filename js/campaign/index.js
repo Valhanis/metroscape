@@ -1,25 +1,25 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226193731';
-import { sound } from '../sound.js?v=20261226193731';
-import { mark } from '../paper.js?v=20261226193731';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226193731';
-import { makeHeroes, mirror } from './heroes.js?v=20261226193731';
-import { makeFavorites } from '../favorites.js?v=20261226193731';
-import { makeEntries } from './entries.js?v=20261226193731';
-import { CATS } from './templates.js?v=20261226193731';
-import { almanac, startOn } from './almanac.js?v=20261226193731';
-import { connections } from './web.js?v=20261226193731';
-import { calendar, say } from './calendar.js?v=20261226193731';
-import { sessions } from './sessions.js?v=20261226193731';
-import { plots } from './plots.js?v=20261226193731';
-import { foes } from './foes.js?v=20261226193731';
-import { clues } from './clues.js?v=20261226193731';
-import { capture } from './capture.js?v=20261226193731';
-import { ideas } from './ideas.js?v=20261226193731';
-import { makeHistory, Changed } from './history.js?v=20261226193731';
-import { oracle } from './oracle.js?v=20261226193731';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226195417';
+import { sound } from '../sound.js?v=20261226195417';
+import { mark } from '../paper.js?v=20261226195417';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226195417';
+import { makeHeroes, mirror } from './heroes.js?v=20261226195417';
+import { makeFavorites } from '../favorites.js?v=20261226195417';
+import { makeEntries } from './entries.js?v=20261226195417';
+import { CATS } from './templates.js?v=20261226195417';
+import { almanac, startOn } from './almanac.js?v=20261226195417';
+import { connections } from './web.js?v=20261226195417';
+import { calendar, say } from './calendar.js?v=20261226195417';
+import { sessions } from './sessions.js?v=20261226195417';
+import { plots } from './plots.js?v=20261226195417';
+import { foes } from './foes.js?v=20261226195417';
+import { clues } from './clues.js?v=20261226195417';
+import { capture } from './capture.js?v=20261226195417';
+import { ideas } from './ideas.js?v=20261226195417';
+import { makeHistory, Changed } from './history.js?v=20261226195417';
+import { oracle } from './oracle.js?v=20261226195417';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000, ROOMY = 1300; // from ROOMY up, the map and Oracle can both sit beside the page
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
