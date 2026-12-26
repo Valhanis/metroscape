@@ -152,10 +152,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // The corkboards by name. Whoever made one, or a GM, can delete it.
+    match /boards/{id} {
+      function named(d) { return d.keys().hasOnly(['name', 'at', 'by', 'done', 'doneBy']) && d.get('done', 0) is number && text(d, 'doneBy', 100) && text(d, 'name', 60) && d.name != '' && d.at is number && d.by is string; }
+      allow read: if isMember();
+      allow create: if isMember() && named(request.resource.data) && request.resource.data.by == request.auth.uid;
+      allow update: if isMember() && named(request.resource.data) && request.resource.data.by == resource.data.by;
+      allow delete: if isStaff() || (isMember() && resource.data.by == request.auth.uid);
+    }
+
     match /board/{id} {
       function card(d) {
         return d.kind == 'card'
-          && d.keys().hasOnly(['kind', 'title', 'text', 'color', 'x', 'y', 'by', 'who', 'pic', 'art', 'links'])
+          && d.keys().hasOnly(['kind', 'title', 'text', 'color', 'x', 'y', 'by', 'who', 'pic', 'art', 'links', 'board', 'z', 'g'])
+          && text(d, 'board', 100) && text(d, 'g', 100) && d.get('z', 0) is number
           && text(d, 'pic', 100) && text(d, 'art', 100)
           && d.get('links', []) is list && d.get('links', []).size() <= 12
           && text(d, 'title', 200) && text(d, 'text', 4000) && text(d, 'color', 20)

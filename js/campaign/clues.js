@@ -1,12 +1,12 @@
 /* Secrets and clues: facts the players could learn anywhere, so they aren't tied to a scene until somebody looks.
    A page of kind clue has body, plot: the plot it points to, and found: { ses, day } once the players have it.
    A session lists the ones worth having ready as clues: [ids]. */
-import { sound } from '../sound.js?v=20261226012155';
-import { el, button, form, toast, problem } from '../ui.js?v=20261226012155';
-import { render } from './markdown.js?v=20261226012155';
-import { linkHelp } from './editor.js?v=20261226012155';
-import { say } from './calendar.js?v=20261226012155';
-import { forPlayers } from './recap.js?v=20261226012155';
+import { sound } from '../sound.js?v=20261226020107';
+import { el, button, form, toast, problem } from '../ui.js?v=20261226020107';
+import { render } from './markdown.js?v=20261226020107';
+import { linkHelp } from './editor.js?v=20261226020107';
+import { say } from './calendar.js?v=20261226020107';
+import { forPlayers } from './recap.js?v=20261226020107';
 
 const inline = (ctx, t) => { const n = render(t, { link: ctx.link, tag: ctx.tag }); return n.length === 1 && n[0].tagName === 'P' ? [...n[0].childNodes] : n; };
 const plotPick = ctx => [['', 'No plot'], ...ctx.pages.all('plot').sort((a, b) => a.title.localeCompare(b.title)).map(p => [p.id, p.title])];
@@ -18,12 +18,15 @@ function change(ctx, id) {
 }
 /* A copy goes up for the players, after a look at exactly what they'll read. */
 function pinUp(ctx, id) {
-  const { fb, db, uid, name } = ctx.me, { text, hidden } = forPlayers(ctx, ctx.pages.get(id).body), links = [...new Set([...text.matchAll(/\[\[#([^|\]]+)\|/g)].map(m => m[1]))].slice(0, 12);
-  form('Pin to the Corkboard', [['title', 'Heading (Optional)', 'text', 100], ['text', 'What Players Will Read', 'long', 5]], { text: text.replace(/\[\[#[^|\]]+\|([^\]]*)\]\]/g, '$1').replace(/[*_`]/g, '') }, async v => {
+  const { fb, db, uid, name, boards } = ctx.me, { text, hidden } = forPlayers(ctx, ctx.pages.get(id).body), links = [...new Set([...text.matchAll(/\[\[#([^|\]]+)\|/g)].map(m => m[1]))].slice(0, 12);
+  form('Pin to the Corkboard', [['title', 'Heading (Optional)', 'text', 100], ['text', 'What Players Will Read', 'long', 5], ['board', 'Board', 'pick', boards.list().map(b => [b, boards.name(b)])], ['fresh', 'Or Start a New Board Named', 'text', 60]], { board: boards.target, text: text.replace(/\[\[#[^|\]]+\|([^\]]*)\]\]/g, '$1').replace(/[*_`]/g, '') }, async v => {
     if (!v.text && !v.title) { toast('Write something first.'); return false; }
+    let to = v.board;
+    if (v.fresh) { const ref = boards.ref(); to = ref.id; await fb.setDoc(ref, { name: v.fresh, at: Date.now(), by: uid }); }
     sound('tack');
-    await fb.addDoc(fb.collection(db, 'board'), { kind: 'card', title: v.title, text: v.text.slice(0, 4000), color: 'paper', links, x: 60 + Math.round(Math.random() * 500), y: 60 + Math.round(Math.random() * 300), by: uid, who: name || '' });
-    toast('Pinned where the players can see it.');
+    await fb.addDoc(fb.collection(db, 'board'), { kind: 'card', title: v.title, text: v.text.slice(0, 4000), color: 'paper', links, x: 60 + Math.round(Math.random() * 500), y: 60 + Math.round(Math.random() * 300), by: uid, who: name || '', z: Math.floor(Date.now() / 1000), ...boards.on(to) });
+    // After the form has closed, or the message would go with it.
+    setTimeout(() => toast('Pinned to “' + (v.fresh || boards.name(to)) + '”.', 'Open Corkboard', () => { boards.open = to; ctx.me.go('corkboard'); }));
   });
   document.querySelector('#dlg h2').after(el('p', { class: hidden.length ? 'gm' : 'dim' }, hidden.length ? 'Everyone can read this. It names things players can’t see yet: ' + hidden.join(', ') + '.' : 'Everyone can read this.'));
 }
@@ -31,7 +34,7 @@ function pinUp(ctx, id) {
 function row(ctx, p, sid, ...more) {
   const { pages } = ctx, q = p.plot && pages.get(p.plot), s = p.found && pages.get(p.found.ses);
   const got = el('input', { type: 'checkbox', checked: !!p.found, 'aria-label': 'Found' });
-  got.onchange = () => pages.save(p.id, { found: got.checked ? { ses: sid || '', day: pages.today } : null }).catch(e => { got.checked = !got.checked; problem(e); });
+  got.onchange = () => pages.save(p.id, { found: got.checked ? { ses: sid || '', day: pages.today } : null }).then(() => { if (got.checked) toast('Marked as found.', 'Pin to a Board', () => pinUp(ctx, p.id)); }).catch(e => { got.checked = !got.checked; problem(e); });
   return el('li', { class: p.found ? 'done' : '' }, el('label', { title: 'Found' }, got), el('div', {}, el('div', { class: 'cluetext' }, ...inline(ctx, p.body || '')), el('small', { class: 'dim' }, [q && 'Points to ' + q.title, p.found && ['Found', s && 'in ' + s.title, p.found.day && 'on ' + say(p.found.day)].filter(Boolean).join(' ')].filter(Boolean).join('. '))), el('div', { class: 'row nowrap' }, p.found && button('Pin Up', () => pinUp(ctx, p.id)), button('Edit', () => change(ctx, p.id)), ...more));
 }
 /* The box that adds one. made(id) runs after. */

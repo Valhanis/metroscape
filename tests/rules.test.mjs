@@ -39,6 +39,7 @@ await env.withSecurityRulesDisabled(async c => {
   await setDoc(doc(d, 'heroes/nobodys'), hero({ owners: [] }));
   for (const h of ['mine', 'theirs', 'nobodys']) { await setDoc(doc(d, 'heroes/' + h + '/pics/main'), { data: PIC }); await setDoc(doc(d, 'party/' + h), hcard({ shown: h === 'theirs' })); }
   await setDoc(doc(d, 'recaps/r'), { title: 'R', body: 'told' });
+  await setDoc(doc(d, 'boards/b1'), { name: 'One', at: 1, by: 'admin' });
   await setDoc(doc(d, 'board/tie'), { kind: 'string', a: 'seed', b: 'x', by: 'admin', who: '' });
 });
 const as = (uid, email, more = {}) => env.authenticatedContext(uid, { email, email_verified: true, ...more }).firestore();
@@ -92,6 +93,17 @@ for (const r of ALL) {
   await t(r + ' changes who made a card', false, () => updateDoc(doc(d, 'board/seed'), { by: 'zz' }));
   await t(r + ' ties string', M, () => setDoc(doc(d, 'board/s' + r), { kind: 'string', a: 'seed', b: 'c' + r, by: r, who: own }));
   await t(r + ' removes string', M, () => deleteDoc(doc(d, 'board/s' + r)));
+  await t(r + ' lists boards', M, () => getDocs(collection(d, 'boards')));
+  await t(r + ' adds a board', M, () => setDoc(doc(d, 'boards/n' + r), { name: 'New', at: 1, by: r }));
+  await t(r + ' adds a board as someone else', false, () => setDoc(doc(d, 'boards/f' + r), { name: 'New', at: 1, by: 'other' }));
+  await t(r + ' adds a board with no name', false, () => setDoc(doc(d, 'boards/e' + r), { name: '', at: 1, by: r }));
+  await t(r + ' renames a board', M, () => updateDoc(doc(d, 'boards/b1'), { name: 'Two' }));
+  await t(r + ' closes a board', M, () => updateDoc(doc(d, 'boards/b1'), { done: 5, doneBy: r }));
+  await t(r + ' closes a board with nonsense', false, () => updateDoc(doc(d, 'boards/b1'), { done: 'x' }));
+  await t(r + ' opens it again', M, () => setDoc(doc(d, 'boards/b1'), { name: 'Two', at: 1, by: 'admin' }));
+  await t(r + ' deletes own board', M, () => deleteDoc(doc(d, 'boards/n' + r)));
+  await t(r + ' stacks, bundles and moves a card', M, () => updateDoc(doc(d, 'board/seed'), { z: -3, g: 'x', board: 'b1' }));
+  await t(r + ' gives a card a depth that is not a number', false, () => updateDoc(doc(d, 'board/seed'), { z: 'top' }));
   await t(r + ' recolors string', M, () => updateDoc(doc(d, 'board/tie'), { c: 'blue' }));
   await t(r + ' adds linked photo card', M, () => setDoc(doc(d, 'board/p' + r), card(r, own, { pic: 'seed', links: ['a', 'b'] })));
   await t(r + ' pins a clipping', M, () => setDoc(doc(d, 'board/a' + r), card(r, own, { art: 'out' })));
@@ -177,6 +189,8 @@ await t('stranger checks own entry', true, () => getDoc(doc(db.stranger, 'member
 await t('player adds a full-size picture', true, () => setDoc(doc(db.play, 'pictures/full'), { data: PIC + 'A'.repeat(379000), by: 'play' }));
 await t('player deletes a picture they did not add', false, () => deleteDoc(doc(db.play, 'pictures/seed')));
 await t('assistant deletes any picture', true, () => deleteDoc(doc(db.asst, 'pictures/full')));
+await t('player deletes a board they did not make', false, () => deleteDoc(doc(db.play, 'boards/b1')));
+await t('assistant deletes any board', true, () => deleteDoc(doc(db.asst, 'boards/b1')));
 await t('player promotes self', false, () => setDoc(doc(db.play, 'members/play@x.test'), { role: 'admin', name: 'Play' }));
 await t('assistant promotes self', false, () => setDoc(doc(db.asst, 'members/asst@x.test'), { role: 'admin', name: 'Asst' }));
 await t('stranger adds self', false, () => setDoc(doc(db.stranger, 'members/stranger@x.test'), { role: 'player', name: 'S' }));

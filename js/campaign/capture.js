@@ -1,7 +1,7 @@
 /* Quick capture: a name and a line in the middle of a game, to fill in later. Also deals out random names. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226012155';
-import { CATS } from './templates.js?v=20261226012155';
-import { cleanTitle } from './pages.js?v=20261226012155';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226020107';
+import { CATS } from './templates.js?v=20261226020107';
+import { cleanTitle } from './pages.js?v=20261226020107';
 
 const version = new URL(import.meta.url).search;
 let pool = null, lastKind = { sex: '', from: '' };

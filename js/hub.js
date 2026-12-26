@@ -1,12 +1,13 @@
-import * as fb from '../vendor/firebase.js?v=20261226012155';
-import { config, local, extras } from './config.js?v=20261226012155';
-import { $, el, button, toast, problem } from './ui.js?v=20261226012155';
-import { articles } from './articles.js?v=20261226012155';
-import { board } from './board.js?v=20261226012155';
-import { people } from './people.js?v=20261226012155';
-import { makeDesk } from './desk.js?v=20261226012155';
-import { sound, soundControl, warmSounds } from './sound.js?v=20261226012155';
-import { makeWorld } from './world.js?v=20261226012155';
+import * as fb from '../vendor/firebase.js?v=20261226020107';
+import { config, local, extras } from './config.js?v=20261226020107';
+import { $, el, button, toast, problem } from './ui.js?v=20261226020107';
+import { articles } from './articles.js?v=20261226020107';
+import { board } from './board.js?v=20261226020107';
+import { people } from './people.js?v=20261226020107';
+import { makeBoards } from './boards.js?v=20261226020107';
+import { makeDesk } from './desk.js?v=20261226020107';
+import { sound, soundControl, warmSounds } from './sound.js?v=20261226020107';
+import { makeWorld } from './world.js?v=20261226020107';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
@@ -117,7 +118,7 @@ signIn.onclick = async () => {
 $('#signout').onclick = () => fb.signOut(auth).catch(problem);
 
 fb.onAuthStateChanged(auth, user => {
-  stopMe?.(); stopMe = null; shown = null; me?.desk.stop(); me = null;
+  stopMe?.(); stopMe = null; shown = null; me?.desk.stop(); me?.boards.stop(); me = null;
   $('#signout').hidden = !user;
   signIn.hidden = !!user;
   $('#whoami').textContent = user ? user.email : '';
@@ -127,7 +128,7 @@ fb.onAuthStateChanged(auth, user => {
     if (snap.metadata.hasPendingWrites) return; // Only trust a role the server has confirmed.
     const d = snap.data(), role = d && ROLES[d.role] ? d.role : '', key = role + '|' + (d?.name || '');
     if (key === shown) return;
-    shown = key; me?.desk.stop(); me = null;
+    shown = key; me?.desk.stop(); me?.boards.stop(); me = null;
     if (!role) {
       $('#whoami').textContent = user.email;
       return setTabs([PUBLIC, ['Campaign', box => {
@@ -139,6 +140,7 @@ fb.onAuthStateChanged(auth, user => {
     const staff = role !== 'player', page = staff ? 'app/edit.html' : PUBLIC[1];
     me = { fb, db, uid: user.uid, email, name: d.name || '', role, staff, admin: role === 'admin', ROLES };
     me.desk = makeDesk(me);
+    me.boards = makeBoards(me);
     me.world = makeWorld(staff, () => mapApp(page));
     me.go = tab => { location.hash = tab; };
     me.city = () => mapApp(page);

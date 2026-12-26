@@ -1,8 +1,8 @@
-import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226012155';
-import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226012155';
-import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226012155';
+import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226020107';
+import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226020107';
+import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226020107';
 
-import { sound } from './sound.js?v=20261226012155';
+import { sound } from './sound.js?v=20261226020107';
 
 export function articles(box, me) {
   const { fb, db, desk } = me, col = fb.collection(db, 'articles');
@@ -46,10 +46,10 @@ export function articles(box, me) {
   }
 
   function pin(a) {
-    const n = Math.floor(Math.random() * 1e6);
+    const n = Math.floor(Math.random() * 1e6), to = me.boards.target;
     sound('tack');
-    fb.addDoc(fb.collection(db, 'board'), { kind: 'card', title: '', text: '', color: 'paper', art: a.id, x: 120 + n % 700, y: 80 + n % 350, by: me.uid, who: me.name })
-      .then(() => toast('Pinned to the corkboard.', 'Open Corkboard', () => me.go('corkboard'))).catch(problem);
+    fb.addDoc(fb.collection(db, 'board'), { kind: 'card', title: '', text: '', color: 'paper', art: a.id, x: 120 + n % 700, y: 80 + n % 350, by: me.uid, who: me.name, z: Math.floor(Date.now() / 1000), ...me.boards.on(to) })
+      .then(() => toast('Pinned to “' + me.boards.name(to) + '”.', 'Open Corkboard', () => { me.boards.open = to; me.go('corkboard'); })).catch(problem);
   }
 
   /* s: the source to change, or one that only exists as a name on older articles, or null for a new one */
