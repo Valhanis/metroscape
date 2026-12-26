@@ -1,8 +1,8 @@
-import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226020107';
-import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226020107';
-import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226020107';
+import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226023920';
+import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226023920';
+import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226023920';
 
-import { sound } from './sound.js?v=20261226020107';
+import { sound } from './sound.js?v=20261226023920';
 
 export function articles(box, me) {
   const { fb, db, desk } = me, col = fb.collection(db, 'articles');

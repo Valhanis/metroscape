@@ -1,11 +1,11 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226020107';
-import { shrink, picture, addPicture } from './pictures.js?v=20261226020107';
-import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226020107';
-import { sound } from './sound.js?v=20261226020107';
-import { FIRST } from './boards.js?v=20261226020107';
-import { makeStrings } from './string.js?v=20261226020107';
-import { swaying } from './sway.js?v=20261226020107';
-import { nameList } from './articles.js?v=20261226020107';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226023920';
+import { shrink, picture, addPicture } from './pictures.js?v=20261226023920';
+import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226023920';
+import { sound } from './sound.js?v=20261226023920';
+import { FIRST, GONE } from './boards.js?v=20261226023920';
+import { makeStrings } from './string.js?v=20261226023920';
+import { swaying } from './sway.js?v=20261226023920';
+import { nameList } from './articles.js?v=20261226023920';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const STRINGS = [['red', '#c4281f'], ['white', '#eee7d6'], ['yellow', '#e2b92f'], ['blue', '#2f78b5'], ['green', '#3d8f4e'], ['black', '#17191a'], ['purple', '#8a4fa3']];
@@ -45,7 +45,7 @@ export function board(box, me) {
     tabs.replaceChildren(...[...boards.list(), ...(shut() ? [now] : [])].map(id => el('button', { type: 'button', role: 'tab', 'aria-selected': String(id === now), onclick: () => openBoard(id), ondblclick: () => nameBoard(id) }, boards.name(id))),
       button('New Board', () => nameBoard(null), 'plus'), el('span', { class: 'gap' }),
       ...[filed.length > 0 && button(`Closed Cases (${filed.length})`, ev => { const b = ev.currentTarget.getBoundingClientRect(); openMenu(b.left, b.bottom + 4, filed.map(id => [boards.name(id), () => openBoard(id)])); }, 'line filed'),
-      button('Rename Board', () => nameBoard(boards.open)), !shut() && button('Close Case', closeCase)].filter(Boolean));
+      button('Rename Board', () => nameBoard(boards.open)), !shut() && button('Close Case', closeCase), desk.staff && deleter('Delete Board', () => deleteBoard(boards.open))].filter(Boolean));
     box.classList.toggle('shut', shut());
   }
   /* Closing a board stamps it and files it away. Nothing on it changes, and anyone can open it again. */
@@ -74,29 +74,35 @@ export function board(box, me) {
       if (!v.name) { toast('Give the board a name.'); return false; }
       await fb.setDoc(ref, id && b ? { ...plain(b), name: v.name } : { name: v.name, at: id ? 0 : Date.now(), by: me.uid });
       if (!id) openBoard(ref.id);
-    }, id && id !== FIRST && (me.staff || b?.by === me.uid) && deleter('Delete Board', async () => {
-      const gone = [...items.values()].filter(c => c.kind === 'card' && boards.of(c) === id), ids = new Set(gone.map(c => c.id)), all = [...gone, ...[...items.values()].filter(s => s.kind === 'string' && (ids.has(s.a) || ids.has(s.b)))];
-      const w = fb.writeBatch(db);
-      for (const g of all) w.delete(fb.doc(col, g.id));
-      w.delete(ref);
-      await w.commit(); $('#dlg').close();
-      // The photos stay stored, so Undo can bring everything back.
-      toast('“' + b.name + '” deleted' + (gone.length ? ' with everything on it.' : '.'), 'Undo', async () => {
-        try { await fb.setDoc(ref, { ...plain(b), by: me.uid }); await restore(all); openBoard(id); } catch (e) { problem(e); }
-      });
-    }));
+    });
   }
-
+  /* Only for GMs. Everything on the board goes with it, and Undo brings it all back. */
+  async function deleteBoard(id) {
+    if (!boards.closed(id) && boards.list().length < 2) return toast('This is the only open board. Start another first, so there’s somewhere to pin things.', 'New Board', () => nameBoard(null));
+    const b = boards.get(id), ref = boards.ref(id), name = boards.name(id), was = boards.open;
+    const gone = [...items.values()].filter(c => c.kind === 'card' && boards.of(c) === id), ids = new Set(gone.map(c => c.id)), all = [...gone, ...[...items.values()].filter(s => s.kind === 'string' && (ids.has(s.a) || ids.has(s.b)))];
+    const w = fb.writeBatch(db);
+    for (const g of all) w.delete(fb.doc(col, g.id));
+    // The first board exists without a record of its own, so it needs one to say that it's gone.
+    if (id === FIRST) w.set(ref, { name, at: 0, by: b?.by || me.uid, done: GONE }); else w.delete(ref);
+    closeAll(); chosen.clear();
+    await w.commit();
+    if (was === id) openBoard(boards.list()[0]);
+    // The photos stay stored, so Undo can bring everything back.
+    toast('“' + name + '” deleted' + (gone.length ? ' with everything on it.' : '.'), 'Undo', async () => {
+      try { await fb.setDoc(ref, { ...(b ? plain(b) : { name, at: 0 }), by: me.uid }); await restore(all); openBoard(id); } catch (e) { problem(e); }
+    });
+  }
   const plain = ({ id, ...b }) => b;
 
   const swatches = (now, pick) => el('span', { class: 'swatches', role: 'group', 'aria-label': 'String color' }, ...STRINGS.map(([k, hex]) => { const n = k[0].toUpperCase() + k.slice(1); return el('button', { type: 'button', style: '--s:' + hex, title: n, 'aria-label': n + ' string', 'aria-pressed': String(k === now), onclick: () => pick(k) }); }));
   function drawBar() {
     if (shut()) {
       const b = boards.get(boards.open);
-      return bar.replaceChildren(button('Reopen Case', () => reopen(b.id)), el('span', { class: 'dim' }, 'Closed ' + new Date(b.done).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + (b.doneBy ? ' by ' + b.doneBy : '') + '.'), el('span', { class: 'hint' }, 'Double-click a card to read it.'), ...viewAs(me, () => { drawBar(); draw(); }));
+      return bar.replaceChildren(button('Reopen Case', () => reopen(b.id)), el('span', { class: 'dim' }, 'Closed ' + new Date(b.done).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) + (b.doneBy ? ' by ' + b.doneBy : '') + '.'), el('span', { class: 'hint' }, 'Double-click a card to read it.'), ...viewAs(me, () => { drawTabs(); drawBar(); draw(); }));
     }
     bar.replaceChildren(button('Add Card', () => edit(null), 'main'), button('Add Photo', () => file.click()), el('span', { class: 'dim' }, 'String color'), swatches(ink, k => { ink = k; drawBar(); }),
-      el('span', { class: 'hint' }, 'Drag a pin to another card to tie them. Right-click for more.'), ...viewAs(me, () => { drawBar(); draw(); }));
+      el('span', { class: 'hint' }, 'Drag a pin to another card to tie them. Right-click for more.'), ...viewAs(me, () => { drawTabs(); drawBar(); draw(); }));
   }
 
   let first = true;

@@ -99,9 +99,11 @@ for (const r of ALL) {
   await t(r + ' adds a board with no name', false, () => setDoc(doc(d, 'boards/e' + r), { name: '', at: 1, by: r }));
   await t(r + ' renames a board', M, () => updateDoc(doc(d, 'boards/b1'), { name: 'Two' }));
   await t(r + ' closes a board', M, () => updateDoc(doc(d, 'boards/b1'), { done: 5, doneBy: r }));
+  await t(r + ' marks the first board as deleted', S, () => setDoc(doc(d, 'boards/main'), { name: 'Main', at: 0, by: r, done: -1 }));
+  await deleteDoc(doc(db.asst, 'boards/main'));
   await t(r + ' closes a board with nonsense', false, () => updateDoc(doc(d, 'boards/b1'), { done: 'x' }));
   await t(r + ' opens it again', M, () => setDoc(doc(d, 'boards/b1'), { name: 'Two', at: 1, by: 'admin' }));
-  await t(r + ' deletes own board', M, () => deleteDoc(doc(d, 'boards/n' + r)));
+  await t(r + ' deletes own board', S, () => deleteDoc(doc(d, 'boards/n' + r)));
   await t(r + ' stacks, bundles and moves a card', M, () => updateDoc(doc(d, 'board/seed'), { z: -3, g: 'x', board: 'b1' }));
   await t(r + ' gives a card a depth that is not a number', false, () => updateDoc(doc(d, 'board/seed'), { z: 'top' }));
   await t(r + ' recolors string', M, () => updateDoc(doc(d, 'board/tie'), { c: 'blue' }));
