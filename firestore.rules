@@ -154,11 +154,11 @@ service cloud.firestore {
 
     // The corkboards by name. Whoever made one, or a GM, can delete it.
     match /boards/{id} {
-      function named(d) { return d.keys().hasOnly(['name', 'at', 'by', 'done', 'doneBy']) && d.get('done', 0) is number && text(d, 'doneBy', 100) && text(d, 'name', 60) && d.name != '' && d.at is number && d.by is string; }
+      function named(d) { return d.keys().hasOnly(['name', 'at', 'by', 'done', 'doneBy']) && d.get('done', 0) is number && (isStaff() || d.get('done', 0) >= 0) && text(d, 'doneBy', 100) && text(d, 'name', 60) && d.name != '' && d.at is number && d.by is string; }
       allow read: if isMember();
       allow create: if isMember() && named(request.resource.data) && request.resource.data.by == request.auth.uid;
       allow update: if isMember() && named(request.resource.data) && request.resource.data.by == resource.data.by;
-      allow delete: if isStaff() || (isMember() && resource.data.by == request.auth.uid);
+      allow delete: if isStaff();
     }
 
     match /board/{id} {
