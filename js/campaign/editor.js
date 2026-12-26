@@ -24,9 +24,9 @@ export function linkHelp(ctx, area, type = (t, from, to) => { area.focus(); area
 }
 
 /* One piece of writing: read it, or edit it as Markdown. It saves by itself. */
-import { el, button, problem } from '../ui.js?v=20261226173236';
-import { render, flip } from './markdown.js?v=20261226173236';
-import { drafts, LONGEST } from './pages.js?v=20261226173236';
+import { el, button, problem } from '../ui.js?v=20261226180619';
+import { render, flip } from './markdown.js?v=20261226180619';
+import { drafts, LONGEST } from './pages.js?v=20261226180619';
 
 /* o: { field, empty: what to say when there is nothing, name, start: open for editing } */
 export function writing(ctx, id, o = {}) {

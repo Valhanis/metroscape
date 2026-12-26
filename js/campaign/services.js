@@ -1,19 +1,22 @@
 /* The language models Oracle can use. Anything that speaks OpenAI's Chat Completions works.
    They are kept in this browser only, keys and all: never in the database, never in an export.
-   A service is { id, name, url, model, key, tested: 'all' or 'chat' once a test has passed }. */
+   A service is { id, name, url, model, key, tested: 'all', 'read' or 'chat' once a test has passed, shy: 1 if it may not be sent secrets }. */
 const KEY = 'metroscape-oracle';
 
-const LMS = 'In LM Studio, open the Developer tab, start the server, and turn on Enable CORS in Server Settings. This works on the computer LM Studio runs on.';
-const OLLAMA = 'Ollama has to be told to accept this site. Set the environment variable OLLAMA_ORIGINS to ' + location.origin + ' and restart Ollama. This works on the computer Ollama runs on.';
+const LMS = 'In LM Studio, open the Developer tab, start the server, and turn on Enable CORS in Server Settings. Load the model with a context length of at least 16,000, or Oracle loses the thread. This works on the computer LM Studio runs on.';
+const OLLAMA = 'Ollama has to be told to accept this site. Set the environment variable OLLAMA_ORIGINS to ' + location.origin + ' and OLLAMA_CONTEXT_LENGTH to 16000 or more, then restart Ollama. This works on the computer Ollama runs on.';
 /* id: [name, address, what to know] */
 export const KINDS = {
   hapuppy: ['Hapuppy', 'https://api.hapuppy.com/v1', 'Your key is on the Hapuppy dashboard. Hapuppy only accepts it once your account is linked to Discord and has credits.'],
-  gemini: ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'Use a Gemini API key from Google AI Studio.'],
+  gemini: ['Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'Use a Gemini API key from Google AI Studio. On the free tier, Google may use what you send to improve its products.'],
   lmstudio: ['LM Studio', 'http://localhost:1234/v1', LMS],
   ollama: ['Ollama', 'http://localhost:11434/v1', OLLAMA],
   other: ['Another Service', '', 'Use the address its instructions give for OpenAI-compatible apps. It often ends in /v1.'],
 };
 export const kindOf = url => Object.keys(KINDS).find(k => KINDS[k][1] && KINDS[k][1] === url) || (/:1234\b/.test(url) ? 'lmstudio' : /:11434\b/.test(url) ? 'ollama' : 'other');
+
+/* A model on the GM's own computer usually has far less room to think in. */
+export const isLocal = s => atHome(new URL(s.url).hostname);
 
 export const services = {
   all() { try { const L = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(L) ? L : []; } catch { return []; } },
@@ -84,7 +87,7 @@ export async function ask(s, messages, tools, signal) {
   if (!m) throw new Refused('The service answered without a message in it.');
   return m;
 }
-export const wordsIn = m => (typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map(p => p?.text || '').join('') : '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+export const wordsIn = m => (typeof m.content === 'string' ? m.content : Array.isArray(m.content) ? m.content.map(p => p?.text || '').join('') : '').replace(/^[\s\S]*<\/think>/, '').trim();
 
 const tool = (name, description, fields) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: Object.fromEntries(fields.map(([k, d]) => [k, { type: 'string', description: d }])), required: fields.map(f => f[0]) } } });
 /* Can it open an entry and suggest a change to it? Tried on a made-up entry, so nothing from the campaign is sent.

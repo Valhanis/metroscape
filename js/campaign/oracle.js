@@ -1,96 +1,159 @@
-/* Oracle, the GM's assistant. So far this is only where her services are set up and tested. */
-import { $, el, button, toast, deleter } from '../ui.js?v=20261226173236';
-import { services, KINDS, kindOf, cleanUrl, models, ask, wordsIn, tryTools, Refused } from './services.js?v=20261226173236';
+/* Oracle, the GM's assistant: a panel beside the campaign, opened only when the GM asks for it.
+   She reads and talks. Nothing here can change an entry, a plan or the map. The only thing it writes is a
+   brainstorming note, when the GM presses Save to Brainstorm. A conversation is gone when the page is reloaded. */
+import { el, button, toast, problem } from '../ui.js?v=20261226180619';
+import { render } from './markdown.js?v=20261226180619';
+import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226180619';
+import { connect } from './connect.js?v=20261226180619';
+import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226180619';
+import { voice } from './voice.js?v=20261226180619';
+import { say } from './calendar.js?v=20261226180619';
 
-const STATE = { all: 'Ready for everything', chat: 'Chat only' };
-let running = null;
-const halt = () => { running?.abort(); running = null; };
+const PICK = 'metroscape-oracle-now', ROUNDS = 12;
+/* How many characters each part may take. A model at home has little room, and forgets the start when it runs out. */
+const ROOM = { big: { contents: 40000, page: 14000, talk: 240000 }, small: { contents: 9000, page: 5000, talk: 22000 } };
+/* The conversation. shown: what is on the screen. log: what the service is sent, which starts afresh when the service or the
+   Secrets switch changes, so that nothing read under one goes out under another. */
+const fresh = who => ({ who, shown: [], log: [], draft: '', doing: '', run: null });
+let talk = fresh(''), isOpen = false, paint = null;
 
-export function oracle() {
-  const dlg = $('#dlg');
-  dlg.addEventListener('close', halt, { once: true });
-  list();
-  dlg.showModal();
-}
-function list() {
-  halt();
-  const L = services.all();
-  $('#dlg').replaceChildren(el('h2', {}, 'Oracle'),
-    el('p', {}, 'She can’t chat yet. For now, connect the services she’ll use and check that they work from here.'),
-    ...(L.length ? L.map(s => el('button', { type: 'button', class: 'service', onclick: () => edit(s) }, el('b', {}, s.name), el('small', {}, [s.model || 'No model chosen', STATE[s.tested] || 'Not tested'].join(', ')))) : [el('p', { class: 'dim' }, 'No services yet.')]),
-    el('div', { class: 'row' }, button('Add a Service', () => edit(null), 'main'), button('Close', () => $('#dlg').close())));
-}
-function edit(was) {
-  halt();
-  const id = was?.id || crypto.randomUUID(), start = was ? kindOf(was.url) : 'hapuppy';
-  const pick = el('select', {}, ...Object.entries(KINDS).map(([k, [n]]) => el('option', { value: k }, n))), hint = el('p', { class: 'dim' });
-  const box = (value, more) => el('input', { value, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'none', ...more });
-  const name = box(was?.name ?? KINDS[start][0], { maxlength: 60 }), url = box(was?.url ?? KINDS[start][1], { inputmode: 'url', maxlength: 300 }), key = box(was?.key ?? '', { type: 'password', autocomplete: 'new-password', maxlength: 500 }), model = box(was?.model ?? '', { list: 'oraclemodels', maxlength: 200 });
-  const offered = el('datalist', { id: 'oraclemodels' }), out = el('div', { class: 'testing', role: 'status' });
-  const row = (label, node) => el('label', {}, el('span', {}, label), node);
-  pick.value = start;
-  const say = () => { hint.textContent = KINDS[pick.value][2]; };
-  pick.onchange = () => {
-    // Only what the last choice filled in is replaced, never something typed by hand.
-    if (Object.values(KINDS).some(k => k[0] === name.value) || !name.value) name.value = KINDS[pick.value][0];
-    url.value = KINDS[pick.value][1]; offered.replaceChildren(); say();
-  };
-  say();
+const current = () => { const L = services.all().filter(s => s.model); let id = ''; try { id = localStorage.getItem(PICK); } catch { /* the first will do */ } return L.find(s => s.id === id) || L[0]; };
+/* Where a conversation is going and what it may hold. If this changes, by whatever route, it starts afresh. */
+const going = s => [s.id, s.url, !!s.shy].join(' ');
+const canRead = s => s.tested !== 'chat';
 
-  /* What has been typed, saved. A test that passed only counts for the same address, model and key. */
-  function keep() {
-    const s = { id, name: name.value.trim() || 'Service', url: cleanUrl(url.value), model: model.value.trim(), key: key.value.trim() }, old = services.get(id);
-    if (old?.tested && ['url', 'model', 'key'].every(k => old[k] === s[k])) s.tested = old.tested;
-    try { services.put(s); } catch { throw new Refused('This browser won’t keep anything for this site, so the service can’t be saved here.'); }
-    url.value = s.url;
-    return s;
-  }
-  const line = (mark, text) => { const p = el('p', { class: mark }, text); out.append(p); return p; };
-  const turn = (p, mark, text) => { p.className = mark; p.textContent = text; };
-  const buttons = [];
-  /* Runs one check at a time, with a way to stop it. */
-  async function run(work) {
-    halt();
-    const mine = running = new AbortController(), stop = button('Stop', halt);
-    out.replaceChildren(); buttons.forEach(b => { b.disabled = true; });
-    out.after(stop);
-    try { await work(mine.signal); }
-    catch (e) {
-      const p = out.querySelector('.wait') || line('wait', '');
-      if (mine.signal.aborted) turn(p, 'dim', 'Stopped.');
-      else if (e instanceof Refused) turn(p, 'bad', e.message);
-      else { turn(p, 'bad', 'Something went wrong in Metroscape itself. Reload the page and try again.'); console.error(e); }
+/* One question and everything she looks up to answer it. Whatever goes wrong, the log is put back as it was. */
+async function answer(ctx, t, item) {
+  const s = current(), run = t.run = new AbortController(), signal = run.signal, start = t.log.length, open = !!s.shy, room = ROOM[isLocal(s) ? 'small' : 'big'], tools = canRead(s) ? TOOLS : null;
+  const doing = w => { t.doing = w; paint?.(); };
+  item.state = 'wait'; doing('Thinking');
+  try {
+    const list = await contents(ctx, open, room.contents, signal), system = { role: 'system', content: voice({ today: ctx.pages.today && say(ctx.pages.today), contents: list, tools: !!tools, open }) };
+    let words = item.text;
+    if (item.about) words = '(I have “' + item.about.name + '” open.)\n\n' + words;
+    if (item.about && !tools) words = await lookUp(ctx, 'open', { name: item.about.name }, { open, room: room.page, signal }) + '\n\n---\n\n' + words;
+    t.log.push({ role: 'user', content: words });
+    for (let round = 0; ; round++) {
+      if (round > ROUNDS) throw new Refused('She kept looking things up and never got to an answer. Ask about something narrower, or try another model.');
+      trim(t.log, room.talk, start);
+      const m = await ask(s, [system, ...t.log], tools, signal), calls = Array.isArray(m.tool_calls) ? m.tool_calls : [];
+      signal.throwIfAborted();
+      t.log.push({ role: 'assistant', ...m });
+      if (!calls.length) {
+        const said = wordsIn(m);
+        if (!said) throw new Refused('The model came back with nothing to say. Try again, or try another model.');
+        item.state = ''; t.shown.push({ her: true, text: said }); break;
+      }
+      for (const c of calls) {
+        c.id ||= crypto.randomUUID();
+        let a = null, said;
+        try { a = JSON.parse(c.function?.arguments || '{}'); } catch { /* garbled; she's told so below */ }
+        if (!a || typeof a !== 'object') said = 'Those arguments weren’t readable. Send them as JSON.';
+        else if (round >= ROUNDS - 2) said = 'That’s enough looking things up. Answer now with what you have.';
+        else {
+          a = Object.fromEntries(Object.entries(a).filter(([, v]) => v != null).map(([k, v]) => [k, String(v).slice(0, 300)]));
+          const name = c.function?.name || '';
+          doing(DOING[name]?.(a) || 'Thinking');
+          try { said = await lookUp(ctx, name, a, { open, room: room.page, signal }); } catch (e) { console.error(e); said = 'That couldn’t be looked up.'; }
+          signal.throwIfAborted();
+        }
+        t.log.push({ role: 'tool', tool_call_id: c.id, content: said || 'Nothing.' });
+      }
+      doing('Thinking');
     }
-    stop.remove(); buttons.forEach(b => { b.disabled = false; });
-    if (running === mine) running = null;
+  } catch (e) {
+    t.log.length = Math.min(start, t.log.length);
+    item.state = 'bad';
+    item.why = signal.aborted ? 'Stopped.' : e instanceof Refused ? e.message : 'Something went wrong in Metroscape itself. Reload the page and try again.';
+    if (!signal.aborted && !(e instanceof Refused)) console.error(e);
   }
-  const test = () => run(async signal => {
-    const s = keep();
-    if (!s.model) throw new Refused('Choose a model first. Find Models lists what the service offers.');
-    const done = tested => { const now = services.get(id); if (now) services.put({ ...now, tested }); };
-    const first = line('wait', 'Saying hello. A local model can take a while to load.'), from = Date.now();
-    const said = wordsIn(await ask(s, [{ role: 'user', content: 'Say hello in one short sentence.' }], null, signal));
-    if (!said) { done(''); throw new Refused('The model answered, but with no words in it. Try another model.'); }
-    turn(first, 'good', 'Chat works. It took ' + Math.max(1, Math.round((Date.now() - from) / 1000)) + ' s to say: “' + said.slice(0, 200) + '”');
-    done('chat');
-    const next = line('wait', 'Asking it to open a made-up entry and suggest a change.');
-    let t;
-    try { t = await tryTools(s, signal); }
-    catch (e) { if (signal.aborted || !(e instanceof Refused)) throw e; return turn(next, 'bad', 'Oracle could chat with this model, but the check for reading and editing entries failed. ' + e.message); }
-    if (t.suggested) { done('all'); return turn(next, 'good', 'It can open entries and suggest changes. Oracle can use this model for everything.'); }
-    turn(next, 'bad', t.opened ? 'It opened the entry but got the suggested change wrong. Oracle could chat and read with this model, but not edit.' : 'It didn’t open the entry. Oracle could only chat with this model. Another model on the same service may do better.');
-  });
-  const find = () => run(async signal => {
-    const p = line('wait', 'Asking which models it has.'), s = { url: cleanUrl(url.value), key: key.value.trim() }, L = await models(s, signal);
-    offered.replaceChildren(...L.map(m => el('option', { value: m })));
-    if (!L.length) return turn(p, 'dim', 'It didn’t list any. Type the model’s name yourself.');
-    const all = el('select', { 'aria-label': 'Models this service offers' }, el('option', { value: '' }, 'Choose from ' + L.length + (L.length === 1 ? ' model' : ' models')), ...L.map(m => el('option', { value: m }, m)));
-    all.onchange = () => { if (all.value) model.value = all.value; };
-    p.replaceWith(all);
-  });
-  const save = () => { try { keep(); list(); toast('Saved in this browser.'); } catch (e) { out.replaceChildren(); line('bad', e.message); } };
-  buttons.push(button('Test Connection', test, 'main'), button('Save', save), button('Find Models', find));
-  $('#dlg').replaceChildren(el('h2', {}, was ? was.name : 'Add a Service'), row('Service', pick), hint, row('Name', name), row('Address', url), row('Key (Leave Empty if It Doesn’t Need One)', key), row('Model', model), offered, el('div', { class: 'row' }, buttons[2]),
-    el('p', { class: 'dim' }, 'The key is kept in this browser and sent only to this address. Test Connection saves what you’ve typed, then sends a few short made-up messages. Nothing from your campaign goes with them.'),
-    out, el('div', { class: 'row' }, buttons[0], buttons[1], button('Back', list), el('span', { class: 'gap' }), was && deleter('Delete', () => { services.drop(id); list(); })));
+  if (t.run === run) t.run = null;
+  t.doing = ''; paint?.(true);
+}
+/* Makes room for the newest: first by dropping what older look-ups found, then the oldest questions. now: where this question starts. */
+function trim(log, room, now) {
+  const size = () => log.reduce((n, m) => n + (typeof m.content === 'string' ? m.content.length : 0) + (m.tool_calls ? JSON.stringify(m.tool_calls).length : 0), 0), GONE = '(Cleared to make room. Look it up again if you need it.)';
+  for (let i = 0; i < log.length - 1 && size() > room; i++) if (log[i].role === 'tool' && log[i].content.length > GONE.length) log[i].content = GONE;
+  for (let i = 0; i < now && size() > room; i++) if (log[i].content !== '…' && log[i].role !== 'tool' && !log[i].tool_calls) log[i].content = '…';
+}
+
+/* The panel. seeing() says which page is open: { sort, id, name } or null. turned(open) is told when it opens or closes. */
+export function oracle(ctx, seeing, turned) {
+  if (talk.who !== ctx.me.uid) { talk.run?.abort(); talk = fresh(ctx.me.uid); }
+  let away = ''; // the page the GM took off the message
+  const node = el('aside', { class: 'oracle', 'aria-label': 'Oracle' }), said = el('div', { class: 'said', role: 'log', 'aria-live': 'polite' }), busy = el('p', { class: 'busy', role: 'status' }), about = el('div', { class: 'about' }), foot = el('div', { class: 'row orafoot' });
+  const box = el('textarea', { rows: 3, placeholder: 'Ask, or think out loud', 'aria-label': 'Message to Oracle', maxlength: 20000, value: talk.draft }), send = el('button', { type: 'button', class: 'main' }, 'Send');
+  const again = button('New Chat', () => { talk.run?.abort(); talk = fresh(ctx.me.uid); box.value = ''; away = ''; draw(true); box.focus(); });
+  const words = el('div', { class: 'orawrite' }, about, box, el('div', { class: 'row' }, send, busy));
+  node.append(el('header', { class: 'row' }, el('h2', {}, 'Oracle'), el('span', { class: 'gap' }), again, button('Close', () => show(false))), said, words, foot);
+
+  const link = (name, words) => { const t = ctx.resolve(name.split(/[#^]/)[0].trim() || name); return t ? ctx.link(name, words) : el('span', {}, words || name); };
+  const page = () => { const p = seeing(); return p && p.id !== away ? p : null; };
+  function put(text) {
+    if (talk.run || !text.trim() || !current()) return;
+    if (talk.log.length && talk.going !== going(current())) restart('Her settings changed.');
+    talk.going = going(current());
+    const item = { text: text.trim(), about: page() };
+    // The page only needs saying when it's a different one from last time.
+    if (item.about && [...talk.shown].reverse().find(q => q.about && !q.state)?.about.id === item.about.id && talk.log.length) item.same = true;
+    talk.shown.push(item); talk.draft = box.value = '';
+    answer(ctx, talk, item); draw(true);
+  }
+  function retry(item) {
+    if (talk.log.length && talk.going !== going(current())) restart('Her settings changed.');
+    talk.going = going(current());
+    talk.shown.splice(talk.shown.indexOf(item), 1); item.state = item.why = ''; talk.shown.push(item); answer(ctx, talk, item); draw(true); }
+  send.onclick = () => { if (talk.run) talk.run.abort(); else { put(box.value); box.focus(); } };
+  box.oninput = () => { talk.draft = box.value; };
+  box.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); put(box.value); } };
+
+  const drawn = new Map();
+  function bubble(q) {
+    if (q.line) return el('p', { class: 'newline' }, q.line);
+    if (!q.her) return el('div', { class: 'mine' }, q.about && !q.same && el('small', {}, 'About ' + q.about.name), el('p', {}, q.text), q.state === 'bad' && el('div', { class: 'why' }, el('span', {}, q.why), !talk.run && q === talk.shown.at(-1) && button('Try Again', () => retry(q))));
+    const save = button(q.saved ? 'Saved' : 'Save to Brainstorm', async () => { save.disabled = true; try { await ctx.pages.add({ kind: 'idea', title: '', body: q.text }); q.saved = true; drawn.delete(q); draw(); } catch (e) { save.disabled = false; problem(e); } }, 'small');
+    save.disabled = !!q.saved;
+    return el('div', { class: 'hers' }, el('div', { class: 'prose' }, ...render(q.text, { link, tag: ctx.tag })), el('div', { class: 'row' }, button('Copy', () => navigator.clipboard.writeText(q.text).then(() => toast('Copied.'), () => toast('This browser didn’t allow copying.')), 'small'), ctx.has('ideas') && save));
+  }
+  function drawFoot() {
+    const L = services.all().filter(s => s.model), s = current();
+    if (!s) return foot.replaceChildren(button('Connect a Service', () => connect(() => draw())));
+    const pick = L.length > 1 ? el('select', { 'aria-label': 'Which service she uses' }, ...L.map(q => el('option', { value: q.id }, q.name))) : el('span', { class: 'dim' }, s.name), secrets = el('input', { type: 'checkbox' });
+    if (L.length > 1) { pick.value = s.id; pick.onchange = () => { try { localStorage.setItem(PICK, pick.value); } catch { /* lasts until the page is left */ } restart('Now using ' + current().name + '.'); }; }
+    secrets.checked = !s.shy;
+    secrets.onchange = () => { try { services.put({ ...s, shy: secrets.checked ? 0 : 1 }); restart(secrets.checked ? 'Secrets are on.' : 'Secrets are off.'); } catch { toast('This browser won’t keep that setting, so it stays as it was.'); draw(); } };
+    pick.disabled = secrets.disabled = !!talk.run;
+    foot.replaceChildren(pick, el('label', { class: 'tick', title: 'When this is off, she isn’t sent Secrets boxes, The Truth, secret ties, or places and facts hidden on the map. Secrets written in ordinary notes, plots and clues are still sent.' }, secrets, el('span', {}, 'Can Read Secrets')), el('span', { class: 'gap' }), button('Services', () => connect(() => draw())));
+  }
+  /* She keeps nothing from before, so what one service was shown never reaches another. */
+  function restart(why) { talk.log = []; if (talk.shown.length) talk.shown.push({ line: why + ' She starts fresh from here.' }); draw(true); }
+  function draw(down) {
+    const s = current(), stay = down || said.scrollHeight - said.scrollTop - said.clientHeight < 60, last = talk.shown.at(-1);
+    const start = s ? [el('p', {}, canRead(s) ? 'She can read your Almanac, your plans and the map, and talk them through with you. She can’t change anything.' : 'This model can chat but can’t look things up. She only sees the page you have open.'), el('p', {}, 'What she reads to answer you is sent to ' + s.name + '. The chat is gone when you reload the page.')] : [el('p', {}, 'Connect a language model first. Then she can talk.')];
+    said.replaceChildren(...(talk.shown.length ? talk.shown.map(q => { const key = [q.state, q.saved, q === last, !!talk.run].join(); let d = drawn.get(q); if (!d || (!q.her && d.key !== key)) drawn.set(q, d = { key, n: bubble(q) }); return d.n; }) : [el('div', { class: 'dim start' }, ...start)]));
+    busy.textContent = talk.doing ? talk.doing + '…' : '';
+    send.textContent = talk.run ? 'Stop' : 'Send'; send.className = talk.run ? 'line' : 'main'; send.disabled = !s;
+    again.disabled = !talk.shown.length;
+    drawFoot(); look();
+    if (stay) said.scrollTop = said.scrollHeight;
+    // A reply is read from its top, not its end.
+    if (down && last?.her) { const n = drawn.get(last).n; if (n.offsetHeight > said.clientHeight - 40) said.scrollTop = n.offsetTop - said.offsetTop - 8; }
+  }
+  /* The page that goes with the next message. */
+  function look() {
+    if (away && seeing()?.id !== away) away = '';
+    const p = page();
+    about.hidden = !p || !current();
+    if (p) about.replaceChildren(el('span', {}, 'About ' + p.name), el('button', { type: 'button', title: 'Leave this page out', 'aria-label': 'Leave this page out', onclick: () => { away = p.id; look(); box.focus(); } }, '×'));
+  }
+  function show(on) {
+    isOpen = on; node.hidden = !on; turned(on);
+    if (on) { draw(true); box.focus(); }
+  }
+  const mine = paint = done => { if (!node.hidden) draw(done); };
+  node.hidden = !isOpen;
+  if (isOpen) requestAnimationFrame(() => draw(true)); // once it's on the page, so that it can scroll to the end
+  return { node, show, look, get open() { return !node.hidden; },
+    names() { drawn.clear(); if (!node.hidden) draw(); },
+    stop() { if (paint === mine) paint = null; if (!talk.run) restMap(); } };
 }

@@ -1,7 +1,7 @@
 /* Portraits. The full picture is kept where only the admin can open it. A tiny one stays on the page itself for lists and
    relationship maps. */
-import { el, button, problem } from '../ui.js?v=20261226173236';
-import { shrink } from '../pictures.js?v=20261226173236';
+import { el, button, problem } from '../ui.js?v=20261226180619';
+import { shrink } from '../pictures.js?v=20261226180619';
 
 const seen = new Map();
 export function portrait(ctx, id) {

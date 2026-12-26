@@ -5,11 +5,11 @@
        pic, thumb    pic changes with every new picture; the picture itself is heroes/{id}/pics/main
      party/{id}             the card the other players see, copied from the above each time it's saved
    What the GM keeps to themselves stays on the person's page in campaign, which no player can open. */
-import { toast, problem } from '../ui.js?v=20261226173236';
-import { shrink } from '../pictures.js?v=20261226173236';
-import { HERO } from './templates.js?v=20261226173236';
-import { deep, same, steady } from './pages.js?v=20261226173236';
-import { linksIn } from './markdown.js?v=20261226173236';
+import { toast, problem } from '../ui.js?v=20261226180619';
+import { shrink } from '../pictures.js?v=20261226180619';
+import { HERO } from './templates.js?v=20261226180619';
+import { deep, same, steady } from './pages.js?v=20261226180619';
+import { linksIn } from './markdown.js?v=20261226180619';
 
 export const HERO_KEYS = new Set(HERO.flatMap(t => t[2] || []).map(f => f[0]));
 /* what can be handed over when somebody already in the almanac becomes a player's character. Never secrets or plans. */

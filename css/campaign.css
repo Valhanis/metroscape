@@ -127,3 +127,15 @@ input.title{font:600 30px/1.15 "Josefin Sans",Futura,Georgia,serif;background:no
 /* oracle */
 .service{display:block;width:100%;padding:8px 12px;margin-bottom:6px;text-align:left;border-color:var(--line);overflow-wrap:anywhere}.service small{display:block;color:var(--dim);font-size:14px}
 .testing{overflow-wrap:anywhere}.testing p{margin:6px 0;padding-left:10px;border-left:3px solid var(--line)}.testing .good{border-color:#7fbdb7}.testing .bad{border-color:var(--red)}.testing select{width:100%;margin-bottom:8px}.testing+button{margin-bottom:10px}
+.oracle{flex:0 0 clamp(300px,30%,430px);display:flex;flex-direction:column;border-left:1px solid var(--line);background:#181c1d}
+.oracle>header{padding:8px 8px 8px 14px;border-bottom:1px solid var(--line);margin:0;gap:2px}.oracle>header h2{font:600 21px/1 "Josefin Sans",Futura,Georgia,serif;margin:0}.oracle .row{flex-wrap:wrap}
+.said{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:14px}.said>*{flex:none}.start{margin:auto 0;font-size:15px}.start p{margin:0 0 8px}
+.mine{align-self:flex-end;max-width:90%;background:#2a3031;border-radius:8px;padding:8px 12px;overflow-wrap:anywhere}.mine p{margin:0;white-space:pre-wrap}.mine>small{display:block;color:var(--dim);font-size:13px;margin-bottom:2px}
+.why{margin-top:6px;padding-top:6px;border-top:1px solid #434b4d;font-size:14px;color:#e8a49d}.why button{display:block;margin-top:6px;min-height:32px}
+.hers .prose{font-size:16px;line-height:1.5}.hers .prose>:last-child{margin-bottom:0}.hers .prose :is(h1,h2,h3,h4,h5,h6){font-size:18px;margin:.8em 0 .3em}.hers .row{gap:2px;margin:2px 0 0 -8px}button.small{min-height:28px;padding:0 8px;font-size:13px;color:var(--dim)}
+.newline{margin:0;text-align:center;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+.orawrite{padding:8px 14px;border-top:1px solid var(--line)}.orawrite textarea{width:100%;resize:vertical;min-height:62px;max-height:40vh}.orawrite .row{margin:6px 0 0}.busy{flex:1;margin:0;color:var(--dim);font-size:14px;overflow-wrap:anywhere}
+.about{display:inline-flex;align-items:center;max-width:100%;margin-bottom:6px;padding-left:10px;border:1px solid var(--line);border-radius:14px;font-size:14px;color:var(--dim)}.about span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.about button{min-height:28px;padding:0 9px}
+.orafoot{padding:4px 8px 6px 14px;margin:0;border-top:1px solid var(--line);font-size:14px;gap:4px 12px}.orafoot select{flex:0 1 150px;min-height:32px}.orafoot .tick{margin:0}.orafoot button{min-height:32px}
+.split .campmain:has(.oracle:not([hidden]))>.rail{display:none}.split .oracle{flex-basis:45%}
+@media(max-width:999px){.oracle{position:fixed;inset:0;z-index:8;border:0}}
