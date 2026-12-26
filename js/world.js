@@ -1,7 +1,7 @@
 /* The names on the map, for links in articles and on the corkboard. They come from
    the map this person has open, so a player only ever gets what is on the players' map. */
-import { published, namedIn } from './published.js?v=20261226193731';
-import { aliasOf, tells } from './alias.js?v=20261226193731';
+import { published, namedIn } from './published.js?v=20261226195417';
+import { aliasOf, tells } from './alias.js?v=20261226195417';
 
 const SKIP = new Set(['label', 'event', 'session', 'zone', 'turf', 'cut']), LINES = new Set(['street', 'avenue', 'alley', 'highway', 'rail', 'metro', 'ferry', 'river']);
 // When several things share a name, plain typing means the first of these.

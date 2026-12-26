@@ -2,14 +2,14 @@
    It only ever looks through what this person's own page has been given. Players have the players' map, released articles, the
    corkboards, the recaps, their own characters and the party's cards, so nothing hidden can turn up here, not even as a number.
    While a GM is looking as a player would, on the map or at the news, it keeps to the same things. */
-import { extras } from './config.js?v=20261226193731';
-import { el, button, problem, calm } from './ui.js?v=20261226193731';
-import { unlinked } from './paper.js?v=20261226193731';
-import { makeFavorites } from './favorites.js?v=20261226193731';
-import { makePages, wordsOf, nameOf, HOME } from './campaign/pages.js?v=20261226193731';
-import { makeHeroes } from './campaign/heroes.js?v=20261226193731';
-import { inAlmanac } from './campaign/entries.js?v=20261226193731';
-import { CATS } from './campaign/templates.js?v=20261226193731';
+import { extras } from './config.js?v=20261226195417';
+import { el, button, problem, calm } from './ui.js?v=20261226195417';
+import { unlinked } from './paper.js?v=20261226195417';
+import { makeFavorites } from './favorites.js?v=20261226195417';
+import { makePages, wordsOf, nameOf, HOME } from './campaign/pages.js?v=20261226195417';
+import { makeHeroes } from './campaign/heroes.js?v=20261226195417';
+import { inAlmanac } from './campaign/entries.js?v=20261226195417';
+import { CATS } from './campaign/templates.js?v=20261226195417';
 
 const GROUPS = [
   ['The City', [['place', 'Places'], ['street', 'Streets and Lines'], ['person', 'People'], ['faction', 'Factions']]],
@@ -103,7 +103,7 @@ export function makeSearch(me) {
       // On the Campaign tab a name opens its page there. Anywhere else it shows on the map.
       const first = write && me.tab() === 'campaign';
       put(i.id, book ? i.k : line ? 'street' : i.k === 'person' || i.k === 'faction' ? i.k : 'place', name, {
-        sub: i.r || page?.f?.line || i.ad || '', what: app.kindOf(i), flag: me.staff && !open && !app.isOpen(i) ? (i.un && !i.gm ? 'Not placed yet' : 'GM only') : '', star: [i.id, page?.id],
+        sub: unlinked(app.seenAs(i, open).r || '') || page?.f?.line || i.ad || '', what: app.kindOf(i), flag: me.staff && !open && !app.isOpen(i) ? (i.un && !i.gm ? 'Not placed yet' : 'GM only') : '', star: [i.id, page?.id],
         open: first ? write : show, alt: first ? ['Map', show] : write ? ['Campaign', write] : sheet ? [hero ? 'Character' : 'Party', sheet] : null,
       }, [!open && i.n !== name && i.n, ...app.wordsOn(i, open), ...(page ? wordsOf(page) : []), ...(hero ? wordsOf(hero) : []), mate?.about]);
     }
