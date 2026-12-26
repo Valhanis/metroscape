@@ -92,7 +92,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
     if(z.kind==='school'&&school(z,side,t,!!sub,room)) continue; settle(z,side,t,w,sub&&full>near+4?[full,(full+near)/2,near]:[near],near,room,sub,[0,14,-14,28,-28,42,-42,60,-60]); }
   if(road.k==='avenue') shopsAlong(road,look,at,L,o.held,settle,spots);
   const ate=[], corner=z=>{ if(yours(z,45)) return; const [t,side]=along(z), [bf,w,full,least]=z.kind==='eatery'?eateryFor(z,ate):CORNER_SHAPES[z.kind], home=isHome(z.d.fab)&&DRESS[z.d.fab].yard!=='garden', room=roomOf(z.d), near=Math.min(full,Math.max(room,18)), deep=[full,...full>near?[near]:[]].filter(D=>D>=least); z.bf=bf; if(deep.length) settle(z,side,t,home?w+6:w,home?[full+6]:deep,near,room,home,[...cornersNear(z,t,w),0,12,-12,26,-26,42,-42]); }; for(const z of small) if(z.kind!=='eatery') corner(z);
-  redAlong(road,look,at,L,hw,settle,roomOf);
+  placesAlong(RED_SET,road,look,at,L,hw,settle,roomOf);
   function roomOf(d){ const F=FABRICS[d.fab||'mixed']; return d.mx?mixOf(d).room:F.d[1]+F.set; }
   function yours(z,r){ return look.lots.some(b=>b.bf&&Math.abs(box(b)[0]-z.x)<150&&Math.abs(box(b)[1]-z.y)<150&&!(b.rl&&b.rl.as)&&!(FORMS[b.bf]||{}).boat&&dist(centroid(path(b)),[z.x,z.y])<r); }
   /* where along the road a place is, and on which side */
@@ -113,6 +113,7 @@ function amongAlong(road,look,at,L,hw,rank){ const S=185, o={parts:[],lots:[],tr
     return null; }
   for(const t of tips) if(t.own===road.id) fillTip(o,t);
   if(!road.wl) for(const z of small) if(z.kind==='eatery') corner(z); // after all the rest, whose numbers must stay as they were: places made from them are known by those
+  placesAlong(CHINA_SET,road,look,at,L,hw,settle,roomOf); // and these after the restaurants, for the same reason
   const kept=look.lots.filter(b=>b.rl&&b.rl.as); if(kept.length) for(const q of o.parts){ const b=kept.find(b=>keptPiece(b,q.it.id,1)); if(b) q.own=b.id; }
   return o; }
 /* ---- the sharp end of a block ----
@@ -197,7 +198,7 @@ function dressAlong(road,b,look){ const all=new Map(); let D; const use=(x,y)=>{
   const poly=(P,c)=>{ c.forEach((q,i)=>i?P.lineTo(q[0],q[1]):P.moveTo(q[0],q[1])); P.closePath(); const b=D.box; for(const q of c){ if(q[0]<b[0]) b[0]=q[0]; if(q[0]>b[2]) b[2]=q[0]; if(q[1]<b[1]) b[1]=q[1]; if(q[1]>b[3]) b[3]=q[1]; } }, fill=(c,q,base)=>{ const F=base?D.base:D.fills; let P=F.get(c); if(!P) F.set(c,P=new Path2D()); poly(P,q); }, tree=(x,y,r)=>D.tr.push([x,y,r,0]), bays=()=>D.pk||(D.pk=newBays()), parked=(q,k,still)=>bays().cars.push(streetCar(q,k,still));
   const hw=(road.w||KINDS[road.k].w)/2, rank=KINDS[road.k].rank+hashStr(road.id)/4294967296, L=b.filter(q=>q.m&&DRESSED(q)); let hx=0,hy=0,hr=-1,segs=[],SB=null;
   const X=b.among; if(X){ for(const [c,q] of X.lots){ use(...q[0]); fill(c,q); } for(const [x,y,r,k] of X.trees){ use(x,y); tree(x,y,r,k); } for(const [q,k,still] of X.cars){ use(...q[0]); parked(q,k,still); } for(const m of X.marks){ use(...m[0]); bays().stalls.push(m); } for(const l of X.lamps){ use(...l); bays().lights.push(l); } for(const [p,q] of X.lines){ use(...p); D.walk.moveTo(p[0],p[1]); D.walk.lineTo(q[0],q[1]); } }
-  redLights(road,look,X,hw,use,k=>D.path(k),poly);
+  redLights(road,look,X,hw,use,k=>D.path(k),poly); chinaLights(road,look,X,hw,use,k=>D.path(k),poly);
   const free=(x,y,own,ux,uy,over,cross=1.4,band=0)=>{ if(SB===null) SB=segBoxes(segs); const z=own+28; for(let i=0,k=0;i<segs.length;i++,k+=4){ if(SB[k]-x>z||x-SB[k+2]>z||SB[k+1]-y>z||y-SB[k+3]>z) continue; const g=segs[i], o=g[4]; if(o.k==='metro') continue; const e=segDist(x,y,g[0],g[1],g[2],g[3])-o.hw; if(o.id===road.id){ if(!over&&e<own*.96-.8) return false; continue; } if(o.k==='rail'||o.k==='river'||o.k==='highway'||o.rp){ if(e<5) return false; continue; } if(o.k==='alley'){ if(e<.6) return false; continue; }
       const l=Math.hypot(g[2]-g[0],g[3]-g[1])||1, along=Math.abs(((g[2]-g[0])*ux+(g[3]-g[1])*uy)/l)>.75; if(along?e<own-(over?5:0):!over&&(e<cross||!o.nb&&e<own&&!(o.rank<rank&&own<=band))) return false; } return !look.wet(x,y)&&!look.inPark(x,y); };
   // the whole depth of the block, under everything else: a strip to each side, back to the middle

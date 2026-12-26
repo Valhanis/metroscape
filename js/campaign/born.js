@@ -1,6 +1,6 @@
 /* Birth dates. Kept as 1978-03-03, or as 1978 when only the year is known, so an age can always be worked out from the city's date. */
-import { el } from '../ui.js?v=20261226054832';
-import { isDate } from './calendar.js?v=20261226054832';
+import { el } from '../ui.js?v=20261226063428';
+import { isDate } from './calendar.js?v=20261226063428';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2000, i, 1)).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long' }));
 const real = t => isDate(t) && new Date(t + 'T00:00Z').toISOString().slice(0, 10) === t;

@@ -342,6 +342,27 @@ const FORMS = {
   redgate:{label:'Red light gate', size:[26,4,15], c:'#23262a', c2:'#8a2a2c'},
   vicepost:{label:'Vice squad post', size:[16,12,9], c:'#33485e', c2:'#d8d2be'},
   streetclinic:{label:'Street clinic', size:[18,20,14], c:'#8f948a', c2:'#3f7a6a'},
+  /* Chinatown, see chinatown.js */
+  chinagate:{label:'Chinatown gate', size:[28,6,21], c:'#a8302a', c2:'#3f7a62'},
+  merchantshall:{label:'Merchants’ association hall', size:[26,30,36], c:'#6f3a2e', c2:'#3f7a62'},
+  jadebank:{label:'Jade-roofed bank', size:[22,24,30], c:'#a8845a', c2:'#3f7a62'},
+  balconytenement:{label:'Balconied tenement', size:[16,22,28], c:'#6b3a2e', c2:'#a39880'},
+  signtenement:{label:'Walk-up of many signs', size:[12,20,30], c:'#5e4334', c2:'#8f866f'},
+  herbalist:{label:'Herbalist', size:[14,18,19], c:'#5a4a3a', c2:'#4c6a52'},
+  mooncakes:{label:'Chinese bakery', size:[14,18,17], c:'#7a5048', c2:'#c98a8a'},
+  teaparlor:{label:'Tea parlor', size:[16,20,20], c:'#6a5a44', c2:'#3f7a62'},
+  roastduck:{label:'Roast duck shop', size:[13,18,18], c:'#6a4634', c2:'#a8743a'},
+  greenmarket:{label:'Sidewalk produce market', size:[22,24,13], c:'#5a5a48', c2:'#4c7a52'},
+  chopsuey:{label:'Chop suey restaurant', size:[14,22,25], c:'#5a4038', c2:'#8a3a30'},
+  sewingloft:{label:'Sewing loft', size:[22,30,32], c:'#6f4a3a', c2:'#8f866f'},
+  upstairstemple:{label:'Upstairs temple', size:[14,22,27], c:'#66483a', c2:'#8a7a5a'},
+  familyhall:{label:'Family association', size:[16,22,27], c:'#6a5040', c2:'#3f7a62'},
+  chineseschool:{label:'Chinese-language school', size:[28,28,18], c:'#7a4a38', c2:'#3f7a62'},
+  whitefuneral:{label:'White-lantern funeral home', size:[22,24,14], c:'#a8a698', c2:'#5a6a72'},
+  chineseopera:{label:'Chinese opera theater', size:[24,36,24], c:'#6a3a30', c2:'#3f7a62'},
+  fantan:{label:'Basement gambling parlor', size:[14,20,14], c:'#5a4438', c2:'#7a6a54'},
+  crookedalley:{label:'Crooked alley', size:[26,36,15], c:'#5e4334', c2:'#8a2a26'},
+  importhouse:{label:'Import warehouse', size:[32,38,20], c:'#6b4436', c2:'#a8843a'},
   plain:  {label:'Plain Block', size:[18,16,14], c:'#6b4a3c', c2:'#a39880', free:1, hidden:1}, // what a building with no shape is drawn as; see everyday.js
   /* restaurants, see kitchens.js */
   pizzeria:{label:'Pizzeria', size:[15,18,19], c:'#7a4a3a', c2:'#c9bfa4'},
@@ -649,6 +670,7 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
     case 'grandopera': case 'opera': case 'musichall': case 'moviepalace': case 'jazzclub': case 'casino': case 'roofhotel': case 'concerthall': case 'bandshell': case 'amphitheater': case 'recordtower': case 'magictheater': case 'burlesque': case 'poolhall': case 'comedyclub': case 'showboat': case 'millcabaret': case 'pianobar': case 'rollerrink': case 'icerink': case 'tikibar': case 'filmstudio': case 'speakeasy': case 'racetrack': case 'rockclub': case 'ballroom': stageForm(boxed()); break;
     case 'step': case 'spire': case 'glass': case 'twin': case 'cross': case 'decoround': case 'sunburst': case 'coppertop': case 'banktower': case 'postmodern': case 'blackglass': case 'brutal': case 'corncob': case 'setglass': case 'braced': case 'pyramid': case 'twincorp': case 'needle': case 'rising': case 'stalled': case 'projects': case 'exchange': skylineForm(boxed()); break;
     case 'pizzeria': case 'deli': case 'steaks': case 'hotdog': case 'automat': case 'pancakes': case 'friedchicken': case 'soulfood': case 'smokehouse': case 'crabhouse': case 'taqueria': case 'jerk': case 'cuban': case 'rotisserie': case 'takeout': case 'noodlehouse': case 'koreanbbq': case 'phohouse': case 'kebab': case 'taverna': case 'ethiopian': case 'pierogi': case 'trucklot': case 'steakhouse': case 'brasserie': case 'finedining': case 'oyster': case 'sushi': case 'dimsum': case 'thai': case 'indian': case 'meze': case 'tapas': case 'tearoom': case 'beerhall': case 'greenhouse': case 'foodhall': case 'revolving': foodForm(boxed()); break;
+    case 'chinagate': case 'merchantshall': case 'jadebank': case 'balconytenement': case 'signtenement': case 'herbalist': case 'mooncakes': case 'teaparlor': case 'roastduck': case 'greenmarket': case 'chopsuey': case 'sewingloft': case 'upstairstemple': case 'familyhall': case 'chineseschool': case 'whitefuneral': case 'chineseopera': case 'fantan': case 'crookedalley': case 'importhouse': chinaForm(boxed()); break;
     case 'redwindows': case 'madamhouse': case 'girlsclub': case 'peepshow': case 'xxxcinema': case 'adultbooks': case 'hourhotel': case 'lovehotel': case 'massage': case 'lingerie': case 'tattoo': case 'dragclub': case 'dungeon': case 'dancehall': case 'champagne': case 'lanternlane': case 'redgate': case 'vicepost': case 'streetclinic': redForm(boxed()); break;
     case 'jet': jetForm({S,R,O,group,w,d,it}); break;
     case 'runway': case 'taxi': { const x={dull:1,plain:1}, rw=it.bf==='runway', L=Math.max(w,d), T=Math.min(w,d), q=(x0,y0,a,b)=>w>=d?R(x0,y0,a,b):R(y0,x0,b,a); S(R(0,0,w,d),0,1,0,undefined,x); const m=(x0,y0,a,b)=>S(q(x0,y0,a,b),1,1,1,undefined,x);

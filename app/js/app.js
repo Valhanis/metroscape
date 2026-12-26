@@ -744,7 +744,7 @@ function tuneSection(it){ const id=it.id, cur=()=>M.items.get(id), F=FABRICS[it.
     out.push(h('p',{},L.length?`${F.label} fill the other ${Math.max(0,100-used)}%.`:`Every street here is ${F.label.toLowerCase()}. Add a second or third kind to break it up.`),...L.map(k=>slide('mx-'+k,FABRICS[k].label,mx[k],90,v=>v?v+'%':'Remove',v=>put(k,v))),
       fPick('mxadd','Add a Building Type',[['','Choose…'],...Object.entries(FABRICS).filter(([k,f])=>!f.none&&k!==it.fab&&!L.includes(k)).map(([k,f])=>[k,f.label])],'',v=>{ if(v){ put(v,20); panel(); } })); }
   if(!Q&&isHome(it.fab)) out.push(slide('rs','Shops on Main Roads',it.rs??SHOPS_SHARE[it.fab]??0,100,v=>v?v+'%':'None',v=>edit(id,{rs:v===SHOPS_SHARE[it.fab]?undefined:v},'rs')));
-  if(!Q&&it.fab==='redlight') out.push(slide('rz','Clubs, Shows and Hotels',it.rz??RED_SHARE,100,v=>v?v+'%':'None',v=>edit(id,{rz:v===RED_SHARE?undefined:v},'rz')));
+  const own=!Q&&STREET_SETS[it.fab]; if(own) out.push(slide('rz',it.fab==='redlight'?'Clubs, Shows and Hotels':'Chinatown Shops and Halls',it.rz??own.share,100,v=>v?v+'%':'None',v=>edit(id,{rz:v===own.share?undefined:v},'rz')));
   if(!Q&&AMONG[it.fab]) out.push(slide('cv','Churches, Schools, Corner Shops and Parks',it.cv??100,300,v=>v?v+'%':'None',v=>edit(id,{cv:v===100?undefined:v},'cv')));
   if(CHARACTERS[districtKind(it)].si&&it.si) out.push(fTick('si','Fill Whole Blocks',1,()=>{ edit(id,{si:undefined},'si'); panel(); }));
   return out; }
@@ -1125,6 +1125,7 @@ const TIPS={
   'Clear This Spot':'Takes this building away and keeps the ground empty. Nothing new is put there.',
   'Shops on Main Roads':'How much of each avenue is lined with gas stations, strip malls, diners, movie theaters and the like. They gather where two avenues meet.',
   'Clubs, Shows and Hotels':'How much of these streets the red light places take. The rest is ordinary narrow buildings lit in red, pink and violet.',
+  'Chinatown Shops and Halls':'How much of these streets the Chinatown places take: balconied tenements, tea parlors, markets, family halls and the rest. What is left is ordinary narrow shop-houses.',
   'Density':'How much of the land is built on. Lower it for empty lots and gaps.',
   'Height':'How tall buildings are here, compared with what is usual.',
   'Condition':'How well kept the area looks, from working to abandoned.',

@@ -272,7 +272,7 @@ function buildingsAlong(road, look){
       const ht=lerp(F.h[0],F.h[1],F.h[1]>100?r[4]**2.2:r[4])*(d&&d.ht?d.ht:1), foot=q=>ht>TALL&&ht>SLIM*q?ht/SLIM:q; // a tall building needs a base to match
       const N_=PATTERNS[d&&d.pat], half=N_&&N_.front?N_.a*(d.sp||1)*.5-2.5:N_&&N_.twin?N_.a*(d.sp||1)*.37:1e9; // narrow blocks are shared between both sides
       const w0=lerp(F.w[0],F.w[1],r[0]); let w=foot(miss?lent?Math.max(9,w0*(.25+.3*r[3])):Math.max(F.w[0],w0*.6):w0), dep=Math.min(half-F.set,foot(lerp(F.d[0],F.d[1],r[1])),d&&d.mx&&DRESS[d.fab]&&!isHome(d.fab)?mixOf(d).room-F.set:1e9,lent?room0-F.set:1e9); const gap=lerp(F.gap[0],F.gap[1],r[2]);
-      if(F.key==='redlight'){ const q=held.find(q=>t<q[1]+.3&&t+w>q[0]-.3); if(q){ const left=q[0]-.35-t; if(left<5.5){ t=q[1]+.35; miss=0; continue; } w=left; } } // close up to the places that stand there already
+      if(F.key==='redlight'||d&&d.fab==='chinatown'){ const q=held.find(q=>t<q[1]+.3&&t+w>q[0]-.3); if(q){ const left=q[0]-.35-t; if(left<5.5){ t=q[1]+.35; miss=0; continue; } w=left; } } // close up to the places that stand there already
       if(t+w>L){ break; }
       const A=at(t),B=at(t+w),l=dist(A,B); const t0=t; t+=w+gap; if(held.length&&held.some(q=>t0<q[1]+.3&&t0+w>q[0]-.3)){ miss=0; continue; }
       const old=d&&age[d.sc], lack=hash2(midX(A,B),midY(A,B),77); if(r[3]>(F.w[1]>30&&DRESS[F.key]&&!isHome(F.key)?1:F.fill)||l<w*.8||d&&d.sf!==undefined&&lack>d.sf/100||old&&hash2(midY(A,B),midX(A,B),78)<old[0]){ miss=0; continue; }
