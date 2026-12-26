@@ -1,7 +1,7 @@
 /* The date in the city, and everything that falls on a day: events, sessions and plot deadlines. */
-import { el, button, problem } from '../ui.js?v=20261226185225';
-import { writing } from './editor.js?v=20261226185225';
-import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261226185225';
+import { el, button, problem } from '../ui.js?v=20261226185726';
+import { writing } from './editor.js?v=20261226185726';
+import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261226185726';
 
 const DAY = 864e5, at = t => Date.parse(t + 'T00:00Z');
 export const isDate = t => /^\d{4}-\d\d-\d\d$/.test(t || '') && !isNaN(at(t));

@@ -1,19 +1,21 @@
-/* What Oracle may suggest for the almanac. A suggestion is only a card in her panel. Nothing is written until the GM presses Accept on it,
+/* What Oracle may suggest for the almanac, and the way in for her session plans (see plans.js). A suggestion is only a card in her panel. Nothing is written until the GM presses Accept on it,
    and accept() below is the only thing that writes. A player's character is refused both when she suggests and again when it would be saved. */
-import { el, button } from '../ui.js?v=20261226185225';
-import { CATS, fieldsOf } from './templates.js?v=20261226185225';
-import { MORE, NOTES, SEEN } from './entries.js?v=20261226185225';
-import { cleanTitle, same } from './pages.js?v=20261226185225';
-import { readBorn, sayBorn } from './born.js?v=20261226185225';
-import { entryNamed } from './lookups.js?v=20261226185225';
-import { NAMES, words } from './compare.js?v=20261226185225';
+import { el, button } from '../ui.js?v=20261226185726';
+import { CATS, fieldsOf } from './templates.js?v=20261226185726';
+import { MORE, NOTES, SEEN } from './entries.js?v=20261226185726';
+import { cleanTitle, same } from './pages.js?v=20261226185726';
+import { readBorn, sayBorn } from './born.js?v=20261226185726';
+import { entryNamed } from './lookups.js?v=20261226185726';
+import { PLAN, suggestPlan, savePlan, planCard } from './plans.js?v=20261226185726';
+import { NAMES, words } from './compare.js?v=20261226185726';
 
 const text = d => ({ type: 'string', description: d });
 export const EDITS = [
   { type: 'function', function: { name: 'suggest_edit', description: 'Suggests new text for one box of an existing Almanac entry. The GM sees it on a card beside the old text and decides. Open the entry first. Send the complete new text of the box, with everything that should stay.', parameters: { type: 'object', properties: { entry: text('The entry’s exact name'), box: text('The box’s name, such as Role, Backstory, Secrets or Notes'), text: text('The complete new text of the box') }, required: ['entry', 'box', 'text'] } } },
   { type: 'function', function: { name: 'suggest_entry', description: 'Suggests a new Almanac entry. The GM sees it on a card and decides. Search first, to be sure there isn’t one already.', parameters: { type: 'object', properties: { name: text('The new entry’s name'), category: { type: 'string', enum: Object.keys(CATS), description: 'What kind of entry it is' }, boxes: { type: 'array', description: 'What to write in it. Leave out any box you have nothing for.', items: { type: 'object', properties: { box: text('The box’s name'), text: text('What to write in it') }, required: ['box', 'text'] } } }, required: ['name', 'category', 'boxes'] } } },
 ];
-export const isEdit = name => EDITS.some(t => t.function.name === name);
+/* the suggestions there are, with the modules that are on */
+export const offers = ctx => [...(ctx.has('almanac') ? EDITS : []), ...(ctx.has('sessions') ? [PLAN] : [])];
 
 /* ---- boxes ---- */
 const LINE = 200, LONG = 20000, plain = t => String(t).toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z' ]/g, '').trim();
@@ -35,6 +37,7 @@ const shown = ([, , kind, opts], v) => kind === 'pick' ? opts.find(o => o[0] ===
 /* ---- suggesting ---- */
 /* read: a Map of what she has been shown of each box this conversation. Returns { said, card }: said goes back to her. */
 export function suggest(ctx, name, a, { open, read }) {
+  if (name === 'suggest_plan') return suggestPlan(ctx, a);
   return name === 'suggest_entry' ? newEntry(ctx, a, open) : oneBox(ctx, a, open, read);
 }
 const SHUT = 'Secrets are switched off for you, so you can’t suggest anything for that box.';
@@ -78,6 +81,7 @@ export class Not extends Error {}
 /* Saves what the card says. Throws a Not, with words for the GM, if it can't or shouldn't be. */
 export async function accept(ctx, c) {
   const { entries, history } = ctx;
+  if (c.kind === 'plan') return savePlan(ctx, c, Not);
   if (c.kind === 'new') {
     if (ctx.resolve(cleanTitle(c.name))) throw new Not('Something called ' + c.name + ' was added since, so this one wasn’t.');
     if (['person', 'faction'].includes(c.cat) && !ctx.app()) throw new Not('The map hasn’t loaded yet. Try again in a moment.');
@@ -100,6 +104,7 @@ export async function accept(ctx, c) {
 /* ---- the card ---- */
 /* on: { save, undo, no, look(card) }, and redraw() after something on the card itself changes */
 export function cardOf(ctx, c, on) {
+  if (c.kind === 'plan') return planCard(ctx, c, on);
   const e = c.key && ctx.entries.get(c.key), open = c.state === '' && !c.busy, name = e ? el('button', { type: 'button', class: 'to ' + e.cat, onclick: () => ctx.open({ sort: 'entry', id: e.key }) }, e.name) : el('b', {}, c.name);
   const kindOf = k => boxesOf(e || { cat: c.cat, item: c.kind === 'edit' }).find(b => b[0] === k) || [k, '', 'long'], out = [el('small', {}, c.kind === 'new' ? 'New ' + CATS[c.cat].one : 'Suggested Change'), el('h3', {}, name, c.kind === 'edit' && ': ' + c.label)];
   /* one box to type in, for the GM's own version */
@@ -125,4 +130,4 @@ export function cardOf(ctx, c, on) {
   return el('article', { class: 'sugg ' + (c.state || 'open') }, ...out);
 }
 /* A newer suggestion for the same box takes the older one's place. */
-export const replaces = (a, b) => !b.state && !b.busy && a.kind === b.kind && (a.kind === 'edit' ? a.key === b.key && a.k === b.k : same(a.name, b.name));
+export const replaces = (a, b) => !b.state && !b.busy && a.kind === b.kind && (a.kind === 'plan' ? a.sid === b.sid : a.kind === 'edit' ? a.key === b.key && a.k === b.k : same(a.name, b.name));

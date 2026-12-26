@@ -1,15 +1,15 @@
 /* Oracle, the GM's assistant: a panel beside the campaign, opened only when the GM asks for it.
-   She reads, talks and suggests changes to the almanac. Nothing is written unless the GM presses Accept on a suggestion (see edits.js)
-   or Save to Brainstorm on a reply. She can't touch plans or the map. A conversation is gone when the page is reloaded. */
-import { el, button, toast, problem } from '../ui.js?v=20261226185225';
-import { render } from './markdown.js?v=20261226185225';
-import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226185225';
-import { connect } from './connect.js?v=20261226185225';
-import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226185225';
-import { EDITS, isEdit, suggest, note, accept, cardOf, replaces, boxList, Not } from './edits.js?v=20261226185225';
-import { Changed } from './history.js?v=20261226185225';
-import { voice } from './voice.js?v=20261226185225';
-import { say } from './calendar.js?v=20261226185225';
+   She reads, talks and suggests changes to the almanac and drafts session plans. Nothing is written unless the GM accepts a suggestion (see edits.js and
+   plans.js) or presses Save to Brainstorm on a reply. She can't touch the map. A conversation is gone when the page is reloaded. */
+import { el, button, toast, problem } from '../ui.js?v=20261226185726';
+import { render } from './markdown.js?v=20261226185726';
+import { services, ask, wordsIn, isLocal, Refused } from './services.js?v=20261226185726';
+import { connect } from './connect.js?v=20261226185726';
+import { TOOLS, DOING, lookUp, contents, restMap } from './lookups.js?v=20261226185726';
+import { offers, suggest, note, accept, cardOf, replaces, boxList, Not } from './edits.js?v=20261226185726';
+import { Changed } from './history.js?v=20261226185726';
+import { voice } from './voice.js?v=20261226185726';
+import { say } from './calendar.js?v=20261226185726';
 
 const PICK = 'metroscape-oracle-now', ROUNDS = 12, CARDS = 12;
 /* How many characters each part may take. A model at home has little room, and forgets the start when it runs out. */
@@ -27,12 +27,12 @@ const canRead = s => s.tested !== 'chat', canEdit = s => canRead(s) && s.tested 
 
 /* One question and everything she looks up to answer it. Whatever goes wrong, the log is put back as it was. */
 async function answer(ctx, t, item) {
-  const s = current(), run = t.run = new AbortController(), signal = run.signal, start = t.log.length, open = !!s.shy, room = ROOM[isLocal(s) ? 'small' : 'big'], edits = canEdit(s) && ctx.has('almanac'), tools = canRead(s) ? [...TOOLS, ...(edits ? EDITS : [])] : null;
+  const s = current(), run = t.run = new AbortController(), signal = run.signal, start = t.log.length, open = !!s.shy, room = ROOM[isLocal(s) ? 'small' : 'big'], edits = canEdit(s) ? offers(ctx) : [], can = n => edits.some(t => t.function.name === n), tools = canRead(s) ? [...TOOLS, ...edits] : null;
   let cards = 0;
   const doing = w => { t.doing = w; paint?.(); };
   item.state = 'wait'; doing('Thinking');
   try {
-    const list = await contents(ctx, open, room.contents, signal), system = { role: 'system', content: voice({ today: ctx.pages.today && say(ctx.pages.today), contents: list, tools: !!tools, open, boxes: edits && boxList() }) };
+    const list = await contents(ctx, open, room.contents, signal), system = { role: 'system', content: voice({ today: ctx.pages.today && say(ctx.pages.today), contents: list, tools: !!tools, open, boxes: can('suggest_edit') && boxList(), plans: can('suggest_plan') }) };
     let words = item.text;
     if (item.about) words = '(I have “' + item.about.name + '” open.)\n\n' + words;
     if (item.about && !tools) words = await lookUp(ctx, 'open', { name: item.about.name }, { open, room: room.page, signal }) + '\n\n---\n\n' + words;
@@ -58,8 +58,8 @@ async function answer(ctx, t, item) {
         else if (round >= ROUNDS - 2) said = 'That’s enough looking things up. Answer now with what you have.';
         else {
           const name = c.function?.name || '';
-          if (edits && isEdit(name)) {
-            doing('Writing a suggestion');
+          if (can(name)) {
+            doing(name === 'suggest_plan' ? 'Drafting the plan' : 'Writing a suggestion');
             const r = cards >= CARDS ? { said: 'That’s enough suggestions for one answer. Wait for the GM.' } : suggest(ctx, name, a, { open, read: t.read });
             if (r.card) { cards++; for (const q of t.shown) if (q.card && replaces(r.card, q.card)) { q.card.state = 'old'; touch(q); } t.shown.push({ card: r.card, v: 0 }); paint?.(); }
             t.log.push({ role: 'tool', tool_call_id: c.id, content: r.said }); continue;
@@ -125,20 +125,23 @@ export function oracle(ctx, seeing, turned) {
   const drawn = new Map();
   /* What the buttons on a suggestion do. */
   const cardActs = q => {
-    const c = q.card, redraw = () => { touch(q); paint?.(); }, tell = w => talk.shown.includes(q) && talk.news.push(w), what = c.kind === 'new' ? 'the new entry ' + c.name : c.label + ' on ' + c.name;
+    const c = q.card, redraw = () => { touch(q); paint?.(); }, tell = w => talk.shown.includes(q) && talk.news.push(w), what = c.kind === 'plan' ? 'the plan for ' + c.name : c.kind === 'new' ? 'the new entry ' + c.name : c.label + ' on ' + c.name;
     return { redraw,
       async save() {
         if (c.busy) return;
+        if (c.state) return 'This draft was replaced by a newer one. Close it and open that.';
         c.busy = true; c.why = ''; redraw();
         try {
           // whatever is still being typed on the page goes in first, so that it can't be lost under hers
           await ctx.settle();
-          await accept(ctx, c); c.state = 'saved'; ctx.redrawn(c.key); talk.read.set(c.key + ' ' + c.k, c.now);
-          tell('the GM accepted ' + what + '.');
-        } catch (e) { if (e instanceof Not) c.why = e.message; else problem(e); }
+          await accept(ctx, c); c.state = 'saved'; ctx.redrawn(c.key); if (c.kind === 'edit') talk.read.set(c.key + ' ' + c.k, c.now);
+          tell('the GM accepted ' + what + (c.kind === 'plan' ? ', with ' + c.parts.filter(p => p.on).length + ' of its ' + c.parts.length + ' parts' : '') + '.');
+          if (c.kind === 'plan') ctx.open({ sort: 'session', id: c.key });
+        } catch (e) { if (e instanceof Not) c.why = e.message; else { problem(e); c.why = 'That didn’t save. Check your connection and try again.'; } }
         c.busy = false; redraw();
+        return c.state === 'saved' || c.why;
       },
-      no() { c.state = 'no'; c.editing = false; tell('the GM declined ' + what + '.'); redraw(); },
+      no() { if (c.state || c.busy) return; c.state = 'no'; c.editing = false; tell('the GM declined ' + what + '.'); redraw(); },
       async undo() {
         try { await ctx.settle(); await ctx.history.undo(c.step); c.state = 'undone'; ctx.redrawn(c.key); tell('the GM undid ' + what + '.'); } catch (e) { if (e instanceof Changed) c.why = e.message; else problem(e); }
         redraw();
@@ -166,7 +169,7 @@ export function oracle(ctx, seeing, turned) {
   function restart(why) { talk.log = []; talk.read.clear(); talk.news = []; if (talk.shown.length) talk.shown.push({ line: why + ' She starts fresh from here.' }); draw(true); }
   function draw(down) {
     const s = current(), stay = down || said.scrollHeight - said.scrollTop - said.clientHeight < 60, last = talk.shown.at(-1);
-    const start = s ? [el('p', {}, canEdit(s) ? 'She can read your Almanac, your plans and the map, and suggest changes to the Almanac. Nothing is saved until you accept it.' : canRead(s) ? 'She can read your Almanac, your plans and the map, and talk them through with you. This model can’t suggest changes.' : 'This model can chat but can’t look things up. She only sees the page you have open.'), el('p', {}, 'What she reads to answer you is sent to ' + s.name + '. The chat is gone when you reload the page.')] : [el('p', {}, 'Connect a language model first. Then she can talk.')];
+    const start = s ? [el('p', {}, canEdit(s) ? 'She can read your Almanac, your plans and the map, suggest changes to the Almanac, and draft session plans. Nothing is saved until you accept it.' : canRead(s) ? 'She can read your Almanac, your plans and the map, and talk them through with you. This model can’t suggest changes or plans.' : 'This model can chat but can’t look things up. She only sees the page you have open.'), el('p', {}, 'What she reads to answer you is sent to ' + s.name + '. The chat is gone when you reload the page.')] : [el('p', {}, 'Connect a language model first. Then she can talk.')];
     said.replaceChildren(...(talk.shown.length ? talk.shown.map(q => { const key = q.card ? q.v : [q.state, q.saved, q === talk.shown.findLast(x => x.text && !x.her), !!talk.run].join(); let d = drawn.get(q); if (!d || (!q.her && d.key !== key)) drawn.set(q, d = { key, n: bubble(q) }); return d.n; }) : [el('div', { class: 'dim start' }, ...start)]));
     busy.textContent = talk.doing ? talk.doing + '…' : '';
     send.textContent = talk.run ? 'Stop' : 'Send'; send.className = talk.run ? 'line' : 'main'; send.disabled = !s;
@@ -193,6 +196,6 @@ export function oracle(ctx, seeing, turned) {
   return { node, show, look, get open() { return !node.hidden; },
     names() { drawn.clear(); if (!node.hidden) draw(); },
     /* an Undo somewhere else took one of her changes back */
-    undone() { for (const q of talk.shown) if (q.card?.state === 'saved' && q.card.step && !ctx.history.has(q.card.step)) { if (ctx.entries.get(q.card.key) ? q.card.kind === 'edit' && ctx.entries.value(ctx.entries.get(q.card.key), q.card.k) !== q.card.now : q.card.kind === 'new') q.card.state = 'undone'; touch(q); } if (!node.hidden) draw(); },
+    undone() { for (const q of talk.shown) if (q.card?.state === 'saved' && q.card.step && !ctx.history.has(q.card.step)) { if (q.card.step.undone) q.card.state = 'undone'; touch(q); } if (!node.hidden) draw(); },
     stop() { if (paint === mine) paint = null; if (!talk.run) restMap(); } };
 }

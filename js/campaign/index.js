@@ -1,25 +1,25 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226185225';
-import { sound } from '../sound.js?v=20261226185225';
-import { mark } from '../paper.js?v=20261226185225';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226185225';
-import { makeHeroes, mirror } from './heroes.js?v=20261226185225';
-import { makeFavorites } from '../favorites.js?v=20261226185225';
-import { makeEntries } from './entries.js?v=20261226185225';
-import { CATS } from './templates.js?v=20261226185225';
-import { almanac, startOn } from './almanac.js?v=20261226185225';
-import { connections } from './web.js?v=20261226185225';
-import { calendar, say } from './calendar.js?v=20261226185225';
-import { sessions } from './sessions.js?v=20261226185225';
-import { plots } from './plots.js?v=20261226185225';
-import { foes } from './foes.js?v=20261226185225';
-import { clues } from './clues.js?v=20261226185225';
-import { capture } from './capture.js?v=20261226185225';
-import { ideas } from './ideas.js?v=20261226185225';
-import { makeHistory, Changed } from './history.js?v=20261226185225';
-import { oracle } from './oracle.js?v=20261226185225';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226185726';
+import { sound } from '../sound.js?v=20261226185726';
+import { mark } from '../paper.js?v=20261226185726';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226185726';
+import { makeHeroes, mirror } from './heroes.js?v=20261226185726';
+import { makeFavorites } from '../favorites.js?v=20261226185726';
+import { makeEntries } from './entries.js?v=20261226185726';
+import { CATS } from './templates.js?v=20261226185726';
+import { almanac, startOn } from './almanac.js?v=20261226185726';
+import { connections } from './web.js?v=20261226185726';
+import { calendar, say } from './calendar.js?v=20261226185726';
+import { sessions } from './sessions.js?v=20261226185726';
+import { plots } from './plots.js?v=20261226185726';
+import { foes } from './foes.js?v=20261226185726';
+import { clues } from './clues.js?v=20261226185726';
+import { capture } from './capture.js?v=20261226185726';
+import { ideas } from './ideas.js?v=20261226185726';
+import { makeHistory, Changed } from './history.js?v=20261226185726';
+import { oracle } from './oracle.js?v=20261226185726';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000, ROOMY = 1300; // from ROOMY up, the map and Oracle can both sit beside the page
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
@@ -128,7 +128,7 @@ export function campaign(box, me) {
   }
   function drawBar() {
     const goBack = button('Back', back); goBack.disabled = !mem.back.length;
-    const undo = button('Undo', undoIt), h = ctx.history.last; undo.disabled = !h; undo.title = h ? 'Undo ' + (h.fresh ? 'adding ' + h.name : h.label + ' on ' + h.name) : 'Nothing in the Almanac to undo';
+    const undo = button('Undo', undoIt), h = ctx.history.last; undo.disabled = !h; undo.title = h ? 'Undo ' + (h.fresh ? 'adding ' + h.name : h.back ? h.label : h.label + ' on ' + h.name) : 'Nothing to undo in the Almanac';
     const list = button('List', () => box.classList.remove('reading')); list.classList.add('phoneonly'); list.hidden = rail.hidden;
     const beside = button('Map Beside', async () => { mem.beside = !mem.beside; if (mem.beside && her.open && innerWidth < ROOMY) her.show(false); drawBar(); await me.dock(mem.beside); }); beside.setAttribute('aria-pressed', String(mem.beside)); beside.classList.add('wideonly');
     const oracled = button('Oracle', () => her.show(!her.open)); oracled.setAttribute('aria-pressed', String(her.open));
@@ -140,7 +140,7 @@ export function campaign(box, me) {
   async function undoIt() {
     if (undoing) return;
     undoing = true;
-    try { await ctx.settle(); const s = await ctx.history.undo(); if (s) { ctx.redrawn(s.key); toast(s.fresh ? s.name + ' was taken out again.' : s.label + ' on ' + s.name + ' is back to what it was.'); } }
+    try { await ctx.settle(); const s = await ctx.history.undo(); if (s) { ctx.redrawn(s.key); toast(s.back ? 'Undid ' + s.label + '.' : s.fresh ? s.name + ' was taken out again.' : s.label + ' on ' + s.name + ' is back to what it was.'); } }
     catch (e) { if (e instanceof Changed) toast(e.message); else problem(e); }
     undoing = false; her.undone();
   }
