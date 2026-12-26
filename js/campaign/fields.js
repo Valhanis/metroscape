@@ -1,8 +1,8 @@
 /* An entry's fields, to read or to fill in. The almanac and a player's own Characters tab both use these. */
-import { el, problem } from '../ui.js?v=20261226184539';
-import { render } from './markdown.js?v=20261226184539';
-import { linkHelp } from './editor.js?v=20261226184539';
-import { ageOf, sayBorn, dateBox } from './born.js?v=20261226184539';
+import { el, problem } from '../ui.js?v=20261226185225';
+import { render } from './markdown.js?v=20261226185225';
+import { linkHelp } from './editor.js?v=20261226185225';
+import { ageOf, sayBorn, dateBox } from './born.js?v=20261226185225';
 
 export const inlineOf = (ctx, t) => { const n = render(t, { link: ctx.link, tag: ctx.tag })[0]; return n?.tagName === 'P' ? [...n.childNodes] : [t]; };
 /* F: fields as in templates.js. value(key) gives what each holds. today: the date in the city, for ages. */
@@ -11,7 +11,7 @@ export function readFields(ctx, F, value, today) {
   return [facts.length > 0 && el('dl', { class: 'facts' }, ...facts.flatMap(([k, label, kind, opts]) => [el('dt', {}, label), el('dd', {}, ...(kind === 'date' ? [sayBorn(value(k)) + (k === 'born' && age ? ' (' + age + ')' : '')] : kind === 'pick' ? [opts.find(o => o[0] === value(k))?.[1] || ''] : inlineOf(ctx, value(k))))])),
     ...filled.filter(f => f[2] === 'long').map(([k, label]) => el('section', { class: 'part' + (k === 'secret' ? ' private' : '') }, el('h3', {}, label), el('div', { class: 'prose' }, ...render(value(k), { link: ctx.link, tag: ctx.tag }))))].filter(Boolean);
 }
-/* save(key, value, was) may return a promise. note(key): words beside the label, if any. keeps save whatever is still being typed. */
+/* save(key, value, was) may return a promise. note(key): words beside the label, if any. keeps save whatever is still being typed, and wait for what is already on its way. */
 export function askFields(ctx, F, value, save, { today, note } = {}) {
   let queue = Promise.resolve();
   const keeps = [], nodes = [];
@@ -28,5 +28,6 @@ export function askFields(ctx, F, value, save, { today, note } = {}) {
     const id = 'f-' + k.replace('@', 'm-'), says = note?.(k); i.id = id;
     nodes.push(el('div', { class: 'ask' }, el('div', { class: 'row' }, el('label', { for: id }, label), says && el('small', { class: 'dim' }, says)), help?.node, i));
   }
+  keeps.push(() => queue.catch(() => {}));
   return { nodes, keeps };
 }
