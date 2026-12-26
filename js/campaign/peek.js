@@ -1,10 +1,10 @@
 /* A short version of an entry for the table: how to play them, what they hide and their stat block, without leaving the session. */
-import { el, button } from '../ui.js?v=20261226023920';
-import { render } from './markdown.js?v=20261226023920';
-import { statView } from './stats.js?v=20261226023920';
-import { fieldsOf, leftOver, STATUS } from './templates.js?v=20261226023920';
-import { ageOf } from './born.js?v=20261226023920';
-import { face } from './portrait.js?v=20261226023920';
+import { el, button } from '../ui.js?v=20261226033633';
+import { render } from './markdown.js?v=20261226033633';
+import { statView } from './stats.js?v=20261226033633';
+import { fieldsOf, leftOver, STATUS } from './templates.js?v=20261226033633';
+import { ageOf } from './born.js?v=20261226033633';
+import { face } from './portrait.js?v=20261226033633';
 
 const FIRST = ['looks', 'face', 'voice', 'wants', 'fears', 'now', 'secret'];
 export function peek(ctx, key, close) {

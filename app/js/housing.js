@@ -86,3 +86,23 @@ function drawStreetHouse(g,q,o){ const {X,Y,s,lift}=o, D=DRESSED(q), c=q.c, W=di
   if(q.sh&&D.signs&&fine&&q.sd%10<D.signs*10&&!dead){ const p=at(.82,-.9*mv), z=4*up, hh=Math.min(5.5,H-5)*up; if(hh>3){ const x=X(p[0])-.5*s, y=Y(p[1])-z-hh; g.fillStyle=['#b0483c','#3f8a7a','#b08a3c','#a04a6a'][q.sd%4]; g.fillRect(x,y,s,hh); if(close){ g.fillStyle='#e6d3a0'; for(let i=0;i<4;i++) g.fillRect(x+.28*s,y+hh*(.08+i*.23),.44*s,hh*.13); } } }
   if(s<1.35) return; roofThings(g,q,o,P,H*up,roofOf(q).filter(r=>look!=='gable'||r[0]==='chim'),cw);
 }
+
+/* the looks that a building taken from a street brings with it */
+const asOnStreet=k=>!!DRESS[k]||k==='shack';
+/* A shack: walls of boards, tin and old signs under a roof of whatever sheets there were, held down with tires, and a stovepipe. o as for drawHouse; o.top: a color of its own */
+const SHACK_WALLS=['#5a4a38','#4f4a40','#4a5552','#6a4a36','#57503c','#465058'], SHACK_TIN=['#7a5640','#6b6f6a','#5c6664','#80664a','#4f5a5c','#6e4a38'], SHACK_TARP=['#3f6478','#4a6b4e','#8a6a3a'];
+function drawShack(g,q,o){ const {X,Y,s,lift}=o, c=q.c, sd=q.sd%9973, h=n=>hash2(sd,n,57), of=(l,n)=>l[Math.floor(h(n)*l.length)], dead=q.dk, up=lift*s*1.5, H=Math.min(q.h,7), W=dist(c[0],c[1]), D=dist(c[1],c[2]), cw=area(c)>0, tone=(k,e)=>mixed(k,dead?'#1a1b1a':'#0c0e10',dead?.35:e);
+  const at=(u,v)=>[lerp(lerp(c[0][0],c[1][0],u),lerp(c[3][0],c[2][0],u),v),lerp(lerp(c[0][1],c[1][1],u),lerp(c[3][1],c[2][1],u),v)], shape=(l,col)=>{ g.beginPath(); l.forEach(([p,z],i)=>{ const x=X(p[0]), y=Y(p[1])-z*up; i?g.lineTo(x,y):g.moveTo(x,y); }); g.closePath(); if(col){ g.fillStyle=col; g.fill(); } };
+  /* the roof: one slope, or two that meet along the longer way. top(u,v): how high it is there */
+  const pitched=h(1)<.42, long=W>D, low=H*.72, tilt=h(2)<.5, top=(u,v)=>pitched?lerp(low,H,1-Math.abs((long?v:u)*2-1)):lerp(low,H,tilt?v:1-v), wall=of(SHACK_WALLS,3), tin=o.top||of(SHACK_TIN,4), mid=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+  const C=[[0,0],[1,0],[1,1],[0,1]]; for(let i=0;i<4;i++){ let a=C[i], b=C[(i+1)&3]; if(!cw)[a,b]=[b,a]; const p=at(...a), r=at(...b); if(r[0]>=p[0]-.01) continue; const m=mid(a,b,.5), t=(f,z)=>{ const e=mid(b,a,f); return [at(...e),z*top(...e)]; }, shade=p[1]<r[1]?.5:.26; /* a wall that faces the viewer, in odd lengths of whatever came to hand */
+    shape([[r,0],[p,0],[p,top(...a)],[at(...m),top(...m)],[r,top(...b)]],tone(wall,shade)); const w=i%2?D:W, n=Math.max(2,Math.round(w/2)); if(s>1.5) for(let k=0;k<n;k++) if(h(20+i*7+k)<.38) shape([t(k/n,0),t((k+1)/n,0),t((k+1)/n,.94),t(k/n,.94)],tone(of(h(30+k)<.5?SHACK_TIN:SHACK_WALLS,40+i*5+k),shade));
+    if(s>1.5&&(i===0||w>5)){ const d=.18+h(50+i)*.34, e=1/w; if(i===0) shape([t(d,0),t(d+e,0),t(d+e,.72),t(d,.72)],tone('#1a1d1c',.1)); const f=d+.3; shape([t(f,.34),t(f+e*1.1,.34),t(f+e*1.1,.74),t(f,.74)],!dead&&h(60+i)<.55?INK.lit:'#14181a'); } }
+  const over=(u,v)=>[u<.5?u-.4/W*(1-u*2):u+.4/W*(u*2-1),v<.5?v-.4/D*(1-v*2):v+.4/D*(v*2-1)], R=(u0,v0,u1,v1,col,k=0)=>shape([[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>[at(...over(u,v)),top(u,v)+k]),col), light=mixed(tin,'#14181a',.14), dark=mixed(tin,'#0c0e10',.34), north=(u0,v0,u1,v1)=>at(u0,v0)[1]<at(u1,v1)[1];
+  const halves=!pitched?[[0,0,1,1]]:long?[[0,0,1,.5],[0,.5,1,1]]:[[0,0,.5,1],[.5,0,1,1]]; if(pitched&&!(long?north(.5,0,.5,1):north(0,.5,1,.5))) halves.reverse(); halves.forEach((q,i)=>{ R(...q,dead?tone(tin,.3):i||!pitched?light:dark); if(s>1.6){ g.strokeStyle='rgba(10,12,13,.5)'; g.lineWidth=.6; g.stroke(); } });
+  if(s<=1.6) return;
+  /* one sheet of another color, or a tarp */
+  { const q=halves[halves.length-1], a=h(5)*.5, b=h(6)*.4, u0=lerp(q[0],q[2],a), v0=lerp(q[1],q[3],b); if(h(7)<.75) R(u0,v0,lerp(u0,q[2],.45+h(8)*.4),lerp(v0,q[3],.5+h(9)*.4),dead?tone(tin,.45):h(10)<.3?of(SHACK_TARP,11):mixed(of(SHACK_TIN,12),'#c8bfa4',.1),.05); }
+  if(s>2.4){ g.beginPath(); const n=Math.round((long?W:D)/.9); for(const [u0,v0,u1,v1] of halves) for(let i=1;i<n;i++){ const f=i/n, a=long?[f,v0]:[u0,f], b=long?[f,v1]:[u1,f], p=at(...a), r=at(...b); g.moveTo(X(p[0]),Y(p[1])-top(...a)*up); g.lineTo(X(r[0]),Y(r[1])-top(...b)*up); } g.strokeStyle='rgba(12,14,15,.28)'; g.lineWidth=Math.max(.5,.12*s); g.stroke();
+    g.strokeStyle='#17191a'; g.lineWidth=Math.max(.7,.26*s); for(let i=0;i<3;i++) if(h(70+i)<.4){ const u=.2+h(73+i)*.6, v=.2+h(76+i)*.6, p=at(u,v); g.beginPath(); g.ellipse(X(p[0]),Y(p[1])-(top(u,v)+.1)*up,.42*s,.34*s,0,0,7); g.stroke(); } }
+  if(h(13)<.6){ const u=.25+h(14)*.5, v=.3+h(15)*.4, p=at(u,v), x=X(p[0]), y=Y(p[1])-top(u,v)*up; g.beginPath(); g.moveTo(x,y); g.lineTo(x,y-2.4*up); g.strokeStyle='#8b8f8a'; g.lineWidth=Math.max(.8,.34*s); g.stroke(); g.fillStyle='#4a4e4c'; g.fillRect(x-.36*s,y-2.4*up-.25*s,.72*s,.3*s); } }

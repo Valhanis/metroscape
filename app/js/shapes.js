@@ -14,10 +14,11 @@ const FORMS = {
   press:  {label:'Newspaper building', size:[50,46,110], c:'#8d7d58', c2:'#b9a878'},
   wedge:  {label:'Flatiron', size:[34,62,85], c:'#7a6a58', c2:'#a39a80'},
   clock:  {label:'Clock tower', size:[22,22,75], c:'#7a6250', c2:'#4b6a60'},
-  mast:   {label:'Radio station', size:[32,26,85], c:'#5b5550', c2:'#a0483a'},
-  dome:   {label:'Domed hall', size:[90,58,70], c:'#a39a80', c2:'#5f7f73'},
+  mast:   {label:'Radio station', size:[40,34,62], c:'#b5ab92', c2:'#3f6f72'},
+  dome:   {label:'City hall with a dome', size:[92,60,60], c:'#9a8f76', c2:'#4b7a6c'},
+  decohall:{label:'City hall with a star tower', size:[96,64,186], c:'#9c927a', c2:'#4b6a60'},
   temple: {label:'Columned hall', size:[62,46,26], c:'#a39a80', c2:'#6d6a5c'},
-  quad:   {label:'Around a courtyard', size:[80,64,26], c:'#7a5a4a', c2:'#4d5a60'},
+  quad:   {label:'Around a courtyard', size:[80,64,37], c:'#7a4f3e', c2:'#4d5a60'},
   wings:  {label:'Hospital or ministry', size:[110,70,48], c:'#8b8674', c2:'#5c6361'},
   fort:   {label:'Prison in an old fort', size:[430,405,25], c:'#8a5644', c2:'#5d6668'},
   policehq:{label:'Police headquarters', size:[60,50,66], c:'#7d7462', c2:'#4d5a5e'},
@@ -320,6 +321,7 @@ const FORMS = {
   lumberyard:{label:'Lumberyard', size:[62,46,12], c:'#8a6a4a', c2:'#55604f'},
   incinerator:{label:'City incinerator', size:[56,44,62], c:'#6e5444', c2:'#4a5254'},
   watchworks:{label:'Watch factory', size:[50,34,42], c:'#7c5444', c2:'#4f6a62'},
+  plain:  {label:'Plain Block', size:[18,16,14], c:'#6b4a3c', c2:'#a39880', free:1, hidden:1}, // what a building with no shape is drawn as; see everyday.js
   manor:  {label:'Mansion', size:[52,30,17], c:'#7d5548', c2:'#3b4246'},
   hotel:  {label:'Grand hotel', size:[66,50,72], c:'#8d7d58', c2:'#4b6a60'},
   hall:   {label:'Pitched-roof hall', size:[36,22,12], c:'#6b4a3e', c2:'#3f4a4e'},
@@ -329,7 +331,7 @@ const FORMS = {
   arena:  {label:'Covered arena', size:[130,110,36], c:'#5c6468', c2:'#7f8a8e'},
   opera:  {label:'Theater or opera house', size:[56,80,34], c:'#8d7d58', c2:'#5f7f73'},
   pavilion:{label:'Round pavilion', size:[34,34,16], c:'#8a5a4a', c2:'#b0695a'},
-  green:  {label:'Greenhouse', size:[24,60,10], c:'#7f9a94', c2:'#a3bdb5'},
+  green:  {label:'Greenhouse', size:[46,54,13], c:'#7a5646', c2:'#4d5a56'},
   factory:{label:'Factory', size:[110,60,42], c:'#6a4a3e', c2:'#4a4f4f'},
   power:  {label:'Power station', size:[150,70,110], c:'#6b4a3e', c2:'#54504a'},
   stack:  {label:'Smokestack', size:[10,10,90], c:'#7c4a3c', c2:'#a39a80', fine:1},
@@ -432,19 +434,19 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
   const columns=(y,a,n,z0,z1)=>{ for(let i=0;i<n;i++) S(O(-a/2+a*(i+.5)/n,y,Math.min(2.6,a/n*.5),undefined,6),z0,z1,0); };
   /* a flat picture on an upright wall. side: 0 front, 1 right, 2 back, 3 left; at: how far that wall stands from the middle; P: [along the wall, height] */
   const art=(side,at,P,look)=>{ const w3=P.map(([a,z])=>[put([[a,-at],[at,a],[-a,at],[-at,-a]][side]),z*H]), n=[[0,-1],[1,0],[0,1],[-1,0]][side]; /* ny: how far the wall turns to the viewer */ mass.push({art:F.cw<0&&!look.open?w3.reverse():w3,b:w3.map(q=>q[0]),ny:F.u[1]*n[0]+F.v[1]*n[1],...look}); };
+  /* pictures of one look on the wall from a to b, seen with b on the right: [along it from a, height] */
+  const wallArt=(a,b,L,look)=>{ const l=dist(a,b)||1, ux=(b[0]-a[0])/l, uy=(b[1]-a[1])/l, ny=F.u[1]*uy-F.v[1]*ux; if(ny>=.03) mass.push({many:L.map(P=>P.map(([t,z])=>[put([a[0]+ux*t,a[1]+uy*t]),z*H])),art:1,b:[put(a),put(b)],ny,...look}); };
   let kit=false; /* parts from the kit may lap a little: a porch let into a wall still stands in front of it */
-  const boxed=()=>(kit=true,{S,R,O,gable,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,it,/* add to what was laid down first, under everything else */ floor:f=>{ const was=mass; mass=M_.find(m=>m.length)||mass; f(); mass=was; }});
+  const boxed=()=>(kit=true,{S,R,O,gable,group:b=>{ group(); if(b) mass.box=b; },F,w,d,H,art,wallArt,it,/* add to what was laid down first, under everything else */ floor:f=>{ const was=mass; mass=M_.find(m=>m.length)||mass; f(); mass=was; }});
   group();
   if(it.make) it.make({S,R,O,group,gable,hip,dome,columns,to,w,d}); else switch(it.bf){
     case 'policehq': case 'precinct': case 'precinct2': if(it.bf==='precinct'){ S(R(0,d*.1,w*.98,d*.8),0,.02,'#2b2d2c',undefined,{dull:1,plain:1}); mass.low=1; group(); } policeForm({S,R,O,group,hip,w,d,H,art,it}); break;
     case 'wedge': { if(!it.tar){ skylineForm(boxed()); break; } /* one among a street's own buildings: a tarred roof like theirs, with a stair and a water tank */
       const p=[[-w*.07,-d/2],[w*.07,-d/2],[w/2,d/2],[-w/2,d/2]]; S(p,0,.94); S(to(p,1.05),.94,.97,1); S(to(p,.95),.97,.972,'#3a3c3b',undefined,{dull:1,plain:1}); group(); mass.nudge=1; S(R(w*.1,d*.33,3.4,2.8),.97,.97+2.4/H,'#5a5c59',undefined,{dull:1,plain:1}); if(w>12) S(O(-w*.14,d*.22,2.8,undefined,8),.97+1/H,.97+3.8/H,'#6b4f3c',undefined,{dull:1,plain:1}); break; }
     case 'clock': { S(R(0,0,w,d),0,.14); S(R(0,0,w*.72,d*.72),.14,.6); S(R(0,0,w*.84,d*.84),.6,.76,0,undefined,{face:1}); S(R(0,0,w*.92,d*.92),.76,.78,1); S(R(0,0,w*.6,d*.6),.78,.84); S(R(0,0,w*.74,d*.74),.84,1,1,R(0,0,.4,.4)); break; }
-    case 'mast': { const k=.18; S(R(0,0,w,d),0,k); S(R(0,d*.12,w*.5,d*.4),k,k+.05,1); S(R(0,d*.12,w*.2,w*.2),k+.05,.97,1,R(0,d*.12,.7,.7),{lattice:1}); S(O(0,d*.12,2.4,undefined,6),.97,1,'#ff5a45'); break; }
-    case 'dome': { const b=.36; S(R(0,0,w,d),0,b*.82); for(const i of [-1,1]) S(R(i*w*.4,0,w*.2,d*1.02),0,b*.95); S(R(0,0,w*.5,d*.86),b*.82,b); const k=Math.min(w*.42,d*.74); S(O(0,0,k),b,.55); S(O(0,0,k*1.08),.55,.57,0); dome(0,0,k*.98,.57,.89); S(O(0,0,k*.18,undefined,8),.89,.95); S(O(0,0,k*.18,undefined,8),.95,1,1,O(0,0,.3,undefined,8)); group(); S(R(0,-d*.5-2,w*.36,5),0,.03); columns(-d*.5-2,w*.32,6,.03,b*.62); gable(0,-d*.5-1.5,w*.36,6,b*.62,b*.9,0); break; }
+    case 'dome': case 'decohall': case 'quad': case 'green': case 'mast': hallForm(boxed()); break;
     case 'temple': S(R(0,0,w,d),0,.1); S(R(0,d*.06,w*.84,d*.78),.1,.68); group(); columns(-d*.42,w*.86,8,.1,.68); group(); S(R(0,0,w*.94,d*.94),.68,.76); gable(0,0,w*.94,d*.94,.76,1); break;
     case 'fort': fortForm(boxed()); break;
-    case 'quad': { const t=Math.min(w,d)*.27; for(const [x,y,a,b,l] of [[0,d/2-t/2,w,t,'x'],[-w/2+t/2,0,t,d-t*1.9,'y'],[w/2-t/2,0,t,d-t*1.9,'y'],[0,-d/2+t/2,w,t,'x']]){ group(); S(R(x,y,a,b),0,.66); hip(x,y,a,b,.66,.82,1,.62); } group(); S(R(0,-d/2+t/2,t*.8,t*.9),0,.86); S(R(0,-d/2+t/2,t*.8,t*.9),.86,1,1,R(0,-d/2+t/2,.4,.4)); break; }
     case 'wings': S(R(0,d*.3,w*.96,d*.3),0,.72); group(); S(R(-w*.36,-d*.06,w*.2,d*.8),0,.6); group(); S(R(w*.36,-d*.06,w*.2,d*.8),0,.6); group(); S(R(0,d*.04,w*.26,d*.72),0,.86); S(R(0,d*.1,w*.16,d*.4),.86,1,1); break;
     case 'observe': S(R(0,0,w,d),0,.42); { const k=Math.min(w*.62,d*.96); S(O(0,0,k),.42,.56); dome(0,0,k,.56,1); S(R(0,-k*.24,k*.09,k*.5),.8,.93,'#15181a'); } break;
     case 'obelisk': S(R(0,0,w,d),0,.05,1); S(R(0,0,w*.66,d*.66),.05,.1,1); S(R(0,0,w*.26,d*.26),.1,.92,0,R(0,0,w*.17,d*.17),{plain:1}); S(R(0,0,w*.17,d*.17),.92,1,0,R(0,0,.2,.2)); break;
@@ -485,12 +487,8 @@ function solidsOf(it){ let r=_form.get(it); if(r) return r; if(it.rl&&it.rl.as){
       group(); { const g=q([0,-96]); mass.nudge=away([0,0],[0,-1])?-40:40; S(O(g[0],g[1],25,18,14),0,.86,0); S(O(g[0],g[1],26.5,19.5,14),.86,.92,iron,undefined,flat); S(O(g[0],g[1],26,19,14),.92,1.12,1,O(g[0],g[1],6,4,14)); S(R(g[0],g[1]-9.4*Y,20,1.6),.3,.56,'#a5362c',undefined,flat); S(R(g[0],g[1]-10.3*Y,16,.5),.37,.49,2); } break; }
     case 'arena': { const n=24; S(O(0,0,w,d,n),0,.52,0,O(0,0,w*.97,d*.97,n)); S(O(0,0,w*1.01,d*1.01,n),.52,.58,2); S(O(0,0,w*.99,d*.99,n),.58,.84,1,O(0,0,w*.7,d*.7,n)); S(O(0,0,w*.7,d*.7,n),.84,1,1,O(0,0,w*.12,d*.12,n)); break; }
     case 'pavilion': S(O(0,0,w*.86,d*.86,16),0,.42); S(O(0,0,w,d,16),.42,.84,1,O(0,0,w*.22,d*.22,16)); S(O(0,0,w*.2,d*.2,8),.84,.9,2); S(O(0,0,w*.26,d*.26,8),.9,1,1,O(0,0,.3,.3,8)); break;
-    case 'green': S(R(0,0,w,d),0,.4,1,undefined,{sheen:1}); gable(0,0,w,d,.4,.86,1); mass[mass.length-1].sheen=1; S(R(0,0,w*1.12,w*.8),0,.5,1,undefined,{sheen:1}); gable(0,0,w*1.12,w*.8,.5,1,1,'x'); mass[mass.length-1].sheen=1; break;
     case 'power': S(R(0,d*.12,w*.86,d*.7),0,.36); S(R(0,d*.12,w*.7,d*.4),.36,.44,1); group(); S(R(0,-d*.36,w,d*.28),0,.22); for(const [i,j] of [[-1,1],[1,1],[-1,-1],[1,-1]]){ group(); const x=i*w*.43,y=j*d*.36+d*.06; S(R(x,y,w*.1,w*.1),0,.42); S(O(x,y,w*.075),.42,1,'#a39a80',O(x,y,w*.055)); } break;
-    case 'block': case 'ell': { const sd=hashStr(it.id||'x'), x={dull:1,plain:1}, k=1/H, roof=(P,n,cx,cy,a,b)=>{ S(P,1-.5*k,1,1); for(let i=0;i<n;i++) S(R(cx+(hash2(i,1,sd)-.5)*a,cy+(hash2(i,2,sd)-.5)*b,2+hash2(i,3,sd)*3,2+hash2(i,4,sd)*2),1,1+(1.2+hash2(i,5,sd))*k,'#5c6361',undefined,x); };
-      if(it.bf==='block'){ S(R(0,0,w,d),0,1-.5*k); roof(R(0,0,w-1,d-1),clamp(Math.round(w*d/180),1,9),0,0,w*.8,d*.6); S(R(w*(hash2(9,1,sd)-.5)*.5,0,Math.min(7,w*.3),Math.min(6,d*.45)),1,1+3.4*k,0,undefined,{plain:1}); group(); S(R(0,-d/2-.8,3.6,1.6),0,3.2*k,1,undefined,x); }
-      else if(it.bf==='ell'){ const a=w*.42, b=d*.46; S(R(0,d/2-b/2,w,b),0,1-.5*k); roof(R(0,d/2-b/2,w-1,b-1),4,0,d/2-b/2,w*.8,b*.5); S(R(-w*.2,d/2-b/2,6,5),1,1+3.4*k,0,undefined,{plain:1}); group(); S(R(-w/2+a/2,-b/2,a,d-b),0,.86); S(R(-w/2+a/2,-b/2,a-1,d-b-.6),.86,.88,1); S(R(-w/2+a/2,-b/2,3,4),.88,.88+1.8*k,'#5c6361',undefined,x); }
-      else { const a=w*.36, b=d*.36; group(); S(R(0,d/2-(d-b)/4,a,(d-b)/2),0,1-.5*k); S(R(0,d/2-(d-b)/4,a-1,(d-b)/2),1-.5*k,1,1); group(); S(R(0,0,w,b),0,1-.5*k); roof(R(0,0,w-1,b-1),4,0,0,w*.7,b*.6); S(R(0,0,a*.8,b*.8),1,1+4*k,0,undefined,{plain:1}); group(); S(R(0,-d/2+(d-b)/4,a,(d-b)/2),0,1-.5*k); S(R(0,-d/2+(d-b)/4,a-1,(d-b)/2),1-.5*k,1,1); } break; }
+    case 'plain': case 'block': case 'ell': everydayForm(boxed()); break;
     // along the main road
     case 'cinema': { const x={dull:1,plain:1}, p1={plain:1}, lit=it.dk?'#3a3833':2, sd=hashStr(it.id||'x'); S(R(0,d*.13,w,d*.74),0,.72,0,undefined,p1); S(R(0,d*.13,w*.98,d*.72),.72,.75,'#4d5355',undefined,x); for(let i=0;i<3;i++) S(R((i-1)*w*.26,d*.24,3,2.6),.75,.88,'#74868a',undefined,x);
       group(); S(R(0,-d*.37,w*.96,d*.26),0,.56,0,undefined,p1); S(R(0,-d*.37,w*.6,d*.24),.56,.78,0,undefined,p1); S(R(0,-d*.37,w*.32,d*.22),.78,.98,0,undefined,p1); S(R(0,-d*.37,w*.34,d*.23),.98,1,1,undefined,x); for(const e of [-1,1]) S(R(e*w*.22,-d/2-.3,1.6,.6),.4,.76,1,undefined,x);
@@ -618,7 +616,7 @@ function inOrder(L,F,soft){ const after=(a,b)=>{ const [p,q]=[a.box,b.box]; for(
 const liftOf=h=>(h<=60?h*.55:33+(h-60)*.24)/Math.max(h,1);
 const _rgb={}, rgbOf=c=>_rgb[c]||(_rgb[c]=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):/^rgb\(/.test(c)?c.match(/\d+/g).map(Number):[100,95,88]);
 /* o: {X, Y, s, up: 0 to 1, c, c2} */
-function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(o.up??1)*s, main=rgbOf(o.c||it.c||F.c||INK.placeRoof), trim=rgbOf(o.c2||it.c2||F.c2||'#54504a'), sd=hashStr(it.rl&&it.rl.as||it.id||'x');
+function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(o.up??1)*s, E=PLAINLY[it.bf]?everydayLook(it):null, main=rgbOf(o.c||(E?E.wall:it.c||F.c||INK.placeRoof)), trim=rgbOf(o.c2||(E?E.trim:it.c2||F.c2||'#54504a')), sd=hashStr(it.rl&&it.rl.as||it.id||'x');
   const fill=(c,b)=>`rgb(${c.map((v,i)=>Math.round(clamp([10,12,13][i]+(v-10)*b,0,255))).join()})`;
   for(const mass of solidsOf(it)) for(const q of mass){ if(q.art){ drawArt(g,q,o,k,fill); continue; } const n=q.b.length, lit=q.m===2, col=q.m===0?main:q.m===1?trim:lit?rgbOf('#e9d9a0'):rgbOf(q.m), z=i=>Array.isArray(q.z1)?q.z1[i]:q.z1, B=q.b.map(p=>[o.X(p[0]),o.Y(p[1])-q.z0*k]), T=q.t.map((p,i)=>[o.X(p[0]),o.Y(p[1])-z(i)*k]);
     const wide=Math.max(...B.map(p=>p[0]))-Math.min(...B.map(p=>p[0])); if(wide<.35) continue; const edge=wide>9&&!lit&&!q.dull;
@@ -634,8 +632,10 @@ function drawForm(g,it,o){ const F=FORMS[it.bf]||{}, s=o.s, k=liftOf(it.h||20)*(
     if(q.deck) drawDeck(g,it,q.deck,o,q.z1*k);
   } }
 /* sheet: only its upper side is drawn. For art, line: a stroke that wide in metres; open: leave its ends apart; band: which share of the line colors it takes, [from, to] */
-function drawArt(g,q,o,k,fill){ if(q.ny<.03) return; const s=o.s, P=q.art.map(([p,z])=>[o.X(p[0]),o.Y(p[1])-z*k]); if(q.line&&s*q.line<.18) return; let c=q.c; if(q.nth!==undefined){ const L=o.lines||[]; if(q.nth>=L.length) return; c=L[q.nth]; }
+function drawArt(g,q,o,k,fill){ if(q.ny<.03) return; if(q.many){ drawMany(g,q,o,k); return; } const s=o.s, P=q.art.map(([p,z])=>[o.X(p[0]),o.Y(p[1])-z*k]); if(q.line&&s*q.line<.18) return; let c=q.c; if(q.nth!==undefined){ const L=o.lines||[]; if(q.nth>=L.length) return; c=L[q.nth]; }
   g.beginPath(); P.forEach((c,i)=>i?g.lineTo(c[0],c[1]):g.moveTo(c[0],c[1])); if(!q.open) g.closePath(); g.save(); g.globalAlpha=q.a??1; if(q.line){ g.strokeStyle=c; g.lineCap='butt'; g.lineWidth=Math.max(.5,q.line*s); g.stroke(); } else { g.fillStyle=c; g.fill(); } g.restore(); }
+/* many: pictures that share a look, drawn as one. min: the scale below which they are left out */
+function drawMany(g,q,o,k){ const s=o.s; if(s<(q.min||0)||q.line&&s*q.line<.18) return; g.beginPath(); for(const P of q.many){ for(let i=0;i<P.length;i++){ const [p,z]=P[i], x=o.X(p[0]), y=o.Y(p[1])-z*k; if(i) g.lineTo(x,y); else g.moveTo(x,y); } if(!q.open) g.closePath(); } if(q.line){ g.strokeStyle=q.c; g.lineCap='butt'; g.lineWidth=Math.max(.5,q.line*s); g.stroke(); } else { g.fillStyle=q.c; g.fill(); } }
 /* a great clock whose rim is shared out among the lines that meet below it */
 function stationClock(g,a,b,c,d,r,lines){ const x=(a[0]+b[0]+c[0]+d[0])/4, y=(a[1]+b[1]+c[1]+d[1])/4, l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, L=lines&&lines.length?lines:['#c2a35a'], ring=(r,c,w,from=0,to=7)=>{ g.beginPath(); g.arc(0,0,r,from,to); g.strokeStyle=c; g.lineWidth=w; g.stroke(); };
   g.save(); g.transform((b[0]-a[0])/l,(b[1]-a[1])/l,0,1,x,y); const G=g.createRadialGradient(0,0,r*.5,0,0,r*1.7); G.addColorStop(0,'rgba(240,215,140,.42)'); G.addColorStop(1,'rgba(240,215,140,0)'); g.fillStyle=G; g.beginPath(); g.arc(0,0,r*1.7,0,7); g.fill();
@@ -678,7 +678,7 @@ function unionStation(T){ const {w,d}=T, a=w/108, b=d/188, FC=14, stone='#a3977a
 }
 const to_=(p,k)=>{ const c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.length],[0,0]); return p.map(q=>[c[0]+(q[0]-c[0])*k,c[1]+(q[1]-c[1])*k]); };
 /* a small picture of a shape, for the picker */
-function formPicture(key,cv,w,h){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); standPicture(g,it,w,h); }
+function formPicture(key,cv,w,h,more){ const F=FORMS[key], [a,b,t]=F.size, it={id:'pic',bf:key,p:boxAt([0,0],a,b,Math.PI-.42),h:t,...more}; const g=cv.getContext('2d'), r=cv.width/w; g.setTransform(r,0,0,r,0,0); g.clearRect(0,0,w,h); standPicture(g,it,w,h); }
 /* one shaped building, as big as fits */
 function standPicture(g,it,w,h){ let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; const k=liftOf(it.h||20)*1.5; for(const m of solidsOf(it)) for(const q of m) if(!q.art) for(const [P,z] of [[q.b,()=>q.z0],[q.t,i=>Array.isArray(q.z1)?q.z1[i]:q.z1]]) P.forEach((p,i)=>{ const y=p[1]-z(i)*k; x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,y);y1=Math.max(y1,y); });
   const s=Math.min((w-8)/(x1-x0),(h-8)/(y1-y0)); drawForm(g,it,{s,up:1.5,X:x=>(x-(x0+x1)/2)*s+w/2,Y:y=>(y-(y0+y1)/2)*s+h/2}); }
