@@ -1,6 +1,6 @@
 /* How the news and its links look, wherever they appear. */
-import { el } from './ui.js?v=20261226190955';
-import { picture } from './pictures.js?v=20261226190955';
+import { el } from './ui.js?v=20261226193032';
+import { picture } from './pictures.js?v=20261226193032';
 
 export const LOOKS = [['broadsheet', 'Broadsheet'], ['tabloid', 'Tabloid'], ['bulletin', 'TV or radio bulletin'], ['typed', 'Underground sheet']];
 export const lookOf = s => 'look ' + (LOOKS.some(l => l[0] === s.look) ? s.look : 'broadsheet');
@@ -39,9 +39,9 @@ export function toStored(me, t) {
   const lost = [];
   const text = t.replace(LINK, (m, name, words) => {
     if (name[0] === '#') return m;
-    const p = me.world.find(name);
+    const p = me.world.find(name), to = words ? me.world.forLink(p, name, words) : p;
     if (!p) { lost.push(name); return words || name; }
-    return '[[#' + p.id + '|' + (words || p.name) + ']]';
+    return to ? '[[#' + to.link + '|' + (words || to.name) + ']]' : words;
   });
   return { text, lost };
 }

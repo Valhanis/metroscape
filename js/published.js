@@ -1,5 +1,5 @@
 /* The players' map, as last published. Anyone can read it, so this needs no sign-in. */
-import { config, local } from './config.js?v=20261226190955';
+import { config, local } from './config.js?v=20261226193032';
 
 const base = (local ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com') + '/v1/projects/' + config.projectId + '/databases/(default)/documents/public/';
 async function get(id) {

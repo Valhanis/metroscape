@@ -1,20 +1,22 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226190955';
-import { writing } from './editor.js?v=20261226190955';
-import { render, tagsIn } from './markdown.js?v=20261226190955';
-import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226190955';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226190955';
-import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226190955';
-import { portraitBox, face } from './portrait.js?v=20261226190955';
-import { web, colorOf } from './web.js?v=20261226190955';
-import { tree } from './tree.js?v=20261226190955';
-import { bringIn, takeOut } from './files.js?v=20261226190955';
-import { cleanTitle, steady } from './pages.js?v=20261226190955';
-import { HERO_KEYS } from './heroes.js?v=20261226190955';
-import { ageOf } from './born.js?v=20261226190955';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261226190955';
-import { shareWith } from './assign.js?v=20261226190955';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226190955';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226193032';
+import { writing } from './editor.js?v=20261226193032';
+import { render, tagsIn } from './markdown.js?v=20261226193032';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226193032';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226193032';
+import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226193032';
+import { portraitBox, face } from './portrait.js?v=20261226193032';
+import { web, colorOf } from './web.js?v=20261226193032';
+import { tree } from './tree.js?v=20261226193032';
+import { bringIn, takeOut } from './files.js?v=20261226193032';
+import { cleanTitle, steady } from './pages.js?v=20261226193032';
+import { HERO_KEYS } from './heroes.js?v=20261226193032';
+import { ageOf } from './born.js?v=20261226193032';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261226193032';
+import { shareWith } from './assign.js?v=20261226193032';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226193032';
+import { aliasOf, newFace, tells } from '../alias.js?v=20261226193032';
+import { Changed } from './history.js?v=20261226193032';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -162,7 +164,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     const line = entries.line(e), st = entries.value(e, '@stt'), spot = e.cat === 'place' ? (e.item && e.key) : entries.ties(e.key).find(t => t.e.cat === 'place' && t.e.item)?.e.key;
     const strip = el('div', { class: 'tabs strip', role: 'group', 'aria-label': 'Parts of this entry' }, ...tabs.map(([k, t]) => { const b = button(t, async () => { await leave(); last.tab = k; draw(); }); b.setAttribute('aria-pressed', String(k === last.tab)); return b; }));
     box.replaceChildren(el('div', { class: 'leaf entry' + (['ties', 'ranks', 'kin'].includes(last.tab) ? ' broad' : '') },
-      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, newPicture), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('div', { class: 'starrow' }, el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), star(ctx, starKeys(e), e.name)), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
+      el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, newPicture), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('div', { class: 'starrow' }, el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), star(ctx, starKeys(e), e.name)), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]), entries.alias(e) && el('p', { class: 'dim' }, 'Players see “' + entries.alias(e).n + '”'),
         el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now())), e.cat === 'person' && e.item && button(e.hero ? 'Players' : 'Assign to a Player', () => share(now())), button(plan(e).clears ? 'Clear Entry' : 'Delete', () => erase(now()), 'line danger')), e.hero && el('p', { class: 'lent' }, whose(e.hero)), !e.item && p?.map && ['person', 'faction'].includes(e.cat) && el('p', { class: 'lent' }, 'No longer on the map or in Dossiers.'))),
       strip, body));
     live.push(() => leave(true));
@@ -173,7 +175,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       if (p) put(); else body.replaceChildren(el('p', { class: 'dim' }, only), button('Write Notes', async () => { try { await entries.page(now()); drawn = ''; parts.startNotes = true; refresh(true); } catch (x) { problem(x); } }));
       if (parts.startNotes && p) { parts.startNotes = false; parts.notes.set(true); }
       if (e.hero) body.append(...[e.item?.notes && el('div', { class: 'fromMap' }, el('h4', {}, 'GM Notes from the Map'), el('p', {}, e.item.notes)), ...leftOver(e).map(([[k, label], t]) => el('section', { class: 'part private' }, el('h3', {}, label), el('div', { class: 'prose' }, ...render(t, { link: ctx.link, tag: ctx.tag })), HERO_KEYS.has(k) && button('Move to the Shared Entry', () => hand(e, k, t)))), hasBlock({ sb: p?.sb }) && el('section', { class: 'part private' }, el('h3', {}, 'Your Stat Block from Before'), statView(ctx, p))].filter(Boolean));
-      const m = mentions(ctx, [e.name, e.label], p?.id); if (m) body.append(m);
+      const m = mentions(ctx, [e.name, e.label, entries.alias(e)?.n].filter(Boolean), p?.id); if (m) body.append(m);
     } else if (tab[0] === 'ties') tiesTab(e, body);
     else if (tab[0] === 'players') playersTab(e, body);
     else if (tab[0] === 'stats' || tab[0] === 'sheet') statsTab(e, body);
@@ -188,7 +190,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
   /* only the picture is drawn again, so notes being written beside it are left alone */
   const newPicture = () => { entries.build(); const e = now(); if (e) box.querySelector('.picbox')?.replaceWith(portraitBox(ctx, e, newPicture)); };
   const parts = {}, age = e => ageOf(entries.value(e, 'born'), entries.value(e, 'died'), pages.today, entries.value(e, '@stt'));
-  const sigOf = e => steady([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], e.hero && [e.hero, whose(e.hero)], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
+  const sigOf = e => steady([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm, e.item.ae], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], e.hero && [e.hero, whose(e.hero)], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
   /* save whatever is still being typed */
   let boxes = [];
   const leave = quiet => { const all = Promise.all(boxes.map(b => b())); if (quiet) { boxes = []; } return all; };
@@ -223,16 +225,53 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
 
   /* The fields the map already shows players. They are changed here and there alike, because there is only one copy. */
   function playersTab(e, body) {
-    boxes = [];
+    boxes = []; parts.alias = null;
     const i = e.item, put = async d => { if (!ctx.app()?.edit(e.key, d)) return toast('The map didn’t take that change. Try again in a moment.'); await me.world.refresh(); };
     const hide = el('input', { type: 'checkbox', checked: !!i.gm, onchange: ev => put({ gm: ev.target.checked ? 1 : undefined }) }), text = el('textarea', { rows: 6, value: i.pn || '', 'aria-label': 'What players can read', placeholder: 'What anyone in the city might know' });
     let was = text.value;
-    const keep = async () => { const v = text.value.trim(); if (v !== was) { const old = was; was = v; await put({ pn: v || undefined }); if (ctx.item(e.key)?.pn === (v || undefined)) ctx.history.note({ key: e.key, name: e.name, k: SEEN, label: 'Players See', was: old, now: v }); } };
+    const keep = async () => { const v = text.value.trim(); if (v !== was) { const old = was; was = v; await put({ pn: v || undefined }); if (ctx.item(e.key)?.pn === (v || undefined)) ctx.history.note({ key: e.key, name: e.name, k: SEEN, label: 'Players See', was: old, now: v }); parts.alias?.(); } };
     text.onchange = keep; boxes.push(keep);
-    const seen = [e.cat === 'person' && ['Role', i.r], e.cat === 'person' && ['Status', STATUS.find(s => s[0] === (i.stt || ''))?.[1]], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => t.e.item.n + (t.how ? ' (' + t.how + ')' : '')).join(', ')]].filter(q => q && q[1]);
-    body.append(el('div', { class: 'seen' }, el('label', { class: 'tick' }, el('span', {}, 'Hidden from players'), hide), el('div', { class: 'ask' }, el('label', {}, 'Players Can See'), text),
+    const seen = [e.cat === 'person' && ['Role', i.r], e.cat === 'person' && ['Status', STATUS.find(s => s[0] === (i.stt || ''))?.[1]], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => (aliasOf(t.e.item)?.n || t.e.item.n) + (t.how ? ' (' + t.how + ')' : '')).join(', ')]].filter(q => q && q[1]);
+    body.append(el('div', { class: 'seen' }, el('label', { class: 'tick' }, el('span', {}, 'Hidden from players'), hide), ...(['person', 'faction'].includes(e.cat) ? alterEgo(e, put) : []), el('div', { class: 'ask' }, el('label', {}, 'Players Can See'), text),
       seen.length > 0 && el('p', { class: 'dim' }, i.gm ? 'Once shown, they will also see:' : 'They can also see:'), el('dl', { class: 'facts' }, ...seen.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])),
-      el('p', { class: 'dim' }, 'These are the map’s own fields. Players get changes when you update the players’ map. ' + (e.hero ? 'The rest of the party sees the name, picture, role, status and this text on the Characters tab right away, unless this character is hidden.' : 'Everything else in this entry is only yours.'))));
+      el('p', { class: 'dim' }, 'These are the map’s own fields. Players get changes when you update the players’ map. ' + (e.hero ? 'The rest of the party sees the name, picture, role, status and this text on the Characters tab right away, unless this character is hidden or has an alter ego.' : 'Everything else in this entry is only yours.'))));
+  }
+  /* The name players get in place of the real one. It is kept when it's switched off, so it can be switched on again. */
+  function alterEgo(e, put) {
+    const item = () => ctx.item(e.key) || e.item, them = e.cat === 'person' ? 'them' : 'it';
+    const on = el('input', { type: 'checkbox', checked: !!aliasOf(item()) }), name = el('input', { id: 'f-alias', maxlength: 120, autocomplete: 'off', placeholder: 'The name players know', value: item().ae?.n || '' }), about = el('div', {}), more = el('div', { class: 'ask' }, el('label', { for: 'f-alias' }, 'Name Players See'), name, about);
+    const look = () => {
+      const i = item(), a = aliasOf(i), says = [], other = a && entries.all().find(q => q.key !== e.key && [q.name, q.label].some(n => n.toLowerCase() === a.n.toLowerCase()));
+      more.hidden = !on.checked;
+      if (!a) says.push(['warn', 'Until you type a name, players see “' + i.n + '”.']);
+      else {
+        says.push(['dim', 'Players only get “' + a.n + '”. In news and recaps, link [[' + a.n + ']] for what players know. A link to [[' + i.n + ']] is plain text to them.']);
+        if (me.world.get(e.key)?.hidden === false) says.push(['warn', 'The players’ map still shows “' + i.n + '” until you update it.']);
+        if (other) says.push(['warn', 'There is another entry called “' + a.n + '”. If it’s the same ' + (e.cat === 'person' ? 'person' : 'group') + ', delete or hide it, or players will see both.']);
+        const open = [['Players Can See', i.pn], e.cat === 'person' && ['Role', i.r], ['Ties', entries.ties(e.key, false).filter(t => t.map && !t.e.item?.gm).map(t => t.how).join('\n')]].filter(q => q && tells(i.n, a.n, q[1])).map(q => q[0]);
+        if (open.length) says.push(['warn', 'The real name is in: ' + open.join(', ') + '. Players can read that.']);
+        says.push(['dim', 'Role, status and ties stay the same under either name, so check that none of them gives ' + them + ' away. A tie marked Secret stays with you.']);
+      }
+      about.replaceChildren(...says.map(([c, t]) => el('p', { class: c }, t)));
+    };
+    const same = (a, b) => steady(a || null) === steady(b || null);
+    const save = async () => {
+      const was = item().ae, n = name.value.replace(/\s+/g, ' ').trim(), next = n ? { n, i: was?.i || newFace(), ...(on.checked ? {} : { off: 1 }) } : undefined;
+      if (!same(was, next)) {
+        await put({ ae: next });
+        if (same(item().ae, next)) ctx.history.note({ key: e.key, name: e.name, label: 'the alter ego of ' + e.name, back: async () => {
+          if (!same(ctx.item(e.key)?.ae, next)) throw new Changed('The alter ego of ' + e.name + ' has changed again since, so it was left alone.');
+          if (!ctx.app()?.edit(e.key, { ae: was })) throw new Error('the map refused the change');
+          await me.world.refresh();
+        } });
+        entries.build();
+      }
+      on.checked = on.checked && (!!aliasOf(item()) || !n); look();
+    };
+    on.onchange = async () => { try { await save(); if (on.checked) name.focus(); } catch (x) { problem(x); } };
+    name.onchange = () => save().catch(problem); boxes.push(save);
+    parts.alias = look; look();
+    return [el('label', { class: 'tick' }, el('span', {}, 'Alter Ego'), on), more];
   }
   function tiesTab(e, body) {
     const T = entries.ties(e.key), who = el('input', { list: 'everyone', placeholder: 'Who or what', 'aria-label': 'Tie to' }), how = el('input', { placeholder: 'Sister, rival, owes them money', 'aria-label': 'How they’re tied', maxlength: 80 }), gm = el('input', { type: 'checkbox' });

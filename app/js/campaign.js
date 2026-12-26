@@ -2,12 +2,14 @@
    They are map items too, so saving, undo and backups need nothing extra.
      lk   links: [{t: the other item's id, r: role or tie, gm: 1 if players shouldn't know}]
      ses  the session an event belongs to       ix  its place in that session
+     ae   an alter ego: {n: the only name players get, i: the id their copy uses, off: 1 if switched off}. See js/alias.js
      no   a session's number                    un  has no spot on the map          */
 'use strict';
 
 const FACTIONS = { crime:'Crime', family:'Family or Dynasty', gov:'Government', law:'Police and Courts', biz:'Business', press:'Press', union:'Union', people:'Community', hero:'Heroes', villain:'Villains', other:'Other' };
 const STATUS = { '':'Alive and around', missing:'Missing', jail:'In custody', away:'Out of town', dead:'Dead' };
 const PLACES = ['pin','building','station','hood','district','turf','park','land'];
+const aliasOf = i => i.ae&&!i.ae.off&&i.ae.n&&i.ae.i?i.ae:null;
 /* A link is kept on whichever of the two comes first here. */
 const LINK_RANK = k => ({session:0,event:0,person:1,faction:2})[k] ?? 3;
 

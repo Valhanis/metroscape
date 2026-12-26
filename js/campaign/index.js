@@ -1,25 +1,25 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226190955';
-import { sound } from '../sound.js?v=20261226190955';
-import { mark } from '../paper.js?v=20261226190955';
-import { makePages, HOME, WHAT } from './pages.js?v=20261226190955';
-import { makeHeroes, mirror } from './heroes.js?v=20261226190955';
-import { makeFavorites } from '../favorites.js?v=20261226190955';
-import { makeEntries } from './entries.js?v=20261226190955';
-import { CATS } from './templates.js?v=20261226190955';
-import { almanac, startOn } from './almanac.js?v=20261226190955';
-import { connections } from './web.js?v=20261226190955';
-import { calendar, say } from './calendar.js?v=20261226190955';
-import { sessions } from './sessions.js?v=20261226190955';
-import { plots } from './plots.js?v=20261226190955';
-import { foes } from './foes.js?v=20261226190955';
-import { clues } from './clues.js?v=20261226190955';
-import { capture } from './capture.js?v=20261226190955';
-import { ideas } from './ideas.js?v=20261226190955';
-import { makeHistory, Changed } from './history.js?v=20261226190955';
-import { oracle } from './oracle.js?v=20261226190955';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226193032';
+import { sound } from '../sound.js?v=20261226193032';
+import { mark } from '../paper.js?v=20261226193032';
+import { makePages, HOME, WHAT } from './pages.js?v=20261226193032';
+import { makeHeroes, mirror } from './heroes.js?v=20261226193032';
+import { makeFavorites } from '../favorites.js?v=20261226193032';
+import { makeEntries } from './entries.js?v=20261226193032';
+import { CATS } from './templates.js?v=20261226193032';
+import { almanac, startOn } from './almanac.js?v=20261226193032';
+import { connections } from './web.js?v=20261226193032';
+import { calendar, say } from './calendar.js?v=20261226193032';
+import { sessions } from './sessions.js?v=20261226193032';
+import { plots } from './plots.js?v=20261226193032';
+import { foes } from './foes.js?v=20261226193032';
+import { clues } from './clues.js?v=20261226193032';
+import { capture } from './capture.js?v=20261226193032';
+import { ideas } from './ideas.js?v=20261226193032';
+import { makeHistory, Changed } from './history.js?v=20261226193032';
+import { oracle } from './oracle.js?v=20261226193032';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000, ROOMY = 1300; // from ROOMY up, the map and Oracle can both sit beside the page
 const mem = { mod: 'almanac', id: null, back: [], beside: false };
@@ -82,6 +82,7 @@ export function campaign(box, me) {
       const rank = n => { const s = n.toLowerCase(); return s === t ? 0 : s.startsWith(t) ? 1 : re.test(s) ? 2 : s.includes(t) ? 3 : 9; };
       const put = (name, o, extra) => { const r = t ? rank(name) : 1; if (r < 9 && !had.has(name.toLowerCase())) { had.add(name.toLowerCase()); out.push({ name, r: r + extra, ...o }); } };
       for (const e of ctx.entries.all()) put(e.name, { sort: 'entry', id: e.key, what: CATS[e.cat].one }, e.cat === 'place' ? .3 : 0);
+      for (const e of ctx.entries.all()) { const a = ctx.entries.alias(e); if (a && ctx.entries.find(a.n) === e) put(a.n, { sort: 'entry', id: e.key, what: 'Alter ego of ' + e.name }, .05); }
       for (const p of pages.all()) if (p.title && p.kind !== 'entry' && ctx.has(HOME[p.kind])) put(p.title, { sort: p.kind, id: p.id, what: WHAT[p.kind] }, .1);
       if (t) for (const w of me.world.list()) if (w.sort === 'place') put(w.label, { sort: 'spot', id: w.id, what: 'On the map' }, .5);
       return out.sort((a, b) => a.r - b.r || a.name.localeCompare(b.name));
@@ -156,7 +157,7 @@ export function campaign(box, me) {
     if (!pages.ready || !heroes.ready) return;
     ctx.entries.build();
     // Names decide what is a link, so everything is drawn again only when one of them changed.
-    const now = [pages.off, pages.today, ctx.entries.all().map(e => e.key + e.name), pages.all().map(p => p.id + p.title)].join('|'), names = now !== sig;
+    const now = [pages.off, pages.today, ctx.entries.all().map(e => e.key + e.name + (ctx.entries.alias(e)?.n || '')), pages.all().map(p => p.id + p.title)].join('|'), names = now !== sig;
     sig = now;
     if (!live || pages.off.includes(live.id)) show(mem.mod, mem.id);
     else { if (names) drawBar(); live.refresh(names); }

@@ -5,23 +5,25 @@
 /* fields that draw the map or that Player view already shows */
 const SHARED = new Set('id k n p o pr tn tf cg ye ya tk tv tl tp c c2 s w h bf ht ang ch fab pat seed sp mx tr sb ns nb rp st ex z0 z1 lx ly lsz ls f fs rot cr lane ln lp sg rn ow tm ev kph pt pn ad un v fl ft r stt no on ix at bs grow pl pk pc si sf sc sm dk cv rf rs rz ez wl cl sy en gt pd nl pf gs fu rt bt bk rl gl kp us uv pu'.split(' '));
 
-/* The city as players may have it: {meta, items}. Works on copies. */
+/* The city as players may have it: {meta, items}. Works on copies. Somebody with an alter ego goes under that name and an id of its own,
+   so nothing in it leads back to the real one. real: whose each of those ids is, for the GM's own page only. */
 function playerCopy(meta, all){
   const filters=(meta.filters||[]).filter(f=>!f.gm).map(f=>({id:f.id,n:f.n,opts:f.opts.filter(o=>!o.gm).map(o=>({id:o.id,n:o.n,c:o.c}))})), choices=new Map(filters.map(f=>[f.id,new Set(f.opts.map(o=>o.id))]));
   const sheets={}; for(const k in meta.sheets||{}) sheets[k]=meta.sheets[k].filter(f=>!f.gm).map(f=>({id:f.id,n:f.n}));
   const byId=new Map(all.map(i=>[i.id,i])), hidden=i=>{ const s=i.ses&&byId.get(i.ses); return i.gm||s&&s.gm||i.un&&!isBook(i.k)&&i.k!=='event'||i.k==='zone'&&!(choices.has(i.fl)&&choices.get(i.fl).has(i.v)); };
-  const kept=all.filter(i=>!hidden(i)), there=new Set(kept.filter(i=>!i.gp).map(i=>i.id));
+  const kept=all.filter(i=>!hidden(i)), there=new Set(kept.filter(i=>!i.gp).map(i=>i.id)), face=new Map(kept.filter(aliasOf).map(i=>[i.id,aliasOf(i)])), idFor=id=>face.has(id)?face.get(id).i:id;
   const items=kept.map(i=>{ const o={}; if(i.gp){ for(const k of ['id','k','p','o','pr','c','c2','s','w','h','bf','rf','rl','gl','kp','us','uv','dk']) if(i[k]!==undefined) o[k]=i[k]; return o; } // a secret place is just a building to them
     for(const k in i) if(SHARED.has(k)) o[k]=i[k];
+    if(face.has(i.id)){ o.id=idFor(i.id); o.n=face.get(i.id).n; }
     if(i.by&&i.by.split('|').every(q=>q[0]==='~'||!byId.has(q)||there.has(q))) o.by=i.by;
     if(i.bj) o.bj=Object.fromEntries(Object.entries(i.bj).filter(([k])=>!byId.has(k)||there.has(k)));
     if(i.ses&&there.has(i.ses)) o.ses=i.ses;
-    const lk=(i.lk||[]).filter(l=>!l.gm&&there.has(l.t)).map(l=>l.r?{t:l.t,r:l.r}:{t:l.t}); if(lk.length) o.lk=lk;
+    const lk=(i.lk||[]).filter(l=>!l.gm&&there.has(l.t)).map(l=>l.r?{t:idFor(l.t),r:l.r}:{t:idFor(l.t)}); if(lk.length) o.lk=lk;
     const form=sheets[isDist(i.k)?i.k:'place']||[], sh={}; for(const f of form) if(i.sh&&i.sh[f.id]) sh[f.id]=i.sh[f.id]; if(Object.keys(sh).length) o.sh=sh;
     const tg={}; for(const f in i.tg||{}) if(choices.has(f)&&choices.get(f).has(i.tg[f].v)) tg[f]={v:i.tg[f].v}; if(Object.keys(tg).length) o.tg=tg;
     return o; });
   const m={name:meta.name,ground:meta.ground,units:meta.units,filters,sheets,words:meta.words||{}}; for(const k of ['join','shore','num']) if(meta[k]) m[k]=meta[k];
-  return {meta:m,items};
+  return {meta:m,items,real:new Map([...face].map(([id,a])=>[a.i,id]))};
 }
 /* everything a player could read about one item of that copy */
 function playerText(i, sheets){ const form=sheets[isDist(i.k)?i.k:'place']||[]; return [i.r,i.ad,i.pn,...form.map(f=>i.sh&&i.sh[f.id]&&f.n+': '+i.sh[f.id])].filter(Boolean); }

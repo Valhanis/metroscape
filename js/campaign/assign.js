@@ -1,6 +1,7 @@
 /* Giving players their characters. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226190955';
-import { ask } from './remove.js?v=20261226190955';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226193032';
+import { ask } from './remove.js?v=20261226193032';
+import { mayShow } from './heroes.js?v=20261226193032';
 
 const HAND = 'Share what I’ve already written: profile, looks, backstory, picture and stat block. Secrets, table notes and my own notes always stay with me';
 const reach = (app, id) => app?.M.items.get(id);
@@ -14,7 +15,7 @@ export function addFor(me, heroes, [email, name]) {
   const i = form('Character for ' + name, [['name', 'Name', 'text', 120], ['r', 'In a Few Words (Optional)', 'text', 200], ['hand', HAND, 'check'], ['shown', 'The other players can see a card for this character', 'check']], { shown: true }, async v => {
     if (!v.name) { toast('Give the character a name.'); return false; }
     const app = await me.city(), old = spot(v.name);
-    if (old && heroes.get(old.id)) { const h = heroes.get(old.id); if (!h.owners.includes(email)) await heroes.share(h.id, [...h.owners, email], h.shown || v.shown); return; }
+    if (old && heroes.get(old.id)) { const h = heroes.get(old.id); if (!h.owners.includes(email)) await heroes.share(h.id, [...h.owners, email], (h.shown || v.shown) && mayShow(reach(app, h.id))); return; }
     let id = old?.id;
     if (!id) { id = app?.make('person', { n: v.name, ...(v.r ? { r: v.r } : {}), gm: v.shown ? undefined : 1 }); if (!id) { toast('The map hasn’t loaded yet. Try again in a moment.'); return false; } }
     await heroes.create({ ...reach(app, id) }, [email], old && await pageOf(me, id), old && v.hand);
@@ -34,7 +35,7 @@ export function shareWith(me, heroes, { item, hero, page, release }) {
   const back = release && button('Make an Ordinary Person', async () => { if (!back.dataset.sure) { back.dataset.sure = 1; back.textContent = 'Click Again to Confirm'; return; } try { await release(); $('#dlg').close(); } catch (e) { problem(e); } }, 'line danger');
   const i = form('Who Plays ' + (hero?.name || item.n) + '?', F, Object.fromEntries((hero?.owners || []).map(o => ['m:' + o, true])), async v => {
     const kept = (hero?.owners || []).filter(o => !M.some(m => m[0] === o)), owners = [...kept, ...M.filter(m => v['m:' + m[0]]).map(m => m[0])];
-    if (hero) return void await heroes.share(hero.id, owners, !item?.gm);
+    if (hero) return void await heroes.share(hero.id, owners, mayShow(item));
     if (!owners.length) { toast('Pick at least one player.'); return false; }
     await heroes.create({ ...item }, owners, page, v.hand);
   }, back);
