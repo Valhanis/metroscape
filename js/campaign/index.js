@@ -1,23 +1,24 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226005244';
-import { mark } from '../paper.js?v=20261226005244';
-import { makePages, wordsOf, nameOf } from './pages.js?v=20261226005244';
-import { makeHeroes, mirror } from './heroes.js?v=20261226005244';
-import { makeFavorites } from '../favorites.js?v=20261226005244';
-import { makeEntries } from './entries.js?v=20261226005244';
-import { CATS } from './templates.js?v=20261226005244';
-import { excerpt } from './parts.js?v=20261226005244';
-import { almanac, startOn } from './almanac.js?v=20261226005244';
-import { connections } from './web.js?v=20261226005244';
-import { calendar, say } from './calendar.js?v=20261226005244';
-import { sessions } from './sessions.js?v=20261226005244';
-import { plots } from './plots.js?v=20261226005244';
-import { foes } from './foes.js?v=20261226005244';
-import { clues } from './clues.js?v=20261226005244';
-import { capture } from './capture.js?v=20261226005244';
-import { ideas } from './ideas.js?v=20261226005244';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226012155';
+import { sound } from '../sound.js?v=20261226012155';
+import { mark } from '../paper.js?v=20261226012155';
+import { makePages, wordsOf, nameOf } from './pages.js?v=20261226012155';
+import { makeHeroes, mirror } from './heroes.js?v=20261226012155';
+import { makeFavorites } from '../favorites.js?v=20261226012155';
+import { makeEntries } from './entries.js?v=20261226012155';
+import { CATS } from './templates.js?v=20261226012155';
+import { excerpt } from './parts.js?v=20261226012155';
+import { almanac, startOn } from './almanac.js?v=20261226012155';
+import { connections } from './web.js?v=20261226012155';
+import { calendar, say } from './calendar.js?v=20261226012155';
+import { sessions } from './sessions.js?v=20261226012155';
+import { plots } from './plots.js?v=20261226012155';
+import { foes } from './foes.js?v=20261226012155';
+import { clues } from './clues.js?v=20261226012155';
+import { capture } from './capture.js?v=20261226012155';
+import { ideas } from './ideas.js?v=20261226012155';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
 const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
@@ -89,7 +90,7 @@ export function campaign(box, me) {
   ctx.entries = makeEntries(ctx);
 
   function go(mod, id = null, start = false) {
-    if (!(typeof id === 'object' && id) && (mem.mod !== mod || mem.id !== id)) { mem.back.push([mem.mod, mem.id]); mem.back.splice(0, mem.back.length - 40); }
+    if (!(typeof id === 'object' && id) && (mem.mod !== mod || mem.id !== id)) { mem.back.push([mem.mod, mem.id]); mem.back.splice(0, mem.back.length - 40); if (typeof id === 'string' && mod !== 'web') sound('sheet'); }
     show(mod, id, start);
   }
   function show(mod, id, start) {

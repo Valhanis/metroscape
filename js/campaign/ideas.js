@@ -1,10 +1,10 @@
 /* Brainstorming: loose notes that don't belong to anything yet. Any of them can become an entry, a plot or a scene later. */
-import { el, button, form, toast, problem } from '../ui.js?v=20261226005244';
-import { writing } from './editor.js?v=20261226005244';
-import { tagsIn } from './markdown.js?v=20261226005244';
-import { CATS } from './templates.js?v=20261226005244';
-import { cleanTitle, nameOf } from './pages.js?v=20261226005244';
-import { makeId } from './fights.js?v=20261226005244';
+import { el, button, form, toast, problem } from '../ui.js?v=20261226012155';
+import { writing } from './editor.js?v=20261226012155';
+import { tagsIn } from './markdown.js?v=20261226012155';
+import { CATS } from './templates.js?v=20261226012155';
+import { cleanTitle, nameOf } from './pages.js?v=20261226012155';
+import { makeId } from './fights.js?v=20261226012155';
 
 export const ideas = { id: 'ideas', name: 'Brainstorm', about: 'loose notes that don’t tie into anything yet', make(ctx, rail, box) {
   const { pages } = ctx;

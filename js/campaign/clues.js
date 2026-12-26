@@ -1,11 +1,12 @@
 /* Secrets and clues: facts the players could learn anywhere, so they aren't tied to a scene until somebody looks.
    A page of kind clue has body, plot: the plot it points to, and found: { ses, day } once the players have it.
    A session lists the ones worth having ready as clues: [ids]. */
-import { el, button, form, toast, problem } from '../ui.js?v=20261226005244';
-import { render } from './markdown.js?v=20261226005244';
-import { linkHelp } from './editor.js?v=20261226005244';
-import { say } from './calendar.js?v=20261226005244';
-import { forPlayers } from './recap.js?v=20261226005244';
+import { sound } from '../sound.js?v=20261226012155';
+import { el, button, form, toast, problem } from '../ui.js?v=20261226012155';
+import { render } from './markdown.js?v=20261226012155';
+import { linkHelp } from './editor.js?v=20261226012155';
+import { say } from './calendar.js?v=20261226012155';
+import { forPlayers } from './recap.js?v=20261226012155';
 
 const inline = (ctx, t) => { const n = render(t, { link: ctx.link, tag: ctx.tag }); return n.length === 1 && n[0].tagName === 'P' ? [...n[0].childNodes] : n; };
 const plotPick = ctx => [['', 'No plot'], ...ctx.pages.all('plot').sort((a, b) => a.title.localeCompare(b.title)).map(p => [p.id, p.title])];
@@ -20,6 +21,7 @@ function pinUp(ctx, id) {
   const { fb, db, uid, name } = ctx.me, { text, hidden } = forPlayers(ctx, ctx.pages.get(id).body), links = [...new Set([...text.matchAll(/\[\[#([^|\]]+)\|/g)].map(m => m[1]))].slice(0, 12);
   form('Pin to the Corkboard', [['title', 'Heading (Optional)', 'text', 100], ['text', 'What Players Will Read', 'long', 5]], { text: text.replace(/\[\[#[^|\]]+\|([^\]]*)\]\]/g, '$1').replace(/[*_`]/g, '') }, async v => {
     if (!v.text && !v.title) { toast('Write something first.'); return false; }
+    sound('tack');
     await fb.addDoc(fb.collection(db, 'board'), { kind: 'card', title: v.title, text: v.text.slice(0, 4000), color: 'paper', links, x: 60 + Math.round(Math.random() * 500), y: 60 + Math.round(Math.random() * 300), by: uid, who: name || '' });
     toast('Pinned where the players can see it.');
   });
