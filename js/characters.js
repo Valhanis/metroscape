@@ -1,14 +1,14 @@
 /* A player's own characters, and the cards of everyone else's. It reads only what the player has been given: their characters,
    the party's cards and the names on the players' map. */
-import { el, button, form, toast, problem } from './ui.js?v=20261225164312';
-import { makeHeroes } from './campaign/heroes.js?v=20261225164312';
-import { HERO, STATUS } from './campaign/templates.js?v=20261225164312';
-import { readFields, askFields, inlineOf } from './campaign/fields.js?v=20261225164312';
-import { statView, statEdit, blockOf } from './campaign/stats.js?v=20261225164312';
-import { portraitBox } from './campaign/portrait.js?v=20261225164312';
-import { cleanTitle } from './campaign/pages.js?v=20261225164312';
-import { ageOf } from './campaign/born.js?v=20261225164312';
-import { render } from './campaign/markdown.js?v=20261225164312';
+import { el, button, form, toast, problem, calm } from './ui.js?v=20261226005244';
+import { makeHeroes } from './campaign/heroes.js?v=20261226005244';
+import { HERO, STATUS } from './campaign/templates.js?v=20261226005244';
+import { readFields, askFields, inlineOf } from './campaign/fields.js?v=20261226005244';
+import { statView, statEdit, blockOf } from './campaign/stats.js?v=20261226005244';
+import { portraitBox } from './campaign/portrait.js?v=20261226005244';
+import { cleanTitle, steady } from './campaign/pages.js?v=20261226005244';
+import { ageOf } from './campaign/born.js?v=20261226005244';
+import { render } from './campaign/markdown.js?v=20261226005244';
 
 const mem = { id: null, tab: 'profile' };
 export function characters(box, me) {
@@ -64,13 +64,15 @@ export function characters(box, me) {
     who.replaceChildren(...tabs.map(([id, name]) => { const b = button(name, () => go(id)); b.setAttribute('aria-pressed', String(id === (h?.id || PARTY))); return b; }));
     h ? sheet(h) : cards();
   }
-  const sig = () => JSON.stringify([heroes.all(), party]);
-  function heard() {
+  const sig = () => steady([heroes.all(), party]);
+  let gone = false;
+  const heard = calm(() => { if (!gone) take(); });
+  function take() {
     // Nothing is redrawn under the cursor of somebody typing.
     if (editing && page.querySelector('.ask, .sbedit') && heroes.get(mem.id || heroes.all()[0]?.id)) return;
     if (drawn !== sig()) { const top = page.scrollTop; draw(); page.scrollTop = top; }
   }
   const stop = [heroes.listen(heard), me.world.listen(() => { drawn = ''; heard(); }), fb.onSnapshot(fb.query(fb.collection(db, 'party'), fb.where('shown', '==', true)), s => { party = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.name.localeCompare(b.name)); heard(); }, e => { party = []; problem(e); heard(); })];
   me.world.refresh(); draw();
-  return () => { leave(); stop.forEach(f => f()); heroes.stop(); };
+  return () => { gone = true; leave(); stop.forEach(f => f()); heroes.stop(); };
 }

@@ -5,11 +5,11 @@
        pic, thumb    pic changes with every new picture; the picture itself is heroes/{id}/pics/main
      party/{id}             the card the other players see, copied from the above each time it's saved
    What the GM keeps to themselves stays on the person's page in campaign, which no player can open. */
-import { toast, problem } from '../ui.js?v=20261225164312';
-import { shrink } from '../pictures.js?v=20261225164312';
-import { HERO } from './templates.js?v=20261225164312';
-import { deep, same } from './pages.js?v=20261225164312';
-import { linksIn } from './markdown.js?v=20261225164312';
+import { toast, problem } from '../ui.js?v=20261226005244';
+import { shrink } from '../pictures.js?v=20261226005244';
+import { HERO } from './templates.js?v=20261226005244';
+import { deep, same, steady } from './pages.js?v=20261226005244';
+import { linksIn } from './markdown.js?v=20261226005244';
 
 export const HERO_KEYS = new Set(HERO.flatMap(t => t[2] || []).map(f => f[0]));
 /* what can be handed over when somebody already in the almanac becomes a player's character. Never secrets or plans. */
@@ -53,7 +53,7 @@ export function makeHeroes(me) {
     /* A sheet. Only the lines that changed since was are written, so two people can fill in different parts. */
     sheet(id, sb, was) {
       return H.change(id, now => {
-        const v = { ...now.sb?.v }, old = was?.v || {}, more = q => JSON.stringify(q || []);
+        const v = { ...now.sb?.v }, old = was?.v || {}, more = q => steady(q || []);
         for (const k of new Set([...Object.keys(sb.v), ...Object.keys(old)])) if ((sb.v[k] || '') !== (old[k] || '')) v[k] = sb.v[k] || '';
         return { sb: { v: tidy(v), more: more(sb.more) === more(was?.more) ? now.sb?.more || [] : sb.more } };
       });
@@ -151,7 +151,7 @@ export async function mirror(ctx) {
         moved = true;
       } else tried.delete(h.id);
       if (Object.keys(toHero).length || shown !== h.shown || today !== (h.today || '')) await heroes.change(h.id, now => ({ ...(toHero.n ? { name: toHero.n } : {}), f: tidy({ ...now.f, ...Object.fromEntries(Object.entries(toHero).filter(q => q[0] !== 'n').map(([k, v]) => ['@' + k, v])) }), shown, today }));
-      if (JSON.stringify(base) !== JSON.stringify(agreed)) {
+      if (!base || steady(base) !== steady(agreed)) {
         const id = await entries.page(e);
         if (toMap.n && pages.get(id)?.title !== toMap.n) await pages.rename(id, toMap.n);
         await pages.change(id, () => ({ hero: agreed }));

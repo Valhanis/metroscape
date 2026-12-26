@@ -1,5 +1,5 @@
 /* The news sources and articles, shared by the Newsstand and the Corkboard. */
-import { problem } from './ui.js?v=20261225164312';
+import { problem } from './ui.js?v=20261226005244';
 
 export function makeDesk(me) {
   const { fb, db } = me, heard = new Set(), stops = [];

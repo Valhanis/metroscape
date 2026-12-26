@@ -1,11 +1,11 @@
-import * as fb from '../vendor/firebase.js?v=20261225164312';
-import { config, local, extras } from './config.js?v=20261225164312';
-import { $, el, button, toast, problem } from './ui.js?v=20261225164312';
-import { articles } from './articles.js?v=20261225164312';
-import { board } from './board.js?v=20261225164312';
-import { people } from './people.js?v=20261225164312';
-import { makeDesk } from './desk.js?v=20261225164312';
-import { makeWorld } from './world.js?v=20261225164312';
+import * as fb from '../vendor/firebase.js?v=20261226005244';
+import { config, local, extras } from './config.js?v=20261226005244';
+import { $, el, button, toast, problem } from './ui.js?v=20261226005244';
+import { articles } from './articles.js?v=20261226005244';
+import { board } from './board.js?v=20261226005244';
+import { people } from './people.js?v=20261226005244';
+import { makeDesk } from './desk.js?v=20261226005244';
+import { makeWorld } from './world.js?v=20261226005244';
 
 const ROLES = { admin: 'Admin', assistant: 'Assistant GM', player: 'Player' };
 const version = new URL(import.meta.url).search;
@@ -138,6 +138,8 @@ fb.onAuthStateChanged(auth, user => {
     // The map's Lore buttons look for this. Without it they don't show.
     const manager = extras.campaign && role === 'admin';
     window.openLore = manager ? id => { me.openLore ? me.openLore(id) : (me.lore = id, me.go('campaign')); } : null;
+    // The map calls this when somebody is deleted there, or brought back, so the rest of what is kept about them goes the same way.
+    window.loreGone = manager ? (ids, back) => { const who = me; return who.losing = import('./campaign/remove.js' + version).then(m => m.lose(who, ids, back)).then(() => who.world.refresh()).catch(e => { problem(e); throw e; }); } : null;
     setTabs([staff ? ['Map', 'app/edit.html'] : PUBLIC, ['Newsstand', articles, me], ['Corkboard', board, me], ...(extras.campaign ? [['Casebook', later('./casebook.js', 'casebook'), me], ...(role !== 'admin' ? [['Characters', later('./characters.js', 'characters'), me]] : [])] : []), ...(manager ? [['Campaign', later('./campaign/index.js', 'campaign'), me]] : []), ...(staff ? [['People', people, me]] : [])]);
   }, e => { closeTab(); shown = null; nav.hidden = true; message("Couldn't check your role. Reload the page to try again."); problem(e); });
 });

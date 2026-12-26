@@ -10,9 +10,9 @@
      sb      a stat block (see stats.js)          shape   set when its picture is drawn from the map (see portrait.js)
      hero    set on a player's character: what the map and the character last agreed on (see heroes.js)
      scenes, plots   a session's plan (see sessions.js)      steps   what a plot does next (see plots.js) */
-import { toast, problem } from '../ui.js?v=20261225164312';
-import { FAVORITES } from '../favorites.js?v=20261225164312';
-import { linksIn } from './markdown.js?v=20261225164312';
+import { toast, problem } from '../ui.js?v=20261226005244';
+import { FAVORITES } from '../favorites.js?v=20261226005244';
+import { linksIn } from './markdown.js?v=20261226005244';
 
 export const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 export const TEXTS = ['body', 'log', 'recap'], LONGEST = 200000;
@@ -20,6 +20,8 @@ export const TEXTS = ['body', 'log', 'recap'], LONGEST = 200000;
 const DEEP = ['f', 'sb', 'scenes', 'steps'];
 const IDS = new Set(['id', 'who', 'plot', 'ses', 'day']);
 export const deep = (v, fn) => typeof v === 'string' ? fn(v) : Array.isArray(v) ? v.map(q => deep(q, fn)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, IDS.has(k) ? q : deep(q, fn)])) : v;
+/* The same text for the same contents. The database gives fields back in an order of its own, so two copies can't be compared as they come. */
+export const steady = v => JSON.stringify(v, (k, q) => q && typeof q === 'object' && !Array.isArray(q) ? Object.fromEntries(Object.entries(q).sort((a, b) => (a[0] < b[0] ? -1 : 1))) : q);
 /* every piece of text on a page */
 export const wordsOf = p => { const out = [...TEXTS.map(f => p[f]), p.next]; for (const f of DEEP) deep(p[f], t => { out.push(t); return t; }); return out.filter(Boolean); };
 /* what to call a page with no title: its first words */
@@ -62,7 +64,9 @@ export function makePages(me) {
     /* was: what each changed field held when the editing began. If another device changed it since, that version is kept as a copy. */
     async save(id, patch, was = {}) {
       const [kept, next] = await fb.runTransaction(db, async tx => {
-        const s = await tx.get(ref(id)), now = s.data(), next = { ...(now || clean(byId.get(id))), ...patch, changed: Date.now() };
+        const s = await tx.get(ref(id)), now = s.data();
+        if (!now && !byId.has(id)) throw new Error('that page is gone');
+        const next = { ...(now || clean(byId.get(id))), ...patch, changed: Date.now() };
         const lost = now && Object.keys(was).find(f => (now[f] || '') !== (was[f] || '') && (now[f] || '') !== (patch[f] || ''));
         if (lost) tx.set(fb.doc(col), { kind: 'entry', cat: 'lore', folder: now.folder || '', title: pages.free(now.title + ' (other version)'), body: now[lost] || '', at: Date.now(), changed: Date.now() });
         tx.set(ref(id), next);

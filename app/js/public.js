@@ -1,6 +1,6 @@
 /* The players' map. Anyone can open it, so it asks the database only for the
    public copy and never signs in. */
-import { published } from '../../js/published.js?v=20261225164312';
+import { published } from '../../js/published.js?v=20261226005244';
 
 const say = t => { document.getElementById('opening').textContent = t; };
 try {

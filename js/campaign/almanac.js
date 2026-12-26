@@ -1,20 +1,20 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225164312';
-import { writing } from './editor.js?v=20261225164312';
-import { render, tagsIn } from './markdown.js?v=20261225164312';
-import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261225164312';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261225164312';
-import { PLACE_KINDS } from './entries.js?v=20261225164312';
-import { portraitBox, face } from './portrait.js?v=20261225164312';
-import { web, colorOf } from './web.js?v=20261225164312';
-import { tree } from './tree.js?v=20261225164312';
-import { bringIn, takeOut } from './files.js?v=20261225164312';
-import { cleanTitle } from './pages.js?v=20261225164312';
-import { HERO_KEYS } from './heroes.js?v=20261225164312';
-import { ageOf } from './born.js?v=20261225164312';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261225164312';
-import { shareWith } from './assign.js?v=20261225164312';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261225164312';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226005244';
+import { writing } from './editor.js?v=20261226005244';
+import { render, tagsIn } from './markdown.js?v=20261226005244';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226005244';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226005244';
+import { PLACE_KINDS } from './entries.js?v=20261226005244';
+import { portraitBox, face } from './portrait.js?v=20261226005244';
+import { web, colorOf } from './web.js?v=20261226005244';
+import { tree } from './tree.js?v=20261226005244';
+import { bringIn, takeOut } from './files.js?v=20261226005244';
+import { cleanTitle, steady } from './pages.js?v=20261226005244';
+import { HERO_KEYS } from './heroes.js?v=20261226005244';
+import { ageOf } from './born.js?v=20261226005244';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261226005244';
+import { shareWith } from './assign.js?v=20261226005244';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226005244';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -96,12 +96,40 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       await pages.save(id, d);
       if (e.item && v.name !== e.item.n) await me.world.refresh();
       if (w) ctx.go('almanac', w.id);
-    }, e.page && button(e.hero ? 'Clear My Own Notes' : e.item ? 'Clear Everything Written Here' : 'Delete', async ev => {
+    }, e.page && e.item && !plan(e).clears && button(e.hero ? 'Clear My Own Notes' : 'Clear Everything Written Here', async ev => {
       const b = ev.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Click Again to Confirm'; return; }
-      try { await pages.remove(e.page.id); $('#dlg').close(); if (!e.item) ctx.go('almanac'); } catch (x) { problem(x); }
+      try { await pages.remove(e.page.id); $('#dlg').close(); } catch (x) { problem(x); }
     }, 'line danger'));
     if (folders.length) { inputs.folder.setAttribute('list', 'folders'); inputs.folder.after(el('datalist', { id: 'folders' }, ...folders.map(q => el('option', { value: q })))); }
     if (spot) { inputs.map.setAttribute('list', 'onmap'); inputs.map.after(el('datalist', { id: 'onmap' }, ...me.world.list().map(w => el('option', { value: w.label })))); }
+  }
+
+  /* What deleting an entry does. Whatever is in Dossiers goes from there too, and so does a pin. A building goes back to being an ordinary one.
+     The ground itself (districts, parks, streets) is only ever taken away on the map, so there it clears what was written. */
+  function plan(e) {
+    const who = e.hero && heroes.owners(e.hero).join(' and ');
+    if (!e.item) return { says: 'This deletes the entry and everything written in it.' };
+    if (e.cat !== 'place') return { drops: true, says: 'This deletes everything about ' + e.name + ': the Almanac entry, and their place in Dossiers with its ties.' + (e.hero ? (who ? ' ' + who + ' will lose this character, sheet and all.' : ' The character sheet goes too.') : '') };
+    if (e.item.k === 'pin') return { drops: true, says: 'This deletes the entry and takes its pin off the map.' };
+    if (e.item.k === 'building') return { drops: true, says: 'This deletes the entry and takes the name, pin and notes off the map. The building stays, as an ordinary one.' };
+    return { clears: true, says: 'This clears everything written here. The place stays on the map, and in this list, until you delete it on the map.' };
+  }
+  function erase(e) {
+    const p = plan(e), dlg = $('#dlg'), go = button(p.clears ? 'Clear It' : 'Delete It', async () => {
+      go.disabled = true;
+      try {
+        await leave(); if (parts.notes?.editing) await parts.notes.set(false);
+        if (p.drops) {
+          const app = ctx.app(), was = app?.drop(e.key);
+          if (!was) { toast('The map didn’t take that change. Try again in a moment.'); go.disabled = false; return; }
+          await me.losing; dlg.close(); toast('“' + e.name + '” deleted.', 'Undo', () => { app.putBack(was); });
+        } else if (e.page) { await pages.remove(e.page.id); dlg.close(); }
+        else { dlg.close(); toast('Nothing is written here yet.'); }
+        if (!p.clears) { editing = false; if (key === e.key) ctx.go('almanac'); }
+      } catch (x) { problem(x); go.disabled = false; }
+    }, 'main');
+    dlg.replaceChildren(el('h2', {}, (p.clears ? 'Clear ' : 'Delete ') + e.name + '?'), el('p', {}, p.says), el('p', { class: 'dim' }, 'You can undo it right afterward.'), el('div', { class: 'row' }, go, button('Cancel', () => dlg.close())));
+    dlg.showModal();
   }
 
   /* ---- one entry ---- */
@@ -136,7 +164,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
     const strip = el('div', { class: 'tabs strip', role: 'group', 'aria-label': 'Parts of this entry' }, ...tabs.map(([k, t]) => { const b = button(t, async () => { await leave(); last.tab = k; draw(); }); b.setAttribute('aria-pressed', String(k === last.tab)); return b; }));
     box.replaceChildren(el('div', { class: 'leaf entry' + (['ties', 'ranks', 'kin'].includes(last.tab) ? ' broad' : '') },
       el('div', { class: 'top' }, ['person', 'thing', 'faction', 'place'].includes(e.cat) && portraitBox(ctx, e, newPicture), el('div', { class: 'names' }, el('small', { class: 'dim' }, C.one + (age(e) ? ', ' + age(e) : '') + (p?.folder ? ', ' + p.folder : '')), el('div', { class: 'starrow' }, el('h2', {}, e.item && e.cat !== 'place' ? e.item.n : e.name), star(ctx, starKeys(e), e.name)), line && el('p', {}, ...inlineOf(ctx, line)), st && el('p', { class: 'gm' }, STATUS.find(s => s[0] === st)?.[1]),
-        el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now())), e.cat === 'person' && e.item && button(e.hero ? 'Players' : 'Assign to a Player', () => share(now()))), e.hero && el('p', { class: 'lent' }, whose(e.hero)))),
+        el('div', { class: 'row' }, spot && button(e.cat === 'place' ? 'Show on Map' : 'Find on Map', () => ctx.zoom(spot)), ctx.has('web') && button('Connections', () => ctx.go('web', e.key)), button('Name and Folder', () => settings(now())), e.cat === 'person' && e.item && button(e.hero ? 'Players' : 'Assign to a Player', () => share(now())), button(plan(e).clears ? 'Clear Entry' : 'Delete', () => erase(now()), 'line danger')), e.hero && el('p', { class: 'lent' }, whose(e.hero)), !e.item && p?.map && ['person', 'faction'].includes(e.cat) && el('p', { class: 'lent' }, 'No longer on the map or in Dossiers.'))),
       strip, body));
     live.push(() => leave(true));
     if (tab[2]) fields(e, tab, body, focus);
@@ -159,7 +187,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
   /* only the picture is drawn again, so notes being written beside it are left alone */
   const newPicture = () => { entries.build(); const e = now(); if (e) box.querySelector('.picbox')?.replaceWith(portraitBox(ctx, e, newPicture)); };
   const parts = {}, age = e => ageOf(entries.value(e, 'born'), entries.value(e, 'died'), pages.today, entries.value(e, '@stt'));
-  const sigOf = e => JSON.stringify([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], e.hero && [e.hero, whose(e.hero)], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
+  const sigOf = e => steady([e.key, e.cat, e.name, e.item && [e.item.n, e.item.r, e.item.stt, e.item.ft, e.item.notes, e.item.pn, e.item.gm], e.page && [e.page.id, e.page.f, e.page.pic, e.page.shape, e.page.folder, e.page.sb], e.hero && [e.hero, whose(e.hero)], pages.today, last.tab, last.tab === 'ties' && entries.ties(e.key).map(t => [t.e.key, t.e.name, t.how, t.gm])]);
   /* save whatever is still being typed */
   let boxes = [];
   const leave = quiet => { const all = Promise.all(boxes.map(b => b())); if (quiet) { boxes = []; } return all; };

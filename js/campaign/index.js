@@ -1,23 +1,23 @@
 /* The campaign manager, for the admin only. Each module can be turned off by itself, and the whole thing
    goes away by setting campaign to false in js/config.js. Nothing else on the site depends on it.
    A module is { id, name, about, make(ctx, rail, box) }, where make returns { show(id), refresh(names), stop() }. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225164312';
-import { mark } from '../paper.js?v=20261225164312';
-import { makePages, wordsOf, nameOf } from './pages.js?v=20261225164312';
-import { makeHeroes, mirror } from './heroes.js?v=20261225164312';
-import { makeFavorites } from '../favorites.js?v=20261225164312';
-import { makeEntries } from './entries.js?v=20261225164312';
-import { CATS } from './templates.js?v=20261225164312';
-import { excerpt } from './parts.js?v=20261225164312';
-import { almanac, startOn } from './almanac.js?v=20261225164312';
-import { connections } from './web.js?v=20261225164312';
-import { calendar, say } from './calendar.js?v=20261225164312';
-import { sessions } from './sessions.js?v=20261225164312';
-import { plots } from './plots.js?v=20261225164312';
-import { foes } from './foes.js?v=20261225164312';
-import { clues } from './clues.js?v=20261225164312';
-import { capture } from './capture.js?v=20261225164312';
-import { ideas } from './ideas.js?v=20261225164312';
+import { $, el, button, form, toast, problem, calm } from '../ui.js?v=20261226005244';
+import { mark } from '../paper.js?v=20261226005244';
+import { makePages, wordsOf, nameOf } from './pages.js?v=20261226005244';
+import { makeHeroes, mirror } from './heroes.js?v=20261226005244';
+import { makeFavorites } from '../favorites.js?v=20261226005244';
+import { makeEntries } from './entries.js?v=20261226005244';
+import { CATS } from './templates.js?v=20261226005244';
+import { excerpt } from './parts.js?v=20261226005244';
+import { almanac, startOn } from './almanac.js?v=20261226005244';
+import { connections } from './web.js?v=20261226005244';
+import { calendar, say } from './calendar.js?v=20261226005244';
+import { sessions } from './sessions.js?v=20261226005244';
+import { plots } from './plots.js?v=20261226005244';
+import { foes } from './foes.js?v=20261226005244';
+import { clues } from './clues.js?v=20261226005244';
+import { capture } from './capture.js?v=20261226005244';
+import { ideas } from './ideas.js?v=20261226005244';
 
 const MODULES = [almanac, connections, calendar, sessions, plots, clues, foes, ideas], WIDE = 1000;
 const HOME = { entry: 'almanac', session: 'sessions', plot: 'plots', event: 'calendar', foe: 'foes', idea: 'ideas', clue: 'clues' }, WHAT = { entry: 'Entry', session: 'Session', plot: 'Plot', event: 'Event', foe: 'Stat Block', idea: 'Brainstorm', clue: 'Clue' };
@@ -150,7 +150,9 @@ export function campaign(box, me) {
   const keys = ev => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && !$('#dlg').open) { ev.preventDefault(); find(); } };
   document.addEventListener('keydown', keys);
 
-  function heard() {
+  let gone = false;
+  const heard = calm(() => { if (!gone) take(); }), restar = calm(() => { if (!gone) starred(); });
+  function take() {
     if (!pages.ready || !heroes.ready) return;
     ctx.entries.build();
     // Names decide what is a link, so everything is drawn again only when one of them changed.
@@ -181,10 +183,10 @@ export function campaign(box, me) {
   if (me.lore) { asked = me.lore; me.lore = null; }
 
   pages.renamed.add(heroes.relink);
-  const stop = [pages.listen(heard), heroes.listen(heard), me.world.listen(heard), favs.listen(starred)];
+  const stop = [pages.listen(heard), heroes.listen(heard), me.world.listen(heard), favs.listen(restar)];
   page.append(el('p', { class: 'note' }, 'Loading.'));
   drawBar();
   me.city().then(a => { app = a; return me.world.refresh(); }).then(heard);
   if (mem.beside && innerWidth >= WIDE) me.dock(true);
-  return () => { stop.forEach(f => f()); live?.stop(); pages.stop(); heroes.stop(); favs.stop(); document.removeEventListener('keydown', keys); me.openLore = null; me.dock(false); };
+  return () => { gone = true; stop.forEach(f => f()); live?.stop(); pages.stop(); heroes.stop(); favs.stop(); document.removeEventListener('keydown', keys); me.openLore = null; me.dock(false); };
 }

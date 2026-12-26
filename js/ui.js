@@ -14,6 +14,15 @@ export function el(tag, props = {}, ...kids) {
 }
 export const button = (text, onclick, cls = 'line') => el('button', { type: 'button', class: cls, onclick }, text);
 
+/* Lets a click finish. If something is redrawn while the mouse button or a finger is down, the click lands on nothing, so a redraw
+   that comes from elsewhere waits for it. calm(fn) gives a function that runs fn now, or once the press is over. */
+let pressed = false;
+const waits = new Set(), over = () => { if (!pressed) return; pressed = false; setTimeout(() => { for (const f of [...waits]) { waits.delete(f); f(); } }, 30); };
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const t of ['pointerup', 'pointercancel', 'blur']) addEventListener(t, ev => { if (t !== 'blur' || ev.target === window) over(); }, true);
+addEventListener('pointermove', ev => { if (!ev.buttons) over(); }, true); // it was let go somewhere this page couldn't see
+export const calm = fn => () => { if (pressed) waits.add(fn); else fn(); };
+
 // A form covers the whole page, so while one is open the message has to sit inside it.
 const bar = $('#toast');
 let timer;

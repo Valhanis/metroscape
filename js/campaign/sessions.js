@@ -1,19 +1,19 @@
 /* Game sessions: a plan made of scenes and fights, a log for the table, and the recap players get.
    A page of kind session holds its scenes: [{ id, t: title, b: text, done, plot, moved, who if it's a fight (see fights.js) }],
    plots: the ids of the plots in play, and clues: the ids of the clues to have ready. body is the overview. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225164312';
-import { dayOf } from '../casebook.js?v=20261225164312';
-import { say } from './calendar.js?v=20261225164312';
-import { writing } from './editor.js?v=20261225164312';
-import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261225164312';
-import { fight, roster, sizeOf, makeId } from './fights.js?v=20261225164312';
-import { plotPanel, stageOf } from './plots.js?v=20261225164312';
-import { cluePanel } from './clues.js?v=20261225164312';
-import { peek } from './peek.js?v=20261225164312';
-import { face } from './portrait.js?v=20261225164312';
-import { forPlayers } from './recap.js?v=20261225164312';
-import { linksIn } from './markdown.js?v=20261225164312';
-import { drafts, wordsOf } from './pages.js?v=20261225164312';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226005244';
+import { dayOf } from '../casebook.js?v=20261226005244';
+import { say } from './calendar.js?v=20261226005244';
+import { writing } from './editor.js?v=20261226005244';
+import { titleBox, field, remover, mentions, openRow } from './parts.js?v=20261226005244';
+import { fight, roster, sizeOf, makeId } from './fights.js?v=20261226005244';
+import { plotPanel, stageOf } from './plots.js?v=20261226005244';
+import { cluePanel } from './clues.js?v=20261226005244';
+import { peek } from './peek.js?v=20261226005244';
+import { face } from './portrait.js?v=20261226005244';
+import { forPlayers } from './recap.js?v=20261226005244';
+import { linksIn } from './markdown.js?v=20261226005244';
+import { drafts, wordsOf } from './pages.js?v=20261226005244';
 
 export const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 export const clock = () => new Date().toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });

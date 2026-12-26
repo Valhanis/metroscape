@@ -1,12 +1,12 @@
 /* Giving players their characters. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261225164312';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226005244';
+import { ask } from './remove.js?v=20261226005244';
 
 const HAND = 'Share what I’ve already written: profile, looks, backstory, picture and stat block. Secrets, table notes and my own notes always stay with me';
 const reach = (app, id) => app?.M.items.get(id);
 /* what the GM has on somebody, from the page or from the database if no pages are open here */
 async function pageOf(me, id) {
-  const { fb, db } = me;
-  return new Promise((yes, no) => { const stop = fb.onSnapshot(fb.query(fb.collection(db, 'campaign'), fb.where('map', '==', id)), s => { const d = s.docs[0]; yes(d && { id: d.id, ...d.data() }); setTimeout(() => stop()); }, no); });
+  return (await ask(me, 'map', '==', id))[0];
 }
 /* A new character for one player: a name nobody has yet, or a person who is already in the almanac. */
 export function addFor(me, heroes, [email, name]) {
