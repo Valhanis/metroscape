@@ -105,7 +105,7 @@ class Renderer {
     g.setTransform(1,0,0,1,0,0); g.globalAlpha=1; g.setLineDash([]); for(const L of st.list.reverse()) this.lay(g,L,v,dpr); g.imageSmoothingEnabled=true;
     this.trim(v); g.setTransform(dpr,0,0,dpr,0,0); if(up.size){ g.save(); this.base(g,m,{...v,only:[...up].map(id=>m.items.get(id)).filter(Boolean),cached:1}); g.restore(); } this.names(g,m,v); if(this.fading) this.busy=true; }
   /* the ground that an item is drawn on: [x0, y0, x1, y1], e metres wider than the item itself */
-  extent(it,s,moving){ const b=box(it); if(it.k==='building'){ const e=(it.bf?Math.max(40,(b[2]-b[0]+b[3]-b[1])*.3):8)+4/s, r=[b[0]-e,b[1]-e-Math.min(it.h||20,400)*.7,b[2]+e,b[3]+e]; r.e=e; return r; } const g=KINDS[it.k].group, e=(g==='terrain'?230:moving&&isRoad(it.k)?35:110)+40/s, r=[b[0]-e,b[1]-e,b[2]+e,b[3]+e]; r.e=e; return r; }
+  extent(it,s,moving){ const b=box(it); if(it.k==='building'){ const e=(it.bf||isEveryday(it)?Math.max(40,(b[2]-b[0]+b[3]-b[1])*.3):8)+4/s, r=[b[0]-e,b[1]-e-Math.min(it.h||20,400)*.7,b[2]+e,b[3]+e]; r.e=e; return r; } const g=KINDS[it.k].group, e=(g==='terrain'?230:moving&&isRoad(it.k)?35:110)+40/s, r=[b[0]-e,b[1]-e,b[2]+e,b[3]+e]; r.e=e; return r; }
   /* the tiles of a layer that this view needs: [first column, first row, last column, last row] */
   span(L,v){ const w=L.T/L.s, a=v.W/2/v.s, b=v.H/2/v.s, e=1/L.s; return [Math.floor((v.x-a-e)/w),Math.floor((v.y-b-e)/w),Math.floor((v.x+a+e)/w),Math.floor((v.y+b+e)/w)]; }
   cells(L,v){ const q=this.span(L,v), out=[]; if((q[2]-q[0])*(q[3]-q[1])>900) return out; for(let i=q[0];i<=q[2];i++) for(let j=q[1];j<=q[3];j++) out.push([i,j]); return out; }
@@ -165,9 +165,11 @@ class Renderer {
   around(m,view){ if(!this.watched||this.held.size) return m.items.values(); let n=this.near; if(!n||n.of!==m.items||view[0]<n.b[0]||view[1]<n.b[1]||view[2]>n.b[2]||view[3]>n.b[3]){ const a=(view[2]-view[0])*.5+100, c=(view[3]-view[1])*.5+100, b=[view[0]-a,view[1]-c,view[2]+a,view[3]+c]; n=this.near={of:m.items,b,l:[...m.items.values()].filter(it=>KINDS[it.k].shape==='point'||boxHit(box(it),b,340))}; } return n.l; }
   /* sort what is in view by kind */
   gather(m,v,view,live){ const by={}, held=!live&&this.held.size?this.held:null; for(const k in KINDS) by[k]=[]; const far=v.s>.42?150:80;
-    if(v.only){ for(const it of v.only) if(!it.un&&!(it.gm&&v.player)) by[it.k].push(it); return by; } const up=v.lift&&v.lift.size?v.lift:null;
+    if(v.only){ for(const it of v.only) if(!it.un&&!(it.gm&&v.player)) by[it.k].push(it); this.fill(m,by,null); return by; } const up=v.lift&&v.lift.size?v.lift:null;
     for(let it of this.around(m,view)){ if(up&&up.has(it.id)){ if(!live) continue; it=m.items.get(it.id)||it; } if(held&&held.has(it.id)) it=held.get(it.id); if(it.un||it.gm&&v.player) continue; const sh=KINDS[it.k].shape; if(sh==='point'||boxHit(box(it),view,it.k==='building'?330:sh==='area'?240:far)) by[it.k].push(it); }
-    const o=(a,b)=>(a.o||0)-(b.o||0)||(a.id<b.id?-1:1); by.district.sort(o); by.hood.sort(o); by.turf.sort(o); by.zone=by.zone.filter(z=>m.filter&&z.fl===m.filter.id&&!(v.player&&m.filter.gm)).sort(o); return by; }
+    const o=(a,b)=>(a.o||0)-(b.o||0)||(a.id<b.id?-1:1); by.district.sort(o); by.hood.sort(o); by.turf.sort(o); this.fill(m,by,[...by.hood,...by.district]); by.zone=by.zone.filter(z=>m.filter&&z.fl===m.filter.id&&!(v.player&&m.filter.gm)).sort(o); return by; }
+  /* a building with no shape of its own is drawn as what its district and size make of it */
+  fill(m,by,areas){ const all=()=>areas||(areas=[...m.items.values()].filter(q=>q.k==='hood'||q.k==='district')), L=by.building; for(let i=0;i<L.length;i++) L[i]=asDrawn(L[i],all); }
   aim(m,v){ const {W,H,s}=v; this.X=x=>(x-v.x)*s+W/2; this.Y=y=>(y-v.y)*s+H/2; this.F=m.filter&&!(v.player&&m.filter.gm)?m.filter:null; this.lift=v.show.buildings&&v.show.height&&s>.6?.24*clamp((s-.8)/1.1,0,1):0; }
   names(g,m,v){ const view=this.worldOf(v,v,0); this.aim(m,v); this.view=view; this.seen={m,view,lift:this.lift,s:v.s,on:v.show.buildings,player:v.player}; g.lineJoin='round'; g.lineCap='round'; g.globalAlpha=1; g.setLineDash([]); const by=this.gather(m,v,view,true); if(v.lit&&this.F) this.spotlight(g,m,v,by); this.labels(g,m,v,by,levelOf(v.s),this.X,this.Y,v.s); }
   /* one choice of the filter picked out: everything else goes dark. v.lit: the choice's id */
@@ -349,7 +351,7 @@ class Renderer {
   forms(g,m,v,list,up){ g.lineJoin='round'; for(const it of cranesOver(list.sort((a,b)=>layerOf(a)-layerOf(b)||centroid(a.p)[1]-centroid(b.p)[1]))) this.form(g,m,v,it,up); }
   /* a lot whose building is a place of its own, drawn by itself. Where players can't see that, the street's own building stands there */
   taken(m,v,q){ const it=q.own&&m.items.get(q.own); return !!it&&!(it.gm&&v.player); }
-  roof(m,it,v){ const q=this.F&&filterLook(m,it,v.player); return q?q.c:it.c||(FORMS[it.bf]||{}).c||it.rl&&INK.roof[it.rl.t]||INK.placeRoof; }
+  roof(m,it,v){ const q=this.F&&filterLook(m,it,v.player); return q?q.c:PLAINLY[it.bf]?everydayLook(it).wall:it.c||(FORMS[it.bf]||{}).c||it.rl&&INK.roof[it.rl.t]||INK.placeRoof; }
 
   /* where two lines run along the same track, both colours show in turn */
   shared(list){ const thin=it=>it.tm==='bus'?.5:it.tm==='tram'?.7:1; list.sort((a,b)=>thin(a)-thin(b)||(a.id<b.id?-1:1)); if(this.sh&&this.sh.k.length===list.length&&this.sh.k.every((q,i)=>q===list[i])) return this.sh.v; const v=[]; list.forEach((b,i)=>{ if(!i) return; const p=path(b); let run=[], on=null; const end=()=>{ if(run.length>1) v.push([run,on.c||'#b99a4a',on]); run=[]; };
@@ -387,7 +389,7 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
       if(b.among) for(const q of b.among.parts) if(boxHit(box(q.it),view,q.h+20)&&!this.taken(m,v,q)) list.push(q);
       for(const q of b) if(q.x>view[0]-70&&q.x<view[2]+70&&q.y>view[1]-70&&q.y<view[3]+110&&!this.taken(m,v,q)) list.push(q); }
     if(!v.only) for(const S of this.sites(m,view)) for(const q of S.parts) if(boxHit(box(q.it),view,q.h+20)) list.push(q);
-    for(const it of by.building){ const p=path(it), c=centroid(p); list.push({c:p,x:c[0],y:c[1],h:it.h||20,sd:hashStr(it.id),it,...(DRESS[it.rf]&&!it.bf&&p.length===4?{f:it.rf,w:hashStr(it.id)%97,dk:it.dk,...it.rl}:{}),t:0}); }
+    for(const it of by.building){ const p=path(it), c=centroid(p); list.push({c:p,x:c[0],y:c[1],h:it.h||20,sd:hashStr(it.id),it,...(asOnStreet(it.rf)&&!it.bf&&p.length===4?{f:it.rf,w:hashStr(it.id)%97,dk:it.dk,...it.rl}:{}),t:0}); }
     const ways=v.board?[]:this.stopsSeen(m,v,view).flatMap(A=>A.blds.filter(b=>b!==A.head)); for(const it of ways){ const c=centroid(it.p); list.push({c:it.p,x:c[0],y:c[1],h:it.h,t:0,sd:hashStr(it.id),it}); }
     const lift=v.show.height?.24*clamp((s-.8)/1.1,0,1):0, poly=(c,dy)=>{ for(let i=0;i<c.length;i++){ const x=X(c[i][0]),y=Y(c[i][1])-dy; i?g.lineTo(x,y):g.moveTo(x,y); } g.closePath(); };
     if(small){ // far out: each road's buildings are one ready-made shape
@@ -403,6 +405,7 @@ pieces(by){ const L=[]; for(const k of ['alley','street','avenue']) for(const it
       if(q.it&&(q.it.make||FORMS[q.it.bf])){ this.form(g,m,v,q.it,this.rise(v)); continue; }
       const T=s>1.05&&townTower(q); if(T){ this.form(g,m,v,T,lift*1.25/liftOf(T.h)); continue; } // stands a little over its neighbors, not as high as a landmark
       if(DRESSED(q)&&(s>1.05||DRESS[q.f].home)){ dress.top=q.it?this.roof(m,q.it,v):INK.roof[q.t]; drawHouse(g,q,dress); continue; }
+      if(q.f==='shack'&&s>1.05&&c.length===4){ dress.top=q.it?this.roof(m,q.it,v):null; drawShack(g,q,dress); continue; }
       const cw=area(c)>0;
       for(let i=0;i<c.length;i++){ let a=c[i],b=c[(i+1)%c.length]; if(!cw)[a,b]=[b,a]; if(b[0]>=a[0]-.01) continue; // wall faces the viewer
         const ax=X(b[0]),ay=Y(b[1]),bx=X(a[0]),by_=Y(a[1]); g.beginPath(); g.moveTo(ax,ay); g.lineTo(bx,by_); g.lineTo(bx,by_-dy); g.lineTo(ax,ay-dy); g.closePath(); g.fillStyle=INK.wall; g.fill();

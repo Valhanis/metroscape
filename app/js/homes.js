@@ -162,6 +162,6 @@ function furnishShop(kind,t){ const {w,D,ground,put,box4,tree,row,cars,pick,line
     case 'dealer': put('dealer',18,D-26,38,21,7,'#7f8482','#b9b4a4'); for(let y=3;y<D-30;y+=6.4) cars(4,y,w-8,4.6); cars(3,D-25,12,20); cars(w-15,D-25,12,20); line([2,1.5],[w-2,1.5]); sign(w-7,12); break;
     case 'lockers': for(let y=8;y<D-9;y+=16) put('lockers',5,y,w-10,8,3.4,'#77756a',c2); put('block',4,1.5,9,5,3.6,c,'#565b59'); break;
     case 'funeral': ground('#28362b'); ground('#292d2e',box4(4,D-18,w-8,16)); put('manor',7,8,30,16,10,'#8b8674','#3b4246'); cars(6,D-16,w-12,12); line([w/2,0],[w/2,8]); for(const x of [4,12,w-12,w-4]) tree(x,4,2.4); rear(6); break;
-    case 'nursery': ground('#2c3029'); put('green',5,D-30,14,26,6,'#7f9a94','#a3bdb5'); put('green',21,D-30,14,26,6,'#7f9a94','#a3bdb5'); put('hall',38,D-20,14,12,6,c,'#4b6a60'); cars(4,3,w-8,5); for(let y=11;y<D-32;y+=3) row(5,y,w-5,2.6); break;
+    case 'nursery': ground('#2c3029'); put('green',3,D-33,33,31,9,FORMS.green.c,FORMS.green.c2); put('hall',38,D-20,14,12,6,c,'#4b6a60'); cars(4,3,w-8,5); for(let y=11;y<D-32;y+=3) row(5,y,w-5,2.6); break;
     case 'firehouse': ground('#33373a',box4(4,0,30,12)); put('firehouse',6,10,26,22,15,'#7a4236','#a39a80'); cars(w-9,8,6,D-14); tree(w-4,3); break;
   } }
