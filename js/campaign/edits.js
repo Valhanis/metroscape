@@ -1,14 +1,14 @@
 /* What Oracle may suggest for the almanac, and the way in for her session plans (see plans.js). A suggestion is only a card in her panel. Nothing is written until the GM presses Accept on it,
    and accept() below is the only thing that writes. A player's character is refused both when she suggests and again when it would be saved. */
-import { el, button } from '../ui.js?v=20261226193032';
-import { CATS, fieldsOf } from './templates.js?v=20261226193032';
-import { MORE, NOTES, SEEN } from './entries.js?v=20261226193032';
-import { cleanTitle, same } from './pages.js?v=20261226193032';
-import { readBorn, sayBorn } from './born.js?v=20261226193032';
-import { entryNamed } from './lookups.js?v=20261226193032';
-import { PLAN, suggestPlan, savePlan, planCard } from './plans.js?v=20261226193032';
-import { NAMES, words } from './compare.js?v=20261226193032';
-import { tells } from '../alias.js?v=20261226193032';
+import { el, button } from '../ui.js?v=20261226193731';
+import { CATS, fieldsOf } from './templates.js?v=20261226193731';
+import { MORE, NOTES, SEEN } from './entries.js?v=20261226193731';
+import { cleanTitle, same } from './pages.js?v=20261226193731';
+import { readBorn, sayBorn } from './born.js?v=20261226193731';
+import { entryNamed } from './lookups.js?v=20261226193731';
+import { PLAN, suggestPlan, savePlan, planCard } from './plans.js?v=20261226193731';
+import { NAMES, words } from './compare.js?v=20261226193731';
+import { tells } from '../alias.js?v=20261226193731';
 
 const text = d => ({ type: 'string', description: d });
 export const EDITS = [

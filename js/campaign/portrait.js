@@ -1,7 +1,7 @@
 /* Portraits. The full picture is kept where only the admin can open it. A tiny one stays on the page itself for lists and
    relationship maps. */
-import { el, button, problem } from '../ui.js?v=20261226193032';
-import { shrink } from '../pictures.js?v=20261226193032';
+import { el, button, problem } from '../ui.js?v=20261226193731';
+import { shrink } from '../pictures.js?v=20261226193731';
 
 const seen = new Map();
 export function portrait(ctx, id) {
@@ -16,6 +16,32 @@ export async function setPortrait(ctx, e, file) {
   if (p.pic) b.delete(fb.doc(db, 'portraits', p.pic));
   await b.commit();
   await pages.save(id, next);
+}
+/* The portrait players see of an alter ego. It's smaller, because it travels with their map. An old one isn't deleted when it's replaced, so Undo can bring it back. */
+export async function addFace(ctx, file) {
+  const { fb, db } = ctx.me, data = await shrink(file, 480, 60000), r = fb.doc(fb.collection(db, 'portraits'));
+  await fb.setDoc(r, { data }); seen.set(r.id, Promise.resolve(data));
+  return r.id;
+}
+/* now(): the id of the one there is. put(id or ''): saves a change. look(): call when it may have changed */
+export function faceBox(ctx, now, put) {
+  const file = el('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Portrait players see' }), box = el('button', { type: 'button', class: 'portrait', onclick: () => file.click() }), tools = el('div', { class: 'pictools' });
+  let drawn = null;
+  const look = () => {
+    const id = now() || '';
+    if (id === drawn) return;
+    drawn = id; box.classList.toggle('none', !id); box.title = id ? 'Change the portrait players see' : 'Add a portrait for players';
+    tools.replaceChildren(...(id ? [button('Remove', () => change(null))] : []));
+    if (!id) return box.replaceChildren(el('span', {}, 'Add Picture'));
+    const i = el('img', { alt: 'The portrait players see' }); box.replaceChildren(i);
+    portrait(ctx, id).then(s => { if (s) i.src = s; }).catch(x => console.error(x));
+  };
+  const change = async f => { box.classList.add('busy'); try { await put(f ? await addFace(ctx, f) : ''); } catch (x) { problem(x); } box.classList.remove('busy'); look(); };
+  file.onchange = () => { if (file.files[0]) change(file.files[0]); file.value = ''; };
+  box.ondragover = ev => ev.preventDefault();
+  box.ondrop = ev => { ev.preventDefault(); const f = [...ev.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) change(f); };
+  look();
+  return { node: el('div', { class: 'picbox' }, box, file, tools), look };
 }
 /* A place can use its own shape from the map instead. It's drawn fresh each time, so it always matches the building;
    shape remembers what it looked like, so the tiny copy is only saved again after a change. */

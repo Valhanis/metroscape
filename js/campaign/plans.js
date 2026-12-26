@@ -1,11 +1,11 @@
 /* Session plans Oracle drafts: an overview, scenes, plots in play and clues. A draft opens over the whole page, where the GM keeps, changes or
    leaves out each part. Nothing is written until Save Plan is pressed, and a plan only ever adds: what a session already holds stays as it is. */
-import { el, button } from '../ui.js?v=20261226193032';
-import { render } from './markdown.js?v=20261226193032';
-import { cleanTitle, same, steady } from './pages.js?v=20261226193032';
-import { fighter, makeId } from './fights.js?v=20261226193032';
-import { today } from './sessions.js?v=20261226193032';
-import { Changed } from './history.js?v=20261226193032';
+import { el, button } from '../ui.js?v=20261226193731';
+import { render } from './markdown.js?v=20261226193731';
+import { cleanTitle, same, steady } from './pages.js?v=20261226193731';
+import { fighter, makeId } from './fights.js?v=20261226193731';
+import { today } from './sessions.js?v=20261226193731';
+import { Changed } from './history.js?v=20261226193731';
 
 const text = d => ({ type: 'string', description: d }), list = (d, properties, required) => ({ type: 'array', description: d, items: { type: 'object', properties, required } });
 export const PLAN = { type: 'function', function: { name: 'suggest_plan', description: 'Drafts a plan for a game session. The GM sees it on a full page and keeps, edits or leaves out each part. It can start a new session or add to an existing one, and never changes what is already planned. To revise a draft that isn’t saved yet, send the whole draft again.', parameters: { type: 'object', properties: {

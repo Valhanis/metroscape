@@ -1,7 +1,7 @@
 /* What has been changed in the almanac, and which of Oracle's plans were saved, since the page was opened, so that it can be undone. It's kept in memory only.
    A step is { key, name, label, back(): takes it out again, or throws a Changed }, or { key: the entry's, name, k: the box, label, was, now }, or { key, name, fresh: what it was made with } for a new entry.
    Nothing is ever put back over newer words: if the box has changed again since, it is left alone. */
-import { steady } from './pages.js?v=20261226193032';
+import { steady } from './pages.js?v=20261226193731';
 
 const MOST = 200, SAME = 60000;
 export class Changed extends Error {}

@@ -23,8 +23,10 @@ function playerCopy(meta, all){
     const tg={}; for(const f in i.tg||{}) if(choices.has(f)&&choices.get(f).has(i.tg[f].v)) tg[f]={v:i.tg[f].v}; if(Object.keys(tg).length) o.tg=tg;
     return o; });
   const m={name:meta.name,ground:meta.ground,units:meta.units,filters,sheets,words:meta.words||{}}; for(const k of ['join','shore','num']) if(meta[k]) m[k]=meta[k];
-  return {meta:m,items,real:new Map([...face].map(([id,a])=>[a.i,id]))};
+  return {meta:m,items,real:new Map([...face].map(([id,a])=>[a.i,id])),faces:new Map([...face.values()].filter(a=>a.p).map(a=>[a.i,a.p]))};
 }
+/* Puts the alter egos' portraits into that copy. The real person's portrait is never on the map, so it can't end up here. get: a portrait by its id */
+async function withFaces(copy, get){ if(get) await Promise.all(copy.items.filter(i=>copy.faces.has(i.id)).map(async i=>{ const p=await get(copy.faces.get(i.id)); if(p) i.im=p; })); return copy; }
 /* everything a player could read about one item of that copy */
 function playerText(i, sheets){ const form=sheets[isDist(i.k)?i.k:'place']||[]; return [i.r,i.ad,i.pn,...form.map(f=>i.sh&&i.sh[f.id]&&f.n+': '+i.sh[f.id])].filter(Boolean); }
 

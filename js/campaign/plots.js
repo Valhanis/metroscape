@@ -1,12 +1,12 @@
 /* Plots: every story in motion, from an idea to an ending. Each one can hold the steps it will take if nobody stops it,
      steps: [{ id, t: what happens, done, ses: the session it happened in, day: the date in the city }]
    and next, how it ends if they all happen. */
-import { el, button, toast, problem } from '../ui.js?v=20261226193032';
-import { writing } from './editor.js?v=20261226193032';
-import { linksIn } from './markdown.js?v=20261226193032';
-import { say, away } from './calendar.js?v=20261226193032';
-import { titleBox, field, remover, mentions, chipFor } from './parts.js?v=20261226193032';
-import { makeId } from './fights.js?v=20261226193032';
+import { el, button, toast, problem } from '../ui.js?v=20261226193731';
+import { writing } from './editor.js?v=20261226193731';
+import { linksIn } from './markdown.js?v=20261226193731';
+import { say, away } from './calendar.js?v=20261226193731';
+import { titleBox, field, remover, mentions, chipFor } from './parts.js?v=20261226193731';
+import { makeId } from './fights.js?v=20261226193731';
 
 const STAGES = [['idea', 'Brewing'], ['active', 'In Play'], ['hold', 'On Hold'], ['done', 'Resolved']], soonest = p => (p.steps || []).find(q => !q.done);
 export const stageOf = p => STAGES.some(s => s[0] === p.status) ? p.status : 'idea';

@@ -1,9 +1,9 @@
 /* Runs before Metroscape on the shared site: checks who is here, connects the
    map to the database, then starts the app. */
-import * as fb from '../../vendor/firebase.js?v=20261226193032';
-import { config, local } from '../../js/config.js?v=20261226193032';
-import { makeFavorites } from '../../js/favorites.js?v=20261226193032';
-import { WORDS, joinPart, splitItem, applyChanges } from './words.js?v=20261226193032';
+import * as fb from '../../vendor/firebase.js?v=20261226193731';
+import { config, local } from '../../js/config.js?v=20261226193731';
+import { makeFavorites } from '../../js/favorites.js?v=20261226193731';
+import { WORDS, joinPart, splitItem, applyChanges } from './words.js?v=20261226193731';
 
 const say = t => { document.getElementById('opening').textContent = t; };
 const app = fb.initializeApp(config), auth = fb.getAuth(app), db = fb.getFirestore(app);
@@ -89,6 +89,13 @@ async function unpublish() {
   if (old?.v) for (let i = 0; i < old.n; i++) await fb.deleteDoc(at('public', old.v + '-' + i)).catch(() => {});
 }
 
+/* A portrait kept for the GM alone. An assistant can't open those, so for one there is none. */
+const faces = new Map();
+function picture(id) {
+  if (!faces.has(id)) { const p = fb.getDoc(at('portraits', id)).then(s => s.data()?.data || ''); faces.set(id, p); p.catch(() => faces.delete(id)); }
+  return faces.get(id);
+}
+
 let begun = false;
 fb.onAuthStateChanged(auth, async user => {
   if (begun) { location.reload(); return; }
@@ -98,7 +105,7 @@ fb.onAuthStateChanged(auth, async user => {
     if (role !== 'admin' && role !== 'assistant') { say("This page is for the GMs. The players' map is on the main page."); return; }
     begun = true;
     const favorites = role === 'admin' ? makeFavorites(fb, db, console.error) : null;
-    window.METRO = { role, words: WORDS, db: mapDb(role === 'admin'), publish, unpublish, favorites };
+    window.METRO = { role, words: WORDS, db: mapDb(role === 'admin'), publish, unpublish, favorites, picture: role === 'admin' ? picture : async () => '' };
     await window.startApp();
     document.getElementById('opening').remove();
   } catch (e) { console.error(e); begun = false; say("Couldn't open the map. Reload the page to try again."); }

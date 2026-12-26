@@ -1,22 +1,22 @@
 /* The World Almanac: People, Places, Things, Factions and Lore. Whatever is on the map is already in it. */
-import { $, el, button, form, toast, problem } from '../ui.js?v=20261226193032';
-import { writing } from './editor.js?v=20261226193032';
-import { render, tagsIn } from './markdown.js?v=20261226193032';
-import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226193032';
-import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226193032';
-import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226193032';
-import { portraitBox, face } from './portrait.js?v=20261226193032';
-import { web, colorOf } from './web.js?v=20261226193032';
-import { tree } from './tree.js?v=20261226193032';
-import { bringIn, takeOut } from './files.js?v=20261226193032';
-import { cleanTitle, steady } from './pages.js?v=20261226193032';
-import { HERO_KEYS } from './heroes.js?v=20261226193032';
-import { ageOf } from './born.js?v=20261226193032';
-import { readFields, askFields, inlineOf } from './fields.js?v=20261226193032';
-import { shareWith } from './assign.js?v=20261226193032';
-import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226193032';
-import { aliasOf, newFace, tells } from '../alias.js?v=20261226193032';
-import { Changed } from './history.js?v=20261226193032';
+import { $, el, button, form, toast, problem } from '../ui.js?v=20261226193731';
+import { writing } from './editor.js?v=20261226193731';
+import { render, tagsIn } from './markdown.js?v=20261226193731';
+import { excerpt, chipFor, mentions, openRow, star, starRow, starKeys, isFav, favFirst } from './parts.js?v=20261226193731';
+import { CATS, COMMON, STATUS, tabsOf, leftOver } from './templates.js?v=20261226193731';
+import { PLACE_KINDS, NOTES, SEEN } from './entries.js?v=20261226193731';
+import { portraitBox, faceBox, face } from './portrait.js?v=20261226193731';
+import { web, colorOf } from './web.js?v=20261226193731';
+import { tree } from './tree.js?v=20261226193731';
+import { bringIn, takeOut } from './files.js?v=20261226193731';
+import { cleanTitle, steady } from './pages.js?v=20261226193731';
+import { HERO_KEYS } from './heroes.js?v=20261226193731';
+import { ageOf } from './born.js?v=20261226193731';
+import { readFields, askFields, inlineOf } from './fields.js?v=20261226193731';
+import { shareWith } from './assign.js?v=20261226193731';
+import { statView, statEdit, statText, hasBlock, blockOf } from './stats.js?v=20261226193731';
+import { aliasOf, newFace, tells } from '../alias.js?v=20261226193731';
+import { Changed } from './history.js?v=20261226193731';
 
 export const cleanFolder = t => t.split('/').map(q => q.replace(/[\\:*?"<>|#^[\]]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '')).filter(Boolean).slice(0, 6).join('/').slice(0, 300);
 /* the tab the next entry opens on */
@@ -239,7 +239,9 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
   /* The name players get in place of the real one. It is kept when it's switched off, so it can be switched on again. */
   function alterEgo(e, put) {
     const item = () => ctx.item(e.key) || e.item, them = e.cat === 'person' ? 'them' : 'it';
-    const on = el('input', { type: 'checkbox', checked: !!aliasOf(item()) }), name = el('input', { id: 'f-alias', maxlength: 120, autocomplete: 'off', placeholder: 'The name players know', value: item().ae?.n || '' }), about = el('div', {}), more = el('div', { class: 'ask' }, el('label', { for: 'f-alias' }, 'Name Players See'), name, about);
+    const on = el('input', { type: 'checkbox', checked: !!aliasOf(item()) }), name = el('input', { id: 'f-alias', maxlength: 120, autocomplete: 'off', placeholder: 'The name players know', value: item().ae?.n || '' }), about = el('div', {}), more = el('div', { class: 'ask' }, el('label', { for: 'f-alias' }, 'Name Players See'), name),
+      pic = faceBox(ctx, () => item().ae?.p, id => save(id)), hint = el('p', { class: 'dim' });
+    more.append(el('label', {}, 'Portrait Players See'), el('div', { class: 'facerow' }, pic.node, hint), about);
     const look = () => {
       const i = item(), a = aliasOf(i), says = [], other = a && entries.all().find(q => q.key !== e.key && [q.name, q.label].some(n => n.toLowerCase() === a.n.toLowerCase()));
       more.hidden = !on.checked;
@@ -252,11 +254,12 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
         if (open.length) says.push(['warn', 'The real name is in: ' + open.join(', ') + '. Players can read that.']);
         says.push(['dim', 'Role, status and ties stay the same under either name, so check that none of them gives ' + them + ' away. A tie marked Secret stays with you.']);
       }
+      pic.look(); hint.textContent = i.ae?.p ? 'Players see this one on the map, under Dossiers. The picture at the top of this page stays with you.' : 'Optional. Players see it on the map, under Dossiers. Without one they get no picture, and the one at the top of this page always stays with you.';
       about.replaceChildren(...says.map(([c, t]) => el('p', { class: c }, t)));
     };
     const same = (a, b) => steady(a || null) === steady(b || null);
-    const save = async () => {
-      const was = item().ae, n = name.value.replace(/\s+/g, ' ').trim(), next = n ? { n, i: was?.i || newFace(), ...(on.checked ? {} : { off: 1 }) } : undefined;
+    const save = async (p = item().ae?.p) => {
+      const was = item().ae, n = name.value.replace(/\s+/g, ' ').trim(), next = n || p ? { n, i: was?.i || newFace(), ...(p ? { p } : {}), ...(on.checked ? {} : { off: 1 }) } : undefined;
       if (!same(was, next)) {
         await put({ ae: next });
         if (same(item().ae, next)) ctx.history.note({ key: e.key, name: e.name, label: 'the alter ego of ' + e.name, back: async () => {
@@ -269,7 +272,7 @@ export const almanac = { id: 'almanac', name: 'Almanac', about: 'people, places,
       on.checked = on.checked && (!!aliasOf(item()) || !n); look();
     };
     on.onchange = async () => { try { await save(); if (on.checked) name.focus(); } catch (x) { problem(x); } };
-    name.onchange = () => save().catch(problem); boxes.push(save);
+    name.onchange = () => save().catch(problem); boxes.push(() => save());
     parts.alias = look; look();
     return [el('label', { class: 'tick' }, el('span', {}, 'Alter Ego'), on), more];
   }
