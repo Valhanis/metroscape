@@ -141,9 +141,9 @@ const RED_LOTS={ redwindows:[17,22,19,15], hourhotel:[12,15,20,16], peepshow:[9,
   dancehall:[9,26,30,22], dragclub:[9,20,27,20], dungeon:[8,20,21,17], burlesque:[8,24,37,26], lanternlane:[8,22,34,24], madamhouse:[8,26,26,20], lovehotel:[3,31,27,20], streetclinic:[7,18,19,15] };
 /* the big and the odd ones: each is allowed only in some spots, so they stand well apart */
 const RED_RARE='girlsclub dancehall dragclub dungeon burlesque lanternlane madamhouse lovehotel streetclinic xxxcinema'.split(' ');
-function redAlong(road,look,at,L,hw,settle,roomOf){ if(L<20) return; const last=[];
+function redAlong(road,look,at,L,hw,settle,roomOf){ if(L<20) return; const last=[], share=d=>(d.rz??RED_SHARE)/100; // an avenue is where they crowd together
   for(const side of [1,-1]){ let t=2; while(t<L-12){ const p=at(t+6), q=at(t+4), l=dist(p,q)||1, x=p[0]-(p[1]-q[1])/l*side*(hw+8), y=p[1]+(p[0]-q[0])/l*side*(hw+8), d=look.districtAt(x,y); if(!d||d.fab!=='redlight'||siteKind(d)){ t+=12; continue; }
-      const h=k=>hash2(Math.round(x*3),Math.round(y*3),k+side), room=roomOf(d); if(h(141)>=(d.rz??RED_SHARE)/100){ t+=8+h(142)*5; continue; }
+      const h=k=>hash2(Math.round(x*3),Math.round(y*3),k+side), room=roomOf(d); if(h(141)>=(road.k==='avenue'?1-(1-share(d))**2:share(d))){ t+=8+h(142)*5; continue; }
       const can=Object.keys(RED_LOTS).filter(k=>!last.slice(-4).includes(k)&&(!RED_RARE.includes(k)||!last.includes(k)&&hash2(Math.floor(x/60),Math.floor(y/60),151+RED_RARE.indexOf(k))<.22)); let put=null;
       for(let n=0;n<3&&!put&&can.length;n++){ let v=h(143+n*3)*can.reduce((a,k)=>a+RED_LOTS[k][0],0); const i=Math.max(0,can.findIndex(k=>(v-=RED_LOTS[k][0])<0)), kind=can.splice(i,1)[0], [,w,D,least]=RED_LOTS[kind], near=Math.min(D,room), deep=[...new Set([D,(D+near)/2,near])].filter(q=>q>=least);
         if(deep.length) put=settle({x,y,kind,bf:kind,red:1,u:h(161),d},side,t+w/2,w,deep,near,room,1,[0,2,5]); if(put) last.push(kind); }
