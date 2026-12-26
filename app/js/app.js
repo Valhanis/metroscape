@@ -25,7 +25,7 @@ const word=k=>M.words[k]||KINDS[k].label;
 const uid=()=>Math.random().toString(36).slice(2,8);
 let cam={x:0,y:0,s:.09}, W=800, H=600, dpr=1, tool='select', toolKey='select', preset={}, cutId=null, placeId=null, naming=null, stamp='', pierKind='', clip=null, mouse=null, book=null, listing=null, board=false, trip=null, ends=['',''], draft=null, sel=new Set(), ghost=null, hover=null, drag=null, mode=null, corner=null, player=false, demo=true, lastClick=null;
 /* what players may not know about; pinSpot: where the Pin tool is about to put something {p, pin: a marker that gets a building} */
-const secret=i=>player&&!!(i.gm||i.gp); let pinSpot=null;
+const secret=i=>player&&!!(i.gm||i.gp||ordinary(i)); let pinSpot=null;
 const show={districts:true,roads:true,buildings:true,height:true,transit:true,turf:true,labels:true,pins:true,events:true,sketch:true,...local.get('show')};
 const sx=x=>(x-cam.x)*cam.s+W/2, sy=y=>(y-cam.y)*cam.s+H/2, wx=x=>(x-W/2)/cam.s+cam.x, wy=y=>(y-H/2)/cam.s+cam.y;
 
@@ -111,15 +111,18 @@ function takeOver(list){ const done=new Map(list), mark=new Map(); for(const [id
     const c=done.has(a)?done.get(a):M.items.get(a); if(!c) continue; mark.set(a,{...(mark.get(a)||c),bj:{...((mark.get(a)||c).bj||{}),[was.by[1]==='w'?'~w':b]:'none'}}); for(const q of M.items.values()) if(q.by===was.by&&!done.has(q.id)) mark.set(q.id,patched(q,{})); }
   return mark.size?[...list.filter(q=>!mark.has(q[0])),...mark]:list; }
 /* When a building from the middle of a filled block is moved or deleted, the spot it leaves stays empty: nothing is made up to take its place.
+   One that remembers its lot (gl) keeps that empty by itself for as long as it stands.
    That goes for the first move only (fx marks what has moved, and what you added yourself); after that the ground it leaves is as it was before. */
 const fills=(x,y,all)=>{ let best=null; for(const a of M.items.values()) if(isDist(a.k)&&!a.un&&(all||siteKind(a))&&inItem(x,y,a)&&(!best||(a.k==='hood')-(best.k==='hood')>0||a.k===best.k&&(a.o||0)>(best.o||0))) best=a; return best; };
 const areaToClear=c=>fills(...centroid(c))||fills(...centroid(c),true), cleared=(a,p)=>patched(a,{cl:[...(a.cl||[]),p].slice(-300)});
 function vacate(list){ const ids=new Set(list.map(q=>q[0])), mark=new Map(); if(!list.some(([id,v])=>(v||M.items.get(id)||{}).k==='building')) return list;
-  const out=list.map(([id,v])=>{ const was=M.items.get(id); if(!was) return [id,v&&v.k==='building'&&!v.kp&&!v.fx?{...v,fx:1}:v]; if(was.k!=='building'||was.fx||(FORMS[was.bf]||{}).boat||v&&String(v.p)===String(was.p)) return [id,v];
+  const out=list.map(([id,v])=>{ const was=M.items.get(id); if(!was) return [id,v&&v.k==='building'&&!v.kp&&!v.fx?{...v,fx:1}:v]; if(was.gl){ const p=was.gl.p, a=!v&&fills(...centroid(p),true); if(a&&!ids.has(a.id)) mark.set(a.id,cleared(mark.get(a.id)||a,p)); return [id,v]; } if(was.k!=='building'||was.fx||(FORMS[was.bf]||{}).boat||v&&String(v.p)===String(was.p)) return [id,v];
     const p=path(was), a=Math.abs(area(p))<4000&&fills(...centroid(p),was.kp); if(a&&!ids.has(a.id)) mark.set(a.id,cleared(mark.get(a.id)||a,p.map(q=>[r1(q[0]),r1(q[1])]))); return [id,v&&{...v,fx:1}]; });
   return [...out,...mark]; }
 /* take away an ordinary building, or a piece that fills a block, and keep its spot empty */
 function clearSpot(q){ const a=areaToClear(q.c); if(!a) return; ghost=null; if(commit([[a.id,cleared(a,q.c.map(v=>[r1(v[0]),r1(v[1])]))]])) toast('Cleared. It stays empty. Undo brings it back.'); panel(); redraw(); }
+/* the same for an ordinary building that was given another shape */
+function clearShaped(id){ const it=M.items.get(id), p=it.gl?it.gl.p:it.p.map(v=>[r1(v[0]),r1(v[1])]), a=areaToClear(p); if(!a) return; if(commit([[id,null],[a.id,cleared(a,p)]])) toast('Cleared. It stays empty. Undo brings it back.'); panel(); redraw(); }
 /* change fields of an item. A suggested street that is touched becomes yours, so a reroll leaves it alone. */
 const patched=(it,x)=>{ const o={...it,...x}; delete o.by; for(const k in o) if(o[k]===undefined) delete o[k]; return o; };
 const edit=(id,x,key)=>{ const it=M.items.get(id); return it&&commit([[id,patched(it,x)]],key&&id+key); };
@@ -346,6 +349,7 @@ function tagRows(t,px,py,all){ const F=M.filter, now=(t.k==='zone'?t:(t.tg||{})[
   if(F.opts.length>10&&!all) return [[`${F.n}: ${(F.opts.find(o=>o.id===now)||{n:'Not set'}).n}`,()=>showMenu(tagRows(t,px,py,true),px,py),{more:1}]];
   return [`${F.n} for ${name}`,...F.opts.map(o=>[o.n||'Untitled',pick(o.id),{c:o.c,on:o.id===now}]),['Not Set',pick(undefined),{c:'',on:!now}]]; }
 
+const makePlace=id=>{ if(edit(id,{pl:1})){ select([id]); goField('','f-n'); } };
 function openMenu(px,py){ if(demo||helper) return; const at=[r1(wx(px)),r1(wy(py))], measure=()=>{ setTool('measure'); ruler=[]; rulerPut(at); hint(); }, center=()=>flyTo({x:at[0],y:at[1],s:cam.s});
   if(draft){ const min=KINDS[draft.k].shape==='area'?3:2; showMenu([draft.p.length>=min&&['Finish',finish,{key:'Enter'}],['Undo Last Point',backPoint,{key:'Del'}],['Cancel',cancelDraft,{key:'Esc'}]],px,py); return; }
   if(mode==='measure'){ showMenu([ruler.length>0&&['Remove Last Point',()=>{ ruler=ruler.slice(0,-1); rulerRun(); hint(); },{key:'Del'}],ruler.length>0&&['Start Again',()=>{ ruler=[]; rulerRun(); hint(); }],['Stop Measuring',()=>setTool('select')]],px,py); return; }
@@ -355,7 +359,8 @@ function openMenu(px,py){ if(demo||helper) return; const at=[r1(wx(px)),r1(wy(py
   const here=()=>[clip&&['Paste Here',()=>paste(at),{key:'Ctrl+V'}],null,['Add a Pin Here',()=>{ setTool('pin'); pinTap(px,py); },{key:'P'}],['Add a Label Here',()=>add('label',[at]),{key:'L'}],['Log an Event Here',()=>add('event',[at]),{key:'E'}]], last=[null,['Measure from Here',measure,{key:'Q'}],['Center Here',center]];
   if(it&&sel.size>1&&sel.has(it.id)){ showMenu([sel.size+' Selected',['Move',()=>{ mode='move'; hint(); }],['Duplicate',duplicate,{key:'Ctrl+D'}],['Copy',()=>copy(),{key:'Ctrl+C'}],['Clear Selection',()=>select([]),{key:'Esc'}],null,['Delete All',removeSel,{key:'Del',danger:1}]],px,py); return; }
   const t=tagTarget(L,it), tag=t?[null,...tagRows(t,px,py),null]:[];
-  if(plain){ showMenu([plain.as?FORMS[plain.as.bf].label:'Ordinary Building',['Make This a Place',()=>{ select([]); pinSpot=null; const q=keepBuilding(plain,'pin'+Date.now()); if(q){ select([q.id]); goField('','f-n'); } }],!helper&&['Change Shape',()=>changeGhost(plain)],areaToClear(plain.c)&&['Clear This Spot',()=>clearSpot(plain),{key:'Del'}],ward&&['Select '+(ward.n||word('district')),()=>select([ward.id])],...tag,...here().filter(q=>!q||q[0]!=='Add a Pin Here'),...last],px,py); return; }
+  const reshaped_=it&&ordinary(it); if(reshaped_&&!sel.has(it.id)) select([it.id]);
+  if(plain||reshaped_&&!helper){ showMenu([plain&&plain.as?FORMS[plain.as.bf].label:'Ordinary Building',['Make This a Place',()=>{ if(!plain){ makePlace(it.id); return; } select([]); pinSpot=null; const q=keepBuilding(plain,'pin'+Date.now()); if(q){ select([q.id]); goField('','f-n'); } }],!helper&&['Change Shape',()=>plain?changeGhost(plain):changeShape(it.id)],areaToClear(plain?plain.c:it.p)&&['Clear This Spot',()=>plain?clearSpot(plain):clearShaped(it.id),{key:'Del'}],ward&&['Select '+(ward.n||word('district')),()=>select([ward.id])],...tag,...here().filter(q=>!q||q[0]!=='Add a Pin Here'),...last],px,py); return; }
   if(!it||['water','land'].includes(it.k)&&!it.n){ if(it) select([it.id]); else select([]); showMenu([...tag,...here(),...last,['Find a Place',findPlace,{key:'\\'}],it&&['Delete '+kindName(it.k,it),removeSel,{danger:1}]],px,py); return; }
   if(!sel.has(it.id)) select([it.id]); const id=it.id, K=KINDS[it.k], road=isRoad(it.k), edge=nodal(it)&&onLine(it,px,py), kinds=['highway','avenue','street','alley'];
   showMenu([...(t===it?tag.slice(1):[it.n||kindName(it.k,it),...(tag.length?[...tag.slice(1)]:[])]),
@@ -364,7 +369,7 @@ function openMenu(px,py){ if(demo||helper) return; const at=[r1(wx(px)),r1(wy(py
     road&&!it.rp&&['Change Type',()=>showMenu(['Road Type',...kinds.map(k=>[KINDS[k].label,()=>{ edit(id,{k,w:undefined}); panel(); },{on:k===it.k}])],px,py),{more:1}],
     ['Add a Note',()=>goField('notes','f-notes')],
     it.k==='building'&&!helper&&['Change Shape',()=>changeShape(id)],
-    PLACES.includes(it.k)&&it.pt!=='town'&&!isDist(it.k)&&it.k!=='station'&&canHold(it)&&!isPlace(it)&&['Make This a Place',()=>{ edit(id,{pl:1}); goField('','f-n'); }],
+    PLACES.includes(it.k)&&it.pt!=='town'&&!isDist(it.k)&&it.k!=='station'&&canHold(it)&&!isPlace(it)&&['Make This a Place',()=>makePlace(id)],
     ['Hide from Players',()=>{ edit(id,{gm:it.gm?undefined:1}); panel(); },{on:!!it.gm}],
     edge&&edge.d<14&&['Add a Node Here',()=>putNode(it,px,py)],
     boxy(it)&&['Rotate a Quarter Turn',()=>{ const p=M.items.get(id).p; edit(id,{p:turnTo(p,facing(frameOf(p))+90)},'turn'); panel(); }],
@@ -429,7 +434,7 @@ const tall=f=>{ f.style.height='auto'; f.style.height=f.scrollHeight+2+'px'; }; 
 function panel(){ fillPanel(); tips($('panel')); const f=document.querySelector('#panel .title'); if(f) tall(f); }
 function fillPanel(){ const P=$('panel'), it=one(); const top=P.scrollTop, page=(it?it.id:book?'b'+book.tab+book.id:sel.size+'')+!!ghost, same=P.dataset.for===page; P.dataset.for=page;
   if(mode==='name') P.replaceChildren(...namePanel()); else if(mode==='measure') P.replaceChildren(...measurePanel()); else if(it&&it.k==='event') P.replaceChildren(...eventPanel(it)); else if(player&&it) P.replaceChildren(...playerPanel(it)); else if(book&&!it&&!sel.size&&!ghost&&!listing) P.replaceChildren(...bookPanel()); else if(board&&!it&&!sel.size&&!ghost) P.replaceChildren(...boardPanel()); else if(listing) P.replaceChildren(...tagPanel()); else if(ghost&&!player&&!helper) P.replaceChildren(h('h1',{},ghost.as?FORMS[ghost.as.bf].label:'Ordinary Building'),h('p',{},ghost.as?'Part of what fills this block. Change its shape, or turn it into a place to name it and add notes.':`Part of the street, about ${Math.max(1,Math.round(ghost.h/3.6))} floors. Change its shape, or turn it into a place to name it and add notes.`),h('div',{class:'row'},h('button',{class:'main',onclick(){ const q=keepBuilding(ghost,'pin'+Date.now()); if(q){ select([q.id]); goField('','f-n'); } }},'Make This a Place'),h('button',{class:'line',id:'ghostshape',onclick:()=>ghost&&changeGhost(ghost)},'Change Shape'),areaToClear(ghost.c)&&h('button',{class:'line',id:'clearspot',onclick:()=>ghost&&clearSpot(ghost)},'Clear This Spot')));
-  else if(it) P.replaceChildren(...itemPanel(it)); else if(sel.size) P.replaceChildren(...(helper?[h('h1',{},sel.size+' Things'),h('p',{},'Click one to read or edit it.')]:manyPanel())); else if(tool==='building') P.replaceChildren(...buildPanel()); else if(tool==='pier') P.replaceChildren(...pierPanel()); else if(tool==='pin') P.replaceChildren(...pinPanel()); else P.replaceChildren(...cityPanel()); P.scrollTop=same?top:0; }
+  else if(it) P.replaceChildren(...ordinary(it)?ordinaryPanel(it):itemPanel(it)); else if(sel.size) P.replaceChildren(...(helper?[h('h1',{},sel.size+' Things'),h('p',{},'Click one to read or edit it.')]:manyPanel())); else if(tool==='building') P.replaceChildren(...buildPanel()); else if(tool==='pier') P.replaceChildren(...pierPanel()); else if(tool==='pin') P.replaceChildren(...pinPanel()); else P.replaceChildren(...cityPanel()); P.scrollTop=same?top:0; }
 
 /* ---------- several things at once ---------- */
 /* everything wholly inside a box, on the layers that are switched on */
@@ -440,7 +445,7 @@ const owners=i=>typeof i.by!=='string'?[]:i.by[0]==='~'?i.by.split('|').slice(1)
 /* what a group move carries. Joins between areas are left to be made again when an area moves. */
 function groupItems(){ const L=[...sel].map(i=>M.items.get(i)).filter(Boolean), areas=L.some(i=>isDist(i.k)); return L.filter(i=>!(areas&&isMade(i)&&!i.rp)); }
 /* a suggested street stays a suggestion if its area comes along, and is yours if not */
-function shifted(o,dx,dy,ids){ const x={p:o.p.map(q=>[r1(q[0]+dx),r1(q[1]+dy)]),...(o.lx!=null?{lx:r1(o.lx+dx),ly:r1(o.ly+dy)}:{}),...(o.cl?{cl:o.cl.map(c=>c.map(q=>[r1(q[0]+dx),r1(q[1]+dy)]))}:{})}, w=owners(o); return w.length&&w.every(i=>ids.has(i))?{...o,...x}:patched(o,x); }
+function shifted(o,dx,dy,ids){ const x={p:o.p.map(q=>[r1(q[0]+dx),r1(q[1]+dy)]),...(o.lx!=null?{lx:r1(o.lx+dx),ly:r1(o.ly+dy)}:{}),...(o.cl?{cl:o.cl.map(c=>c.map(q=>[r1(q[0]+dx),r1(q[1]+dy)]))}:{}),...(o.gl&&[...ids].some(i=>isDist((M.items.get(i)||{}).k))?{gl:{...o.gl,p:o.gl.p.map(q=>[r1(q[0]+dx),r1(q[1]+dy)])}}:{})}, w=owners(o); return w.length&&w.every(i=>ids.has(i))?{...o,...x}:patched(o,x); }
 
 /* Copies live here while the page is open, so they can go into another city. */
 function copy(quiet){ let L=[...sel].map(i=>M.items.get(i)).filter(Boolean); if(!L.length){ if(!quiet) toast('Select something to copy first.'); return null; } const ids=new Set(L.map(i=>i.id)); L=L.filter(i=>!(i.by&&i.by.startsWith('~r|')&&ids.has(i.by.slice(3)))); clip={L,b:bounds(L)}; if(!quiet) toast(`Copied ${sel.size===1?(L[0].n||KINDS[L[0].k].label.toLowerCase()):sel.size+' things'}. Ctrl+V puts it where the pointer is.`); return clip; }
@@ -448,11 +453,11 @@ function paste(at){ if(locked()) return; if(!clip){ toast('Nothing copied yet.')
   const L=clip.L.filter(i=>(i.k!=='zone'||M.filters.some(f=>f.id===i.fl))&&(i.k!=='event'||M.items.has(i.ses))); if(!L.length){ toast('That belongs to a filter or a session this city doesn’t have.'); return; }
   const ids=store.newIds(L), to=new Map(L.map((i,n)=>[i.id,ids[n]])), all=new Set(to.keys()), top=Math.max(0,...[...M.items.values()].map(q=>q.o||0)), low=Math.min(...L.map(q=>q.o??1e9));
   const made=L.map((o,n)=>{ const i={...shifted(o,dx,dy,all),id:ids[n]}; if(i.by) i.by=i.by[0]==='~'?i.by.split('|').map(q=>to.get(q)||q).join('|'):to.get(i.by);
-    if(i.bj){ i.bj=Object.fromEntries(Object.entries(i.bj).map(([k,v])=>[k[0]==='~'?k:to.get(k),v]).filter(q=>q[0]&&q[0]!=='undefined')); } if(i.tg) i.tg=Object.fromEntries(Object.entries(i.tg).filter(([k])=>M.filters.some(f=>f.id===k))); if(i.o!=null) i.o=top+1+i.o-low; delete i.kp; return i; });
+    if(i.bj){ i.bj=Object.fromEntries(Object.entries(i.bj).map(([k,v])=>[k[0]==='~'?k:to.get(k),v]).filter(q=>q[0]&&q[0]!=='undefined')); } if(i.tg) i.tg=Object.fromEntries(Object.entries(i.tg).filter(([k])=>M.filters.some(f=>f.id===k))); if(i.o!=null) i.o=top+1+i.o-low; delete i.gl; if(ordinary(i)) i.fx=1; else delete i.kp; return i; });
   const key='paste'+Date.now(); if(!commit(made.map(i=>[i.id,i]),key)) return; if(made.some(i=>i.k==='building'||i.k==='pin')) setDown(); for(const i of made) if(i.k==='highway'&&i.ex) layExits(i.id,key); if(made.some(isCrossing)) tidy(key); setTool('select'); select(ids.filter(i=>M.items.has(i))); }
 function duplicate(){ if(locked()) return; const was=clip; if(copy(true)){ const b=clip.b, d=36/cam.s; paste([(b[0]+b[2])/2+d,(b[1]+b[3])/2+d]); } clip=was; }
 
-const kindName=(k,i)=>i&&i.sb&&k==='district'?'Suburb':i&&isLot(i)?'Parking Lot':isDist(k)?word(k):KINDS[k].label;
+const kindName=(k,i)=>i&&i.sb&&k==='district'?'Suburb':i&&isLot(i)?'Parking Lot':isDist(k)?word(k):i&&ordinary(i)?'Ordinary Building':KINDS[k].label;
 function manyPanel(){ const its=[...sel].map(i=>M.items.get(i)).filter(Boolean), all=f=>its.every(f), roads=all(i=>isRoad(i.k)), now=()=>its.map(i=>M.items.get(i.id)).filter(Boolean), each=(f,x)=>{ commit(now().filter(f).map(i=>[i.id,patched(i,x(i))])); panel(); };
   const same=(L,f)=>L.length&&L.every(i=>f(i)===f(L[0]))?f(L[0]):'~', mixed=[['~','Mixed']], opts=(v,o)=>v==='~'?[...mixed,...o]:o;
   const kinds=new Map(); for(const i of its) kinds.set(i.k,(kinds.get(i.k)||0)+1);
@@ -542,6 +547,11 @@ function namePanel(){ if(numOpen) return numberPanel(); const D=[...M.items.valu
 /* what a street does where it leads nowhere: a pick for each such end */
 function endFields(it){ if(!canEnd(it)||it.un) return null; const look=R.lookup(M), id=it.id, L=[0,1].filter(e=>{ const n=endOf(look,it,e); return n&&n.kind!=='flush'; }); if(!L.length) return null;
   const f=L.map(e=>{ const own=(it.en||[])[e], auto=endOf(look,own?{...it,id:it.id,en:undefined}:it,e); if(own) look.ends.delete(id); return fPick('en'+e,endSide(it,e)+' Street End',[['','Automatic: '+ENDS[auto.kind].toLowerCase()],...Object.entries(ENDS)],own||'',v=>{ const en=[...(M.items.get(id).en||[null,null])]; en[e]=v||null; edit(id,{en:en.some(Boolean)?en:undefined}); panel(); }); }); return f.length>1?h('div',{class:'pair'},f):f[0]; }
+
+/* a building off the street that was given another shape: how it looks, and nothing to write about it */
+function ordinaryPanel(it){ const id=it.id, out=[h('h1',{},kindName(it.k,it))]; if(helper) return out;
+  return [...out,h('p',{},'Drag it to move it, or use the settings below to change how it looks. Turn it into a place to name it and add notes.'),h('div',{class:'row'},h('button',{class:'main',onclick:()=>makePlace(id)},'Make This a Place'),areaToClear(it.p)&&h('button',{class:'line',id:'clearspot',onclick:()=>clearShaped(id)},'Clear This Spot')),
+    ...shapeSection(it),h('div',{class:'row acts'},h('button',{class:'line',onclick(){ mode='move'; hint(); }},'Move'),h('button',{class:'line',onclick:()=>duplicate()},'Duplicate'))]; }
 
 function itemPanel(it){ const K=KINDS[it.k], id=it.id, out=[], cur=()=>M.items.get(id), z=K.z; const add_=(...x)=>out.push(...x.filter(Boolean));
   add_(headOf(it));
@@ -660,9 +670,10 @@ function browseShapes(o){ const groups=shapeGroups(), all=[...new Set(groups.fla
    usual: at the size it was drawn for, its front staying on the same line; otherwise fitted to the lot */
 function reshaped(p,k,usual){ const F=FORMS[k]; if(!F) return p; if(F.free&&!usual) return p; const q=squared(p); if(!usual) return q; const f=frameOf(q), a=dist(q[0],q[1])||1, m=[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2], n=[(q[3][0]+q[2][0])/2-m[0],(q[3][1]+q[2][1])/2-m[1]], l=Math.hypot(...n)||1, u=[(q[1][0]-q[0][0])/a,(q[1][1]-q[0][1])/a], [w,d]=F.size;
   const at=(x,y)=>[r1(m[0]+u[0]*x+n[0]/l*y),r1(m[1]+u[1]*x+n[1]/l*y)]; return [at(-w/2,0),at(w/2,0),at(w/2,d),at(-w/2,d)]; }
-/* q: one of the ordinary buildings that fill a block. It becomes a building of its own, yet no place: no name, no pin. */
-function changeGhost(q){ if(locked()) return; const was=q.as&&q.as.bf||''; browseShapes({title:'Change Shape',on:was||null,lot:1,usual:true,pick(k,usual){ const F=FORMS[k], key='shape'+Date.now(), id=store.newId(store.room()), p0=q.c.map(v=>[r1(v[0]),r1(v[1])]), p=reshaped(p0,k,usual), look=looksOf(q);
-    const it={id,k:'building',p,kp:1,h:F?usual?F.size[2]:Math.max(3,Math.round(F.size[2]*clamp(Math.sqrt(dist(p[0],p[1])*dist(p[1],p[2])/F.size[0]/F.size[1]),.5,1.8))):Math.round(q.h),...(look.rf?{rf:look.rf}:{}),...(look.dk?{dk:1}:{}),...(F?{bf:k}:{})}; ghost=null; if(commit([[id,it]],key)){ select([id]); toast('Shape changed. It’s still an ordinary building, with no name or pin.'); } else panel(); }}); }
+/* q: one of the ordinary buildings that fill a block. It becomes a building of its own, yet no place: no name, no pin.
+   A plain block keeps the looks it had; one from a street remembers its lot (gl), so that the street stays as it is around it. */
+function changeGhost(q){ if(locked()) return; const was=q.as&&q.as.bf||''; browseShapes({title:'Change Shape',on:was||null,lot:1,usual:true,pick(k,usual){ const F=FORMS[k], key='shape'+Date.now(), id=store.newId(store.room()), fine=v=>[Math.round(v[0]*100)/100,Math.round(v[1]*100)/100], same=!F&&q.f&&!q.as, p0=q.c.map(same?fine:v=>[r1(v[0]),r1(v[1])]), p=reshaped(p0,k,usual), look=looksOf(q);
+    const it={id,k:'building',p,kp:1,h:F?usual?F.size[2]:Math.max(3,Math.round(F.size[2]*clamp(Math.sqrt(dist(p[0],p[1])*dist(p[1],p[2])/F.size[0]/F.size[1]),.5,1.8))):same?Math.round(q.h*100)/100:Math.round(q.h),...(look.rf?{rf:look.rf}:{}),...(look.dk?{dk:1}:{}),...(F?{bf:k}:{}),...(same?{rl:looksAsBuilt(q,M.items.values(),R.lookup(M))}:{}),...(q.lot?{gl:{p:q.as.p.map(v=>[...v]),as:q.as.id}}:!q.as?{gl:{p:q.c.map(fine)}}:{})}; ghost=null; if(commit([[id,it]],key)){ select([id]); toast('Shape changed. It’s still an ordinary building, with no name or pin.'); } else panel(); }}); }
 function changeShape(id){ if(locked()) return; const it=M.items.get(id); browseShapes({title:'Change Shape',on:it.bf||'',lot:1,usual:false,pick(k,usual){ const o=M.items.get(id), F=FORMS[k], was=FORMS[o.bf]; edit(id,F?{bf:k,p:usual?reshaped(o.p,k,true):F.free&&o.p.length<9?o.p:squared(o.p),...(was&&o.c===was.c?{c:undefined}:{}),...(usual||o.h===undefined?{h:F.size[2]}:{})}:{bf:undefined,c2:undefined},'shape'); panel(); }}); }
 
 const pierKinds=(val,on)=>fPick('pr','Pier Type',Object.entries(PIERS).map(([k,v])=>[k,v.label]),val,on);
@@ -1107,7 +1118,7 @@ const TIPS={
   'Lamps':'Lamplight along the paths.',
   'Try Another Layout':'Lays the paths and everything between them out afresh. Undo brings the old layout back.',
   'Station Style':'Automatic picks the building that suits the ward, the ground and the lines that stop here.',
-  'Change Shape':'Swaps this building for any shape in the catalog. It stays an ordinary building unless you make it a place.',
+  'Change Shape':'Swaps this building for any shape in the catalog. It stays an ordinary building, with no name or pin.',
   'Clear This Spot':'Takes this building away and keeps the ground empty. Nothing new is put there.',
   'Shops on Main Roads':'How much of each avenue is lined with gas stations, strip malls, diners, movie theaters and the like. They gather where two avenues meet.',
   'Density':'How much of the land is built on. Lower it for empty lots and gaps.',

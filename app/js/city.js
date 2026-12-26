@@ -141,6 +141,8 @@ class Lookup {
     this.facts=[...metro,...stations,...this.terrain,...this.parks,...this.districts,...this.hoods,...this.lines,...this.blds.filter(b=>!b.void)]; this.ends=new Map(); this.stops=stopsIn(this,stations,metro,W); for(const A of this.stops.values()) for(const p of A.room) this.blds.push({id:'~st',k:'building',void:1,p});
     this.mouths=new Map(); this.dug=[]; for(const it of [...this.tunnels,...this.rails.filter(r=>r.st==='tunnel'),...metro.filter(r=>r.st==='tunnel')]) if(!it.un) this.mouths.set(it.id,mouthsOf(this,it,metro)); for(const [id,l] of this.mouths) for(const m of l) if(m&&m.t1){ const p=mouthRoom(m.it,m); this.dug.push({p,b:boxOf(p)}); this.blds.push({id:'~mo',k:'building',void:1,p}); }
     this.bcell=new Map(); for(const b of this.blds){ const q=box(b); this.each(q,60,k=>this.put(this.bcell,k,b)); }
+    // the streets are laid out as if a building that was only given another shape still stood as it did
+    this.reshaped=this.blds.filter(b=>b.gl); this.lots=this.blds; this.lcell=this.bcell; if(this.reshaped.length){ this.lots=this.blds.map(onOldLot); this.lcell=new Map(); for(const b of this.lots) this.each(box(b),60,k=>this.put(this.lcell,k,b)); }
   }
   put(m,k,v){ const a=m.get(k); if(a) a.push(v); else m.set(k,[v]); }
   each(b,m,f){ const C=this.C; for(let i=Math.floor((b[0]-m)/C);i<=Math.floor((b[2]+m)/C);i++) for(let j=Math.floor((b[1]-m)/C);j<=Math.floor((b[3]+m)/C);j++) f(i*100003+j); }
@@ -243,9 +245,14 @@ function clash(a,b,e=.35){ for(const p of [a,b]) for(let i=0;i<p.length;i++){ co
    counts it as built, so that everything around it stays put, and marks the lot as taken (own: its id). */
 const onItsLot=(b,c)=>b.p.length===4&&b.p.every((q,i)=>Math.abs(q[0]-c[i][0])<.03&&Math.abs(q[1]-c[i][1])<.03);
 /* its outline, drawn in a little: it may touch the building next door */
-const _snug=new WeakMap(), snug=b=>{ if(!b.rl) return path(b); let r=_snug.get(b); if(!r){ const p=path(b), m=centroid(p); _snug.set(b,r=p.map(q=>{ const l=dist(q,m)||1, k=Math.max(.5,1-.3/l); return [m[0]+(q[0]-m[0])*k,m[1]+(q[1]-m[1])*k]; })); } return r; };
+const drawnIn=p=>{ const m=centroid(p); return p.map(q=>{ const l=dist(q,m)||1, k=Math.max(.5,1-.3/l); return [m[0]+(q[0]-m[0])*k,m[1]+(q[1]-m[1])*k]; }); };
+const _snug=new WeakMap(), snug=b=>{ if(!b.rl) return path(b); let r=_snug.get(b); if(!r) _snug.set(b,r=drawnIn(path(b))); return r; };
 /* the same for a shop, church or the like on a lot of its own (rl.as: which piece it was, rl.at: where): is this one of them, still where it was? */
 const keptPiece=(b,tag,whole)=>!!(b.rl&&b.rl.as)&&(whole?b.rl.as===tag:b.rl.as.startsWith(tag))&&hashStr(String(b.p))===b.rl.at;
+/* An ordinary building that was given another shape remembers the lot it came from (gl: {p: the outline there, as: which piece it was, if one}).
+   onOldLot stands in for it there. Whatever its new shape reaches over is left out, and nothing else on the street moves. */
+const _oldLot=new WeakMap(), onOldLot=b=>{ if(!b.gl) return b; let q=_oldLot.get(b.gl); if(!q) _oldLot.set(b.gl,q={id:b.id,k:'building',p:b.gl.p,rl:b.gl.as?{as:b.gl.as,at:hashStr(String(b.gl.p))}:{}}); return q; };
+function hideUnder(road,list,look){ for(const b of look.reshaped){ const z=box(b); if(!boxHit(box(road),z,150)) continue; const e=drawnIn(path(b)); for(const q of list) if(!q.own&&boxHit(boxOf(q.c),z,0)&&polysMeet(q.c,e)) q.own=b.id; } }
 function buildingsAlong(road, look){
   const out=[]; if(road.nb||road.st||road.k==='highway'||!isRoad(road.k)) return out;
   const p=path(road), hw=(road.w||KINDS[road.k].w)/2, rank=KINDS[road.k].rank+hashStr(road.id)/4294967296;
@@ -280,7 +287,7 @@ function buildingsAlong(road, look){
           if(ok&&(look.wet(x,y)||look.inPark(x,y))) ok=false; }
         if(ok){ const m=q(0,D/2), z=Math.hypot(h,D/2); for(const o of kept) if(Math.abs(o.m[0]-m[0])+Math.abs(o.m[1]-m[1])<(z+o.r)*1.42&&clash(c,o.c)){ ok=false; break; } for(let i=out.length-1;i>=0&&ok;i--){ const o=out[i]; if(Math.abs(o.x-m[0])+Math.abs(o.y-m[1])<(z+o.r)*1.42&&clash(c,o.c)) ok=false; } } // on the inside of a bend a street would build over itself
         if(ok&&onLine(c,by,road.id)) ok=false; // a wide building can straddle a street that passes between two test points
-        if(ok){ const m=q(0,D/2), a=look.bcell.get(Math.floor(m[0]/look.C)*100003+Math.floor(m[1]/look.C));
+        if(ok){ const m=q(0,D/2), a=look.lcell.get(Math.floor(m[0]/look.C)*100003+Math.floor(m[1]/look.C));
           if(a) for(const b of a){ if(b.rl&&onItsLot(b,c)){ mine=b; continue; } const e=snug(b); if(inPoly(m[0],m[1],e)||c.some(v=>inPoly(v[0],v[1],e))||e.some(v=>inPoly(v[0],v[1],c))){ ok=false; break; } } }
         if(ok){ inner=D; out.push({c, r:Math.hypot(h,D/2), x:q(0,D/2)[0], y:q(0,D/2)[1], h:Math.min(ht*(second?.7:1),SLIM*Math.max(TALL/SLIM,Math.min(h*2,D))), t:F.tint?F.tint[Math.floor(r[second?3:5]*F.tint.length)%F.tint.length]:Math.floor(r[second?3:5]*3.99), sd:Math.floor(r[5]*1e6)+(second?1:0)}); const b=out[out.length-1], key=d&&DRESS[d.fab]&&!isHome(d.fab)&&{factory:'loft',shed:'loft',slab:'flats',campus:'flats'}[F.key]||F.key, Q=DRESS[key]; if(Q){ b.f=key; b.m=[t0,t0+w,side,second]; const run=Q.run?hash2(Math.floor((t0+(mark%7)*5)/Q.run),side+mark,76):hash2(b.sd%9973,2,76); b.w=Math.floor(run*9973); if(Q.roofs) b.t=Q.roofs[Math.floor((Q.run?run*.8+r[3]/5:r[3])*31)%Q.roofs.length]; if(Q.run&&!second) b.h=Math.round((lerp(F.h[0],F.h[1],run)+(r[4]-.5)*.5)*(d&&d.ht?d.ht:1)*10)/10; }
           if(old&&hash2(out.length,road.p.length,79)<old[1]){ b.dk=1; b.t=8+(b.t%4); } if(mine) out[out.length-1].own=mine.id; }
@@ -289,5 +296,6 @@ function buildingsAlong(road, look){
       if(t<=t0) t=t0+5;
     }
   }
+  if(look.reshaped.length) hideUnder(road,among?[...out,...among.parts]:out,look);
   return out;
 }
