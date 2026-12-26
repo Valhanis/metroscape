@@ -5,16 +5,19 @@
        pic, thumb    pic changes with every new picture; the picture itself is heroes/{id}/pics/main
      party/{id}             the card the other players see, copied from the above each time it's saved
    What the GM keeps to themselves stays on the person's page in campaign, which no player can open. */
-import { toast, problem } from '../ui.js?v=20261226190955';
-import { shrink } from '../pictures.js?v=20261226190955';
-import { HERO } from './templates.js?v=20261226190955';
-import { deep, same, steady } from './pages.js?v=20261226190955';
-import { linksIn } from './markdown.js?v=20261226190955';
+import { toast, problem } from '../ui.js?v=20261226193731';
+import { shrink } from '../pictures.js?v=20261226193731';
+import { HERO } from './templates.js?v=20261226193731';
+import { deep, same, steady } from './pages.js?v=20261226193731';
+import { linksIn } from './markdown.js?v=20261226193731';
+import { aliasOf } from '../alias.js?v=20261226193731';
 
 export const HERO_KEYS = new Set(HERO.flatMap(t => t[2] || []).map(f => f[0]));
 /* what can be handed over when somebody already in the almanac becomes a player's character. Never secrets or plans. */
 const HANDED = new Set(['alias', 'work', 'base', 'home', 'haunt', 'born', 'died', 'sex', 'roots', 'size', 'hair', 'eyes', 'marks', 'dress', 'looks', 'past']);
 const LONG = new Set(HERO.flatMap(t => t[2] || []).filter(f => f[2] === 'long').map(f => f[0]));
+/* The card has the real name on it, so nobody gets one while the map gives them an alter ego. */
+export const mayShow = item => !item?.gm && !aliasOf(item);
 const cardOf = h => ({ name: h.name, role: h.f?.['@r'] || '', status: h.f?.['@stt'] || '', about: h.f?.['@pn'] || '', thumb: h.thumb || '', shown: !!h.shown });
 const tidy = f => Object.fromEntries(Object.entries(f).filter(q => q[1]));
 
@@ -74,7 +77,7 @@ export function makeHeroes(me) {
     /* Makes the person { id, n, r, stt, pn, gm } on the map a character. page is what the GM has written about them, if anything;
        it only goes along if hand is true. */
     async create(item, owners, page, hand) {
-      const f = tidy({ '@r': item.r, '@stt': item.stt, '@pn': item.pn }), now = Date.now(), b = fb.writeBatch(db), h = { owners, shown: owners.length > 0 && !item.gm, name: item.n, f, at: now, changed: now };
+      const f = tidy({ '@r': item.r, '@stt': item.stt, '@pn': item.pn }), now = Date.now(), b = fb.writeBatch(db), h = { owners, shown: owners.length > 0 && mayShow(item), name: item.n, f, at: now, changed: now };
       if (hand && page) {
         const left = {};
         for (const [k, v] of Object.entries(page.f || {})) if (HANDED.has(k)) f[k] = v; else left[k] = v;
@@ -143,7 +146,7 @@ export async function mirror(ctx) {
         if (mine === maps) continue;
         if (!base || maps === (base[k] || '')) agreed[k] = toMap[k] = mine; else toHero[k] = maps;
       }
-      const shown = h.owners.length > 0 && !item.gm, today = pages.today, note = JSON.stringify(toMap);
+      const shown = h.owners.length > 0 && mayShow(item), today = pages.today, note = JSON.stringify(toMap);
       if (note !== '{}') {
         if (tried.get(h.id) === note) continue; // the map wouldn't take it, so don't keep asking
         tried.set(h.id, note);

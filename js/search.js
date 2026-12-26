@@ -2,14 +2,14 @@
    It only ever looks through what this person's own page has been given. Players have the players' map, released articles, the
    corkboards, the recaps, their own characters and the party's cards, so nothing hidden can turn up here, not even as a number.
    While a GM is looking as a player would, on the map or at the news, it keeps to the same things. */
-import { extras } from './config.js?v=20261226190955';
-import { el, button, problem, calm } from './ui.js?v=20261226190955';
-import { unlinked } from './paper.js?v=20261226190955';
-import { makeFavorites } from './favorites.js?v=20261226190955';
-import { makePages, wordsOf, nameOf, HOME } from './campaign/pages.js?v=20261226190955';
-import { makeHeroes } from './campaign/heroes.js?v=20261226190955';
-import { inAlmanac } from './campaign/entries.js?v=20261226190955';
-import { CATS } from './campaign/templates.js?v=20261226190955';
+import { extras } from './config.js?v=20261226193731';
+import { el, button, problem, calm } from './ui.js?v=20261226193731';
+import { unlinked } from './paper.js?v=20261226193731';
+import { makeFavorites } from './favorites.js?v=20261226193731';
+import { makePages, wordsOf, nameOf, HOME } from './campaign/pages.js?v=20261226193731';
+import { makeHeroes } from './campaign/heroes.js?v=20261226193731';
+import { inAlmanac } from './campaign/entries.js?v=20261226193731';
+import { CATS } from './campaign/templates.js?v=20261226193731';
 
 const GROUPS = [
   ['The City', [['place', 'Places'], ['street', 'Streets and Lines'], ['person', 'People'], ['faction', 'Factions']]],
@@ -97,7 +97,7 @@ export function makeSearch(me) {
       const page = mapped.get(i.id), hero = sheets.get(i.id), mate = !hero && mates.get(i.id), book = i.k === 'session' || i.k === 'event';
       if (page) done.add(page.id);
       if (!book && !page && !i.n && !i.pn && (open || !i.notes)) continue;
-      const line = LINES.has(i.k), name = page?.title || app.title(i);
+      const line = LINES.has(i.k), name = page?.title || app.title(i, open);
       if (line) { if (lines.has(i.k + fold(name))) continue; lines.add(i.k + fold(name)); } // one road is many pieces with the same name
       const show = () => me.show(i.id), write = manage && !book && on('entry') && inAlmanac(i, page) && (i.n || page) && lore('entry', i.id), sheet = !me.admin && (hero || mate) && (() => me.visit('characters', hero ? i.id : PARTY));
       // On the Campaign tab a name opens its page there. Anywhere else it shows on the map.
@@ -105,7 +105,7 @@ export function makeSearch(me) {
       put(i.id, book ? i.k : line ? 'street' : i.k === 'person' || i.k === 'faction' ? i.k : 'place', name, {
         sub: i.r || page?.f?.line || i.ad || '', what: app.kindOf(i), flag: me.staff && !open && !app.isOpen(i) ? (i.un && !i.gm ? 'Not placed yet' : 'GM only') : '', star: [i.id, page?.id],
         open: first ? write : show, alt: first ? ['Map', show] : write ? ['Campaign', write] : sheet ? [hero ? 'Character' : 'Party', sheet] : null,
-      }, [i.n !== name && i.n, ...app.wordsOn(i, open), ...(page ? wordsOf(page) : []), ...(hero ? wordsOf(hero) : []), mate?.about]);
+      }, [!open && i.n !== name && i.n, ...app.wordsOn(i, open), ...(page ? wordsOf(page) : []), ...(hero ? wordsOf(hero) : []), mate?.about]);
     }
     if (manage) for (const p of pages.all()) {
       if (done.has(p.id) || !HOME[p.kind] || !on(p.kind)) continue;

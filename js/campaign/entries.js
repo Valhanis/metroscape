@@ -1,8 +1,9 @@
 /* The almanac's entries: what is on the map and what is written here, as one list.
    An entry's key is its map id if it is on the map, and its page id if it isn't. */
-import { same, wordsOf, cleanTitle } from './pages.js?v=20261226190955';
-import { CATS, fieldsOf } from './templates.js?v=20261226190955';
-import { HERO_KEYS } from './heroes.js?v=20261226190955';
+import { same, wordsOf, cleanTitle } from './pages.js?v=20261226193731';
+import { CATS, fieldsOf } from './templates.js?v=20261226193731';
+import { HERO_KEYS } from './heroes.js?v=20261226193731';
+import { aliasOf } from '../alias.js?v=20261226193731';
 
 const SPOTS = new Set(['building', 'pin', 'district', 'hood', 'park', 'land']);
 export const PLACE_KINDS = { district: 'Districts', hood: 'Neighborhoods', land: 'Islands and Land', building: 'Buildings', pin: 'Pins', park: 'Parks', station: 'Stations' };
@@ -23,18 +24,22 @@ export function makeEntries(ctx) {
       const mapped = new Map(pages.all('entry').filter(p => p.map).map(p => [p.map, p])), done = new Set();
       const put = e => { e.hero = heroes.get(e.item ? e.key : e.page?.map); e.own = e.hero || e.page; /* whichever holds its stat block and picture */ list.push(e); byKey.set(e.key, e); if (!byName.has(e.name.toLowerCase())) byName.set(e.name.toLowerCase(), e); if (e.page) byKey.set(e.page.id, e); };
       for (const w of me.world.list()) {
+        if (w.alias) continue; // the same person again, under the name players know
         const item = ctx.item(w.id), page = mapped.get(w.id);
         if (!item || !inAlmanac(item, page)) continue;
         if (page) done.add(page.id);
         put({ key: w.id, cat: catOf(item), name: page?.title || w.label, label: w.label, item, page, hidden: w.hidden });
       }
       for (const p of pages.all('entry')) if (!done.has(p.id)) put({ key: p.id, cat: CATS[p.cat] ? p.cat : 'lore', name: p.title, label: p.title, item: null, page: p, hidden: true });
+      for (const e of list) { const a = E.alias(e)?.n.toLowerCase(); if (a && !byName.has(a)) byName.set(a, e); }
     },
+    /* the alter ego players know somebody by, if it's switched on */
+    alias: e => aliasOf(e.item && (ctx.item(e.key) || e.item)),
     all: cat => list.filter(e => !cat || e.cat === cat),
     get: key => byKey.get(key),
     find: name => { const n = name.trim().toLowerCase(); return byName.get(n) || list.find(e => same(e.label, n)); },
     line: e => E.value(e, e.cat === 'person' ? '@r' : 'line'),
-    text: e => [E.line(e), e.item?.pn, e.item?.notes, ...(e.page ? wordsOf(e.page) : []), ...(e.hero ? wordsOf(e.hero) : [])].filter(Boolean).join('\n'),
+    text: e => [E.line(e), E.alias(e)?.n, e.item?.pn, e.item?.notes, ...(e.page ? wordsOf(e.page) : []), ...(e.hero ? wordsOf(e.hero) : [])].filter(Boolean).join('\n'),
     /* one template field, from wherever it lives */
     value(e, k) {
       const p = e.page && (pages.get(e.page.id) || e.page);

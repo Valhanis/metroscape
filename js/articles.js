@@ -1,8 +1,8 @@
-import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226190955';
-import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226190955';
-import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226190955';
+import { $, el, button, form, deleter, toast, problem, pictureField } from './ui.js?v=20261226193731';
+import { shrink, addPicture, dropPicture } from './pictures.js?v=20261226193731';
+import { LOOKS, lookOf, colorOf, masthead, photo, linked, unlinked, toStored, toTyped, paragraphs, viewAs } from './paper.js?v=20261226193731';
 
-import { sound } from './sound.js?v=20261226190955';
+import { sound } from './sound.js?v=20261226193731';
 
 export function articles(box, me) {
   const { fb, db, desk } = me, col = fb.collection(db, 'articles');
@@ -126,4 +126,4 @@ export function articles(box, me) {
   aim(); draw();
   return () => { stop.forEach(f => f()); stopNotes?.(); };
 }
-export const nameList = me => el('datalist', { id: 'names' }, ...me.world.list().map(p => el('option', { value: p.label }, { place: 'Place', person: 'Person', faction: 'Faction' }[p.sort] + (p.hidden ? ', hidden from players' : ''))));
+export const nameList = me => el('datalist', { id: 'names' }, ...me.world.list().map(p => el('option', { value: p.label }, { place: 'Place', person: 'Person', faction: 'Faction' }[p.sort] + (p.alias ? ', alter ego' : '') + (p.hidden ? ', hidden from players' : ''))));

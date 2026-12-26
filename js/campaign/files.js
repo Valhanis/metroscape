@@ -1,14 +1,14 @@
 /* Notes in from Obsidian, and everything back out as plain Markdown files. */
-import { $, el, button, toast, problem } from '../ui.js?v=20261226190955';
-import { cleanTitle, LONGEST } from './pages.js?v=20261226190955';
-import { cleanFolder } from './almanac.js?v=20261226190955';
-import { frontmatter } from './markdown.js?v=20261226190955';
-import { CATS, fieldsOf, leftOver, catFrom } from './templates.js?v=20261226190955';
-import { outline } from './tree.js?v=20261226190955';
-import { statText } from './stats.js?v=20261226190955';
-import { sayBorn } from './born.js?v=20261226190955';
-import { fighter } from './fights.js?v=20261226190955';
-import { saveFile } from './save.js?v=20261226190955';
+import { $, el, button, toast, problem } from '../ui.js?v=20261226193731';
+import { cleanTitle, LONGEST } from './pages.js?v=20261226193731';
+import { cleanFolder } from './almanac.js?v=20261226193731';
+import { frontmatter } from './markdown.js?v=20261226193731';
+import { CATS, fieldsOf, leftOver, catFrom } from './templates.js?v=20261226193731';
+import { outline } from './tree.js?v=20261226193731';
+import { statText } from './stats.js?v=20261226193731';
+import { sayBorn } from './born.js?v=20261226193731';
+import { fighter } from './fights.js?v=20261226193731';
+import { saveFile } from './save.js?v=20261226193731';
 
 /* What would come in: { add: [{ title, folder, body, map }], had, big, other } */
 export async function plan(ctx, files) {
@@ -62,7 +62,7 @@ function withProps(body, props) {
 export function entryText(ctx, e, open = false) {
   const { entries } = ctx, p = e.page, T = entries.ties(e.key, !open).filter(t => !open || t.e.cat !== 'place' || !(t.e.item?.gm || t.e.item?.gp)), F = fieldsOf(e).filter(f => !open || f[0] !== 'secret').map(f => [f, entries.value(e, f[0])]).filter(x => x[1]), props = { map: e.item ? e.label : '' };
   for (const [[, label, kind, opts], v] of F) if (kind !== 'long') props[label] = kind === 'date' ? sayBorn(v) : kind === 'pick' ? opts.find(o => o[0] === v)?.[1] : v;
-  return withProps([p?.body, part('Players See', e.item?.pn), part('Map Notes', e.item?.notes), ...F.filter(x => x[0][2] === 'long').map(([f, v]) => part(f[1], v)), ...(open ? [] : leftOver(e)).map(([f, v]) => part(f[1] + ' (GM Only)', v)), part(e.hero ? 'Character Sheet' : 'Statblock', e.cat === 'person' && statText(e.own)), part('Ranks', outline(ctx, p?.ranks, link)), part('Family', outline(ctx, p?.kin, link)), part('Ties', T.map(t => '- ' + link(t.e.name) + (t.how ? ': ' + t.how : '') + (t.gm ? ' (secret)' : '')).join('\n'))].filter(Boolean).join('\n\n') + '\n', props);
+  return withProps([p?.body, !open && entries.alias(e) && part('Alter Ego', 'Players know ' + (e.cat === 'person' ? 'them' : 'it') + ' only as “' + entries.alias(e).n + '”.'), part('Players See', e.item?.pn), part('Map Notes', e.item?.notes), ...F.filter(x => x[0][2] === 'long').map(([f, v]) => part(f[1], v)), ...(open ? [] : leftOver(e)).map(([f, v]) => part(f[1] + ' (GM Only)', v)), part(e.hero ? 'Character Sheet' : 'Statblock', e.cat === 'person' && statText(e.own)), part('Ranks', outline(ctx, p?.ranks, link)), part('Family', outline(ctx, p?.kin, link)), part('Ties', T.map(t => '- ' + link(t.e.name) + (t.how ? ': ' + t.how : '') + (t.gm ? ' (secret)' : '')).join('\n'))].filter(Boolean).join('\n\n') + '\n', props);
 }
 /* The same for a session, a plot, an event or a stat block. */
 export function pageText(ctx, p) {

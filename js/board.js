@@ -1,11 +1,11 @@
-import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226190955';
-import { shrink, picture, addPicture } from './pictures.js?v=20261226190955';
-import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226190955';
-import { sound } from './sound.js?v=20261226190955';
-import { FIRST, GONE } from './boards.js?v=20261226190955';
-import { makeStrings } from './string.js?v=20261226190955';
-import { swaying } from './sway.js?v=20261226190955';
-import { nameList } from './articles.js?v=20261226190955';
+import { $, el, button, form, deleter, toast, problem } from './ui.js?v=20261226193731';
+import { shrink, picture, addPicture } from './pictures.js?v=20261226193731';
+import { lookOf, colorOf, masthead, photo, chip, mark, unlinked, paragraphs, viewAs } from './paper.js?v=20261226193731';
+import { sound } from './sound.js?v=20261226193731';
+import { FIRST, GONE } from './boards.js?v=20261226193731';
+import { makeStrings } from './string.js?v=20261226193731';
+import { swaying } from './sway.js?v=20261226193731';
+import { nameList } from './articles.js?v=20261226193731';
 
 const COLORS = [['paper', 'Paper'], ['yellow', 'Yellow'], ['red', 'Red'], ['blue', 'Blue'], ['photo', 'Dark']];
 const STRINGS = [['red', '#c4281f'], ['white', '#eee7d6'], ['yellow', '#e2b92f'], ['blue', '#2f78b5'], ['green', '#3d8f4e'], ['black', '#17191a'], ['purple', '#8a4fa3']];
@@ -429,7 +429,7 @@ export function board(box, me) {
       const p = me.world.find(i.value);
       if (!p || p.hidden && !desk.staff) { if (strict && i.value.trim()) toast('Pick a name from the list.'); return; }
       if (L.length >= LINKS) return toast('A card can hold ' + LINKS + ' links.');
-      if (!L.includes(p.id)) L.push(p.id);
+      if (!L.includes(p.link)) L.push(p.link);
       i.value = ''; show();
     };
     i.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); add(true); } };

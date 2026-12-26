@@ -1,13 +1,14 @@
 /* What Oracle may suggest for the almanac, and the way in for her session plans (see plans.js). A suggestion is only a card in her panel. Nothing is written until the GM presses Accept on it,
    and accept() below is the only thing that writes. A player's character is refused both when she suggests and again when it would be saved. */
-import { el, button } from '../ui.js?v=20261226190955';
-import { CATS, fieldsOf } from './templates.js?v=20261226190955';
-import { MORE, NOTES, SEEN } from './entries.js?v=20261226190955';
-import { cleanTitle, same } from './pages.js?v=20261226190955';
-import { readBorn, sayBorn } from './born.js?v=20261226190955';
-import { entryNamed } from './lookups.js?v=20261226190955';
-import { PLAN, suggestPlan, savePlan, planCard } from './plans.js?v=20261226190955';
-import { NAMES, words } from './compare.js?v=20261226190955';
+import { el, button } from '../ui.js?v=20261226193731';
+import { CATS, fieldsOf } from './templates.js?v=20261226193731';
+import { MORE, NOTES, SEEN } from './entries.js?v=20261226193731';
+import { cleanTitle, same } from './pages.js?v=20261226193731';
+import { readBorn, sayBorn } from './born.js?v=20261226193731';
+import { entryNamed } from './lookups.js?v=20261226193731';
+import { PLAN, suggestPlan, savePlan, planCard } from './plans.js?v=20261226193731';
+import { NAMES, words } from './compare.js?v=20261226193731';
+import { tells } from '../alias.js?v=20261226193731';
 
 const text = d => ({ type: 'string', description: d });
 export const EDITS = [
@@ -112,6 +113,8 @@ export function cardOf(ctx, c, on) {
   if (c.kind === 'edit') {
     out.push(c.editing ? typing(c) : c.was && open ? words(shown(kindOf(c.k), c.was), shown(kindOf(c.k), c.now)) : el('p', { class: 'text' }, shown(kindOf(c.k), c.now)));
     if (open && c.k[0] === '@' && e?.item) out.push(el('p', { class: 'warn' }, e.item.gm ? 'Kept on the map. Players could read this once ' + e.name + ' is no longer hidden.' : 'Players can read this once you update the players’ map.'));
+    const a = open && c.k[0] === '@' && e?.item && ctx.entries.alias(e);
+    if (a && tells(e.item.n, a.n, shown(kindOf(c.k), c.now))) out.push(el('p', { class: 'warn' }, 'This has the real name in it. Players only know “' + a.n + '”, so it would give them away.'));
   } else {
     for (const b of c.boxes) {
       const tick = el('input', { type: 'checkbox', checked: b.on, onchange: ev => { b.on = ev.target.checked; } });
